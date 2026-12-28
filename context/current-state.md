@@ -8,8 +8,8 @@
 - 官方字段、时区、币种和日期为准；原始响应不可变，派生层另建。
 - 未获明确确认，不创建、上传、启用、修改预算、暂停或停止广告。
 - 真实成本、人工、仓储、到账、现金净消耗和正式利润保持 `NULL`。
-- S6/S7 未批准；绑定通过不等于开投批准。`DEC-0009` 规定每个计划显式设置并审批本次
-  日预算、天数和累计现金门禁；`USD 50` 只是历史测试案例。
+- S6/S7 未批准；绑定通过不等于开投批准。`DEC-0009` 规定每计划显式设置并审批
+  日预算、天数和累计现金门禁；`USD 50` 仅历史测试。
 
 ## 调度
 
@@ -38,18 +38,14 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
 
 ## 仓库域（多服务商 WMS）
 
-- `025/026/027/028/034` 已应用；真实视图、append-only、运行支持与对账类型经
-  烟测和正式库验证。Boostware 已注册启用，凭据仅在隐藏 DPAPI vault。
-- 真实只读适配器、列表/详情同步、Webhook 处理、映射、对账、运维投影已实现；
-  新鲜度不依赖 Webhook。原始响应进 `wms_raw.object`，业务层保留版本与
-  `_current_v1`；详情补全只刷新未成功项。
+- `025/026/027/028/034` 已应用；Boostware 已注册启用，凭据仅在隐藏 DPAPI vault。
+  只读适配器、列表/详情同步、Webhook、映射、对账、运维投影已实现；新鲜度不依赖
+  Webhook。原始响应进 `wms_raw.object`，业务层保留版本与 `_current_v1`。
 - TikTok 与 WMS 库存分开；缺失写 `NULL`；PII、地址、面单、签名 URL 不进普通表、
-  日志或审批台；仓库写入、面单下载、批量批准均禁用。
-- 当前 approved 映射与库存权威均为 0；跨来源只接受
-  `wms.external_record_link.status='approved'`。库存对账已成功，未匹配 6,353
-  全保持 `unmapped_*`；出库历史版本差不表示缺单，包裹根集合差异为 0。
-- 真实只读基线已完成：详情待办 0，根集合一致，5 类对账成功；待办只剩单条证据审批。
-  未确认关系不得冒充库存匹配。
+  日志或审批台；仓库写入、面单下载、批量批准禁用。
+- approved 映射与库存权威均为 0；跨来源只认 `wms.external_record_link.status='approved'`。
+  未匹配 6,353 保持 `unmapped_*`，出库历史版本差不表示缺单。真实只读基线：详情待办 0，
+  根集合差异 0，5 类对账成功；未确认关系不得冒充库存匹配。
 
 ## 已验证能力
 
@@ -71,9 +67,7 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
 
 ## 当前缺口
 
-- 未开放 Campaign `ENABLE`、`DELETE`。
-- 未开放 Max Delivery。
-- 未开放 Campaign 名称、排期、商品、视频等更多字段更新。
+- 未开放 Campaign `ENABLE`、`DELETE`、Max Delivery，以及名称、排期、商品、视频等字段更新。
 - 禁止任意工具透传或 `tool_execute` 直接调用。
 - 当前未实现内部阈值触达后的无审批自动停投。
 
@@ -84,8 +78,8 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
 - 问题处理固定顺序：`knowledge/index.md` → `rg` 原子条目 → 官方 MCP
   schema/官方文档 → 外部资料 → 验证后回写。
 - 官方资料冲突已保留：Product Creative Boost 的 API 与 LIVE 帮助页范围不同、
-  Product `AUTO_SELECTION` 下 `identity_list` 必填性描述不同、一般 Ads Manager
-  日预算规则不能自动外推到 GMV Max。
+  Product `AUTO_SELECTION` 下 `identity_list` 必填性描述不同、Ads Manager
+  日预算规则不能外推到 GMV Max。
 - `DEC-0009` 记录按计划配置金额与知识库优先；`DEC-0007` 的 USD 50 只保留历史。
 
 ## 最近验证
