@@ -5,7 +5,6 @@ status: active
 started_at: 2026-12-25T09:20:31Z
 priority: P1B-control
 decision_files:
-  - context/decisions/DEC-0007-usd-ads-workflow-control.md
   - context/decisions/DEC-0008-gmv-max-controlled-live-tools.md
   - context/decisions/DEC-0009-configurable-ad-budget-cap-and-knowledge-base.md
 handoff_files:

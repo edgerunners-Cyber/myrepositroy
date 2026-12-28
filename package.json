@@ -58,6 +58,7 @@
     "wms:maintain": "node scripts/maintain-wms.mjs",
     "wms:scope": "node scripts/manage-wms-shop-scope.mjs",
     "context:audit": "node scripts/context-audit.mjs",
+    "test:context": "node --test tests/context-system.test.mjs",
     "context:pack": "node scripts/context-pack.mjs",
     "aftersales:collect": "node scripts/collect-after-sales.mjs",
     "aftersales:audit": "node scripts/audit-after-sales.mjs",

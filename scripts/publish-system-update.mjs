@@ -3,6 +3,7 @@ import {
   appendFileSync,
   existsSync,
   mkdirSync,
+  readFileSync,
   readdirSync,
 } from 'node:fs';
 import path from 'node:path';
@@ -11,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const runtimeDirectory = path.join(root, '.runtime');
 const logFile = path.join(runtimeDirectory, 'system-autopublish.log');
+const systemToolPathsFile =
+  'D:\\codex\\app-data\\runtime\\system-tool-paths.json';
 const allowlist = [
   '.gitattributes',
   '.gitignore',
@@ -55,7 +58,25 @@ function resolveGit() {
   if (process.env.TIKTOK_SYSTEM_GIT) {
     candidates.push(process.env.TIKTOK_SYSTEM_GIT);
   }
-  for (const base of [process.env.ProgramFiles, process.env['ProgramFiles(x86)']]) {
+  if (existsSync(systemToolPathsFile)) {
+    try {
+      const configured = JSON.parse(
+        readFileSync(systemToolPathsFile, 'utf8'),
+      );
+      if (typeof configured?.gitExecutable === 'string') {
+        candidates.push(configured.gitExecutable);
+      }
+    } catch {
+      // Fall through to installed-runtime discovery.
+    }
+  }
+  for (const base of [
+    process.env.ProgramW6432,
+    process.env.ProgramFiles,
+    process.env['ProgramFiles(x86)'],
+    'C:\\Program Files',
+    'C:\\Program Files (x86)',
+  ]) {
     if (base) {
       candidates.push(path.join(base, 'Git', 'cmd', 'git.exe'));
       candidates.push(path.join(base, 'Git', 'bin', 'git.exe'));
@@ -66,10 +87,17 @@ function resolveGit() {
       path.join(process.env.LOCALAPPDATA, 'Programs', 'Git', 'cmd', 'git.exe'),
     );
   }
-  const windowsApps = process.env.ProgramW6432
-    ? path.join(process.env.ProgramW6432, 'WindowsApps')
-    : null;
-  if (windowsApps && existsSync(windowsApps)) {
+  const windowsAppsCandidates = [
+    process.env.ProgramW6432,
+    process.env.ProgramFiles,
+    'C:\\Program Files',
+  ]
+    .filter(Boolean)
+    .map((base) => path.join(base, 'WindowsApps'));
+  for (const windowsApps of new Set(windowsAppsCandidates)) {
+    if (!existsSync(windowsApps)) {
+      continue;
+    }
     let packages = [];
     try {
       packages = readdirSync(windowsApps, { withFileTypes: true })
@@ -175,6 +203,7 @@ function validate() {
   node(
     [
       '--test',
+      'tests/context-system.test.mjs',
       'tests/control-plane-contracts.test.mjs',
       'tests/official-tool-adapters.test.mjs',
       'tests/control-plane-worker.test.mjs',

@@ -1,10 +1,15 @@
 ---
 id: DEC-0007
-status: approved
+status: superseded
+superseded_by: DEC-0009
+current_effective: false
 decision_date: 2026-12-25
 ---
 
 # SG 单店 USD 50 广告工作流控制门
+
+> 历史决定。固定 `USD 50` 上限已由 `DEC-0009` 取代，不得进入新任务热点上下文。
+> 本文仅保留审计轨迹；账户绑定和安全边界由仍有效的决定继续约束。
 
 ## 决定
 
