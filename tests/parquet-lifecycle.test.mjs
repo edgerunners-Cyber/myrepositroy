@@ -754,7 +754,9 @@ test('prune CLI defaults to dry-run and requires explicit confirmation to delete
       const payload = JSON.parse(error.stdout);
       return payload.ok === false
         && payload.mode === 'apply'
-        && /requires --confirm/u.test(payload.error);
+        && payload.error_code === 'PARQUET_PRUNE_CONFIRMATION_REQUIRED'
+        && /^[0-9a-f]{16}$/u.test(payload.error_fingerprint)
+        && !Object.hasOwn(payload, 'error');
     },
   );
 
@@ -792,4 +794,86 @@ test('lifecycle lock rejects concurrent owner and releases cleanly', async (t) =
   lock.release();
   const next = acquireParquetLifecycleLock(exportRoot);
   next.release();
+});
+
+test('lifecycle lock safely reclaims a dead owner and fails closed during recovery', async (t) => {
+  const { exportRoot } = await createRoot(t);
+  const lockPath = path.join(exportRoot, '.parquet-lifecycle.lock');
+  await fs.mkdir(lockPath);
+  await fs.writeFile(
+    path.join(lockPath, 'owner.json'),
+    `${JSON.stringify({ pid: 99999999, token: 'dead-owner' })}\n`,
+    'utf8',
+  );
+
+  const reclaimed = acquireParquetLifecycleLock(exportRoot);
+  assert.equal(
+    JSON.parse(
+      await fs.readFile(path.join(lockPath, 'owner.json'), 'utf8'),
+    ).pid,
+    process.pid,
+  );
+  reclaimed.release();
+
+  const recoveryPath = `${lockPath}.recovery`;
+  await fs.mkdir(recoveryPath);
+  assert.throws(
+    () => acquireParquetLifecycleLock(exportRoot),
+    /recovery has invalid content/u,
+  );
+  await fs.rm(recoveryPath, { recursive: true, force: true });
+  const afterRecovery = acquireParquetLifecycleLock(exportRoot);
+  afterRecovery.release();
+
+  await fs.mkdir(recoveryPath);
+  await fs.writeFile(
+    path.join(recoveryPath, 'owner.json'),
+    `${JSON.stringify({ pid: 99999999, token: 'dead-recovery-owner' })}\n`,
+    'utf8',
+  );
+  const afterDeadRecoveryOwner = acquireParquetLifecycleLock(exportRoot);
+  afterDeadRecoveryOwner.release();
+
+  await fs.mkdir(recoveryPath);
+  await fs.utimes(
+    recoveryPath,
+    new Date(Date.now() - 16 * 60 * 1000),
+    new Date(Date.now() - 16 * 60 * 1000),
+  );
+  const afterStaleInvalidRecoveryMarker = acquireParquetLifecycleLock(exportRoot);
+  afterStaleInvalidRecoveryMarker.release();
+});
+
+test('lifecycle CLIs expose only safe error codes and fingerprints', async (t) => {
+  await createRoot(t);
+  const scripts = [
+    ['parquet-lifecycle-status.mjs', '--SECRET=/private/token'],
+    ['prune-parquet-exports.mjs', '--SECRET=/private/token'],
+    ['verify-parquet.mjs', '--SECRET=/private/token'],
+  ];
+
+  for (const [name, argument] of scripts) {
+    const result = await execFileAsync(
+      process.execPath,
+      [path.join(projectRoot, 'scripts', name), argument],
+      {
+        cwd: projectRoot,
+        encoding: 'utf8',
+        env: { ...process.env },
+      },
+    ).then(
+      (value) => ({ error: null, value }),
+      (error) => ({ error, value: null }),
+    );
+    assert.ok(result.error, `${name} should reject the unknown argument`);
+    const payload = JSON.parse(result.error.stdout);
+    assert.equal(payload.ok, false);
+    assert.equal(payload.error_code, 'PARQUET_INVALID_ARGUMENT');
+    assert.match(payload.error_fingerprint, /^[0-9a-f]{16}$/u);
+    assert.equal(Object.hasOwn(payload, 'error'), false);
+    assert.equal(
+      JSON.stringify(payload).includes('/private/token'),
+      false,
+    );
+  }
 });

@@ -1,5 +1,9 @@
 import { getParquetLifecycleStatus } from '../lib/parquet-lifecycle.mjs';
 import { paths } from '../lib/runtime.mjs';
+import {
+  codedError,
+  safeFailureEvidence,
+} from '../lib/safe-failure-evidence.mjs';
 
 const argumentsList = process.argv.slice(2);
 const unknownFlags = argumentsList.filter(
@@ -12,7 +16,10 @@ const staleAfterHoursArgument = argumentsList
 let status;
 try {
   if (unknownFlags.length > 0) {
-    throw new Error(`Unknown argument: ${unknownFlags[0]}`);
+    throw codedError(
+      'PARQUET_INVALID_ARGUMENT',
+      `Unknown argument: ${unknownFlags[0]}`,
+    );
   }
   const staleAfterHours = staleAfterHoursArgument
     ? Number(staleAfterHoursArgument)
@@ -21,19 +28,26 @@ try {
     staleAfterHoursArgument !== undefined
     && (!Number.isFinite(staleAfterHours) || staleAfterHours <= 0)
   ) {
-    throw new Error('--stale-after-hours must be a positive number');
+    throw codedError(
+      'PARQUET_INVALID_ARGUMENT',
+      '--stale-after-hours must be a positive number',
+    );
   }
   status = await getParquetLifecycleStatus(paths.parquet, {
     staleAfterHours,
   });
 } catch (error) {
-  const message = error instanceof Error ? error.message : String(error);
+  const failure = safeFailureEvidence(
+    error,
+    'PARQUET_LIFECYCLE_STATUS_FAILED',
+  );
   status = {
     schema_version: 'parquet-lifecycle-status-v1',
     ok: false,
     status: 'error',
     warning_codes: ['parquet_lifecycle_status_error'],
-    error: message,
+    error_code: failure.code,
+    error_fingerprint: failure.fingerprint,
     latest: null,
   };
 }

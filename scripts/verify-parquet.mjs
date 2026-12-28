@@ -9,6 +9,10 @@ import {
 } from '../lib/parquet-lifecycle.mjs';
 import { verifyParquetExport } from '../lib/parquet-verifier.mjs';
 import { paths } from '../lib/runtime.mjs';
+import {
+  codedError,
+  safeFailureEvidence,
+} from '../lib/safe-failure-evidence.mjs';
 
 function exportedDirectory(argument) {
   const resolved = path.resolve(argument);
@@ -61,14 +65,23 @@ const staleAfterHours = staleAfterHoursArgument
 let output;
 try {
   if (unknownFlags.length > 0) {
-    throw new Error(`Unknown argument: ${unknownFlags[0]}`);
+    throw codedError(
+      'PARQUET_INVALID_ARGUMENT',
+      `Unknown argument: ${unknownFlags[0]}`,
+    );
   }
   if (positional.length > 1) {
-    throw new Error('Usage: verify-parquet.mjs [export-directory|manifest.json]');
+    throw codedError(
+      'PARQUET_INVALID_ARGUMENT',
+      'Usage: verify-parquet.mjs [export-directory|manifest.json]',
+    );
   }
   if (!Number.isFinite(staleAfterHours) || staleAfterHours <= 0) {
     if (staleAfterHoursArgument !== undefined) {
-      throw new Error('--stale-after-hours must be a positive number');
+      throw codedError(
+        'PARQUET_INVALID_ARGUMENT',
+        '--stale-after-hours must be a positive number',
+      );
     }
   }
 
@@ -77,7 +90,10 @@ try {
     ? exportedDirectory(positional[0])
     : await resolvePublishedParquetDirectory(paths.parquet);
   if (!exportDirectory) {
-    throw new Error('No published Parquet export is referenced by latest.json');
+    throw codedError(
+      'PARQUET_EXPORT_MISSING',
+      'No published Parquet export is referenced by latest.json',
+    );
   }
 
   const directoryStats = await fs.lstat(exportDirectory);
@@ -156,12 +172,13 @@ try {
   };
   if (!ok) process.exitCode = 1;
 } catch (error) {
-  const message = error instanceof Error ? error.message : String(error);
+  const failure = safeFailureEvidence(error, 'PARQUET_VERIFY_FAILED');
   output = {
     ok: false,
     mode: positional.length === 1 ? 'explicit_read_only' : 'published_read_only',
-    error: message,
-    errors: [message],
+    error_code: failure.code,
+    error_fingerprint: failure.fingerprint,
+    errors: [failure.code],
   };
   process.exitCode = 1;
 }

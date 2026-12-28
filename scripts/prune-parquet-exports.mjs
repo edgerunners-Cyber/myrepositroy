@@ -6,14 +6,24 @@ import {
   isManagedParquetExportName,
 } from '../lib/parquet-lifecycle.mjs';
 import { paths } from '../lib/runtime.mjs';
+import {
+  codedError,
+  safeFailureEvidence,
+} from '../lib/safe-failure-evidence.mjs';
 
 function positiveIntegerArgument(value, flag) {
   if (!/^\d+$/u.test(value ?? '')) {
-    throw new Error(`${flag} must be a positive integer`);
+    throw codedError(
+      'PARQUET_INVALID_ARGUMENT',
+      `${flag} must be a positive integer`,
+    );
   }
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed < 1) {
-    throw new Error(`${flag} must be a positive integer`);
+    throw codedError(
+      'PARQUET_INVALID_ARGUMENT',
+      `${flag} must be a positive integer`,
+    );
   }
   return parsed;
 }
@@ -58,20 +68,29 @@ try {
     } else if (argument.startsWith('--now=')) {
       now = argument.slice('--now='.length);
       if (!Number.isFinite(Date.parse(now))) {
-        throw new Error('--now must be an ISO timestamp');
+        throw codedError(
+          'PARQUET_INVALID_ARGUMENT',
+          '--now must be an ISO timestamp',
+        );
       }
     } else if (argument.startsWith('--keep=')) {
       keepExportIds.push(...keepIds(argument.slice('--keep='.length)));
     } else if (argument.startsWith('--keep-id=')) {
       keepExportIds.push(argument.slice('--keep-id='.length));
     } else {
-      throw new Error(`Unknown argument: ${argument}`);
+      throw codedError(
+        'PARQUET_INVALID_ARGUMENT',
+        `Unknown argument: ${argument}`,
+      );
     }
   }
 
   for (const exportId of keepExportIds) {
     if (!isManagedParquetExportName(exportId)) {
-      throw new Error(`Invalid retained export id: ${exportId}`);
+      throw codedError(
+        'PARQUET_INVALID_ARGUMENT',
+        `Invalid retained export id: ${exportId}`,
+      );
     }
   }
 
@@ -87,14 +106,15 @@ try {
   });
   if (!output.ok) process.exitCode = 1;
 } catch (error) {
-  const message = error instanceof Error ? error.message : String(error);
+  const failure = safeFailureEvidence(error, 'PARQUET_RETENTION_FAILED');
   output = {
     schema_version: 'parquet-retention-result-v1',
     mode: apply ? 'apply' : 'dry_run',
     ok: false,
     applied: false,
-    error: message,
-    errors: [message],
+    error_code: failure.code,
+    error_fingerprint: failure.fingerprint,
+    errors: [failure.code],
     deleted_export_ids: [],
     warnings: [],
   };

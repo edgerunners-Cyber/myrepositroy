@@ -11,6 +11,8 @@ status: verified
   路径，清理后退役失败有只读对账修复路径，脚本异常只输出安全码与指纹。
   当前权威版本 `current-20261228T094534320Z` 为 12 表、150,642 行、
   60,499,021 字节，状态 `fresh`；A1 明确排除财务域。
+  生命周期 owner 锁及恢复标记均支持死亡进程安全回收、异常内容 15 分钟窗口和
+  内容变化 fail-closed；恢复进程中途退出不会永久阻塞后续任务。
 - `TikTokParquetExportDaily` 已注册，每日 `02:05 +08:00` 运行。
   `parquet:prune` 默认 dry-run；最新演练计划删除 0，2 个未注册旧目录只保留告警。
 - A1 使用固定顺序的双 advisory lock；锁竞争记录跳过，解锁确认失败销毁连接。
@@ -21,7 +23,7 @@ status: verified
   缺少 endpoint scope；需在 Partner Center 启用、核对 `granted_scopes` 并重新
   授权换 Token。其余 18 条流 `fresh`，完整性扫描无异常。
 - 回归：完整 `npm test` 326 通过、1 跳过；控制面 56/56、客服 14/14、
-  运维与全快照 43/43、Parquet 21/21。实库确认迁移
+  运维与全快照 43/43、Parquet 23/23。实库确认迁移
   `041/045/046/048/049/050`。真实广告写入、预算调整、暂停和花费均为 0。
 - 发布门禁：提交前保持 `TikTokSystemAutoPublish15m` 为 `Disabled`；只有验证、
   提交并推送成功后恢复。

@@ -20,9 +20,9 @@ import {
 } from '../lib/parquet-lifecycle.mjs';
 import { verifyParquetExport } from '../lib/parquet-verifier.mjs';
 import { ensurePlatformDirectories, paths } from '../lib/runtime.mjs';
+import { safeFailureEvidence } from '../lib/safe-failure-evidence.mjs';
 
 const { ParquetSchema, ParquetWriter } = parquet;
-const SAFE_ERROR_CODE = /^[A-Z][A-Z0-9_.:-]{2,79}$/;
 const region = process.argv
   .find((argument) => argument.startsWith('--region='))
   ?.slice('--region='.length)
@@ -34,20 +34,6 @@ function sha256(buffer) {
 
 function exportIdFor(date) {
   return `current-${date.toISOString().replaceAll(/[-:.]/g, '')}`;
-}
-
-function safeFailureEvidence(error) {
-  const candidate = typeof error?.code === 'string' ? error.code : null;
-  return {
-    code: candidate && SAFE_ERROR_CODE.test(candidate)
-      ? candidate
-      : 'PARQUET_EXPORT_FAILED',
-    fingerprint: crypto
-      .createHash('sha256')
-      .update(String(error?.message ?? error ?? ''))
-      .digest('hex')
-      .slice(0, 16),
-  };
 }
 
 function toParquetRow(row, spec) {
@@ -228,7 +214,7 @@ try {
     if (!output.ok) process.exitCode = 1;
   }
 } catch (error) {
-  failure = safeFailureEvidence(error);
+  failure = safeFailureEvidence(error, 'PARQUET_EXPORT_FAILED');
   output = {
     ok: false,
     published,
