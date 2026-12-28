@@ -1,6 +1,6 @@
 # 当前状态
 
-更新时间：2026-12-28T11:19:00Z
+更新时间：2026-12-28T11:24:00Z
 
 ## 阶段与门禁
 
@@ -22,7 +22,7 @@ identity 每周；Parquet 每日 `02:05 +08:00` 发布。
 独占；2 个派生任务不重复调用 API。`external_writes = 0`。
 2026-12-28T11:17Z 已完成首次统一接管。`TikTokControlPlaneWorker1m` 显式运行
 `--runtime-collectors`，9 个 Shop/Ads 任务由统一运行时执行成功；Boostware
-4 项继续由 `TikTokWmsMaintain15m` 整组独占；12 个旧直接采集任务保持
+4 项继续由 `TikTokWmsMaintain15m` 整组独占；11 个旧直接采集任务保持
 `Disabled`。当前 19 个调度项为 9 个 `scheduled`、10 个 `blocked`、0 个运行中、
 0 个退避、0 个 `outcome_unknown`，`external_writes = 0`。目录版本
 `2026-12-28.2`，SHA-256
@@ -31,8 +31,7 @@ identity 每周；Parquet 每日 `02:05 +08:00` 发布。
 ## 控制面与自动更新
 
 - Worker 每 1 分钟，审批 API 仅监听 `127.0.0.1:3210`，自动发布每 15 分钟；
-  发布验收期间 `TikTokSystemAutoPublish15m` 保持 `Disabled`，验证和推送完成后
-  再恢复。
+  `TikTokSystemAutoPublish15m` 只在验证与推送完成后恢复；本次已完成恢复。
 - 控制面固定执行 `sourceRegistry -> scheduleRegistry -> agentRegistry ->
   intelligenceReview -> collaborationSync -> observabilityCapture ->
   healthSnapshot`；非核心阶段失败只降级当轮。健康快照为

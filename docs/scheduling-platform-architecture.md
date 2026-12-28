@@ -8,7 +8,7 @@
 
 2026-12-28T11:17Z 已完成 SG 单店首次统一调度接管。
 `TikTokControlPlaneWorker1m` 显式使用 `--once --runtime-collectors`，由统一
-运行时执行 9 个 Shop/Ads 只读任务。12 个旧直接采集任务保持 `Disabled`，
+运行时执行 9 个 Shop/Ads 只读任务。11 个旧直接采集任务保持 `Disabled`，
 不再与运行时形成双所有者。Boostware 的 4 个只读任务继续由
 `TikTokWmsMaintain15m` 整组独占。
 

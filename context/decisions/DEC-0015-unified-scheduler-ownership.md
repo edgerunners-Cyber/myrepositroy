@@ -45,7 +45,7 @@ SG 单店生产采集采用统一受控调度运行时。同一物理接口在�
 - 目录版本：`2026-12-28.2`。
 - 目录 SHA-256：
   `67e3e9f95af58464bad0ed89e88eb1c2cf0216d779136b08a9d0ecd4d21f97ae`。
-- 12 个旧直接采集任务保持 `Disabled`，`TikTokControlPlaneOperatorApi`
+- 11 个旧直接采集任务保持 `Disabled`，`TikTokControlPlaneOperatorApi`
   保持运行。
 - 9 个统一运行时任务执行成功，无 `outcome_unknown`，外部写入为 0。
 - 19 个调度项初始归属为 9 个 `scheduled`、10 个 `blocked`、0 个运行中、
