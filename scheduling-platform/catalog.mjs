@@ -7,6 +7,7 @@ import {
 const CATALOG_VERSION = /^[0-9]{4}-[0-9]{2}-[0-9]{2}\.[0-9]+$/;
 const TASK_ID = /^[a-z][a-z0-9_.-]{2,119}$/;
 const STATES = new Set(['enabled', 'blocked', 'planned']);
+const EXECUTION_MODES = new Set(['collector', 'derived']);
 const TRIGGER_KINDS = new Set(['scheduled', 'manual', 'recovery']);
 const RUN_STATUSES = new Set([
   'succeeded',
@@ -14,6 +15,7 @@ const RUN_STATUSES = new Set([
   'failed',
   'blocked',
   'skipped_overlap',
+  'outcome_unknown',
 ]);
 const FORBIDDEN_KEY =
   /^(?:token|accessToken|refreshToken|apiKey|secret|password|cookie|authorization|credential|credentials)$/i;
@@ -60,14 +62,18 @@ export function buildScheduleCatalog(
   for (const connector of sourceCatalog.connectors) {
     for (const capability of connector.capabilities) {
       if (capability.accessMode !== 'read_only') continue;
+      const derived = capability.derivedFromCapability !== undefined;
       tasks.push({
         taskId: `${connector.id}.${capability.id}`,
         connectorId: connector.id,
         capabilityId: capability.id,
         dataset: capability.dataset,
-        state: capability.state === 'permission_blocked'
-          ? 'blocked'
-          : capability.state,
+        state: derived
+          ? 'planned'
+          : capability.state === 'permission_blocked'
+            ? 'blocked'
+            : capability.state,
+        executionMode: derived ? 'derived' : 'collector',
         schedule: {
           timezone: 'UTC',
           intervalMinutes: capability.schedule.intervalMinutes,
@@ -86,7 +92,9 @@ export function buildScheduleCatalog(
           maximumSeconds: 3600,
           maximumAttempts: 3,
         },
-        dependsOn: [],
+        dependsOn: derived
+          ? [`${connector.id}.${capability.derivedFromCapability}`]
+          : [],
         internalOnly: true,
         externalWriteAllowed: false,
       });
@@ -133,6 +141,9 @@ export function validateScheduleCatalog(catalog = SCHEDULE_TASK_CATALOG) {
     if (!STATES.has(task.state)) {
       throw new Error(`Schedule task state invalid: ${task.taskId}`);
     }
+    if (!EXECUTION_MODES.has(task.executionMode)) {
+      throw new Error(`Schedule task execution mode invalid: ${task.taskId}`);
+    }
     if (
       typeof task.connectorId !== 'string'
       || typeof task.capabilityId !== 'string'
@@ -173,6 +184,12 @@ export function validateScheduleCatalog(catalog = SCHEDULE_TASK_CATALOG) {
     }
     if (!Array.isArray(task.dependsOn)) {
       throw new Error(`Schedule task dependencies invalid: ${task.taskId}`);
+    }
+    if (
+      task.executionMode === 'derived'
+      && (task.state !== 'planned' || task.dependsOn.length !== 1)
+    ) {
+      throw new Error(`Derived schedule task invalid: ${task.taskId}`);
     }
   }
   for (const task of catalog.tasks) {

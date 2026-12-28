@@ -16,6 +16,8 @@ import { SourcePlatformService } from '../source-platform/service.mjs';
 import { SourcePlatformWorker } from '../source-platform/worker.mjs';
 import { SchedulingPlatformService } from '../scheduling-platform/service.mjs';
 import { SchedulingPlatformWorker } from '../scheduling-platform/worker.mjs';
+import { SchedulingPlatformRuntimeService } from '../scheduling-platform/runtime-service.mjs';
+import { createControlledCollectorRegistry } from '../scheduling-platform/executors.mjs';
 import { AgentPlatformService } from '../agent-platform/service.mjs';
 import { AgentPlatformWorker } from '../agent-platform/worker.mjs';
 import { CollaborationPlatformService } from '../collaboration-platform/service.mjs';
@@ -37,7 +39,7 @@ import {
 } from '../tool-factory/service.mjs';
 
 const args = new Set(process.argv.slice(2));
-const knownArgs = new Set(['--once', '--watch']);
+const knownArgs = new Set(['--once', '--watch', '--runtime-collectors']);
 const unknownArgs = [...args].filter(
   (argument) => !knownArgs.has(argument) && !argument.startsWith('--interval-ms='),
 );
@@ -98,7 +100,7 @@ function delay(milliseconds, signal) {
   });
 }
 
-function createRuntime(pool) {
+function createRuntime(pool, { runtimeCollectors = false } = {}) {
   const vault = new CoreDpapiCredentialVault();
   const coreStore = new CoreEncryptedPayloadStore({
     vault,
@@ -150,8 +152,17 @@ function createRuntime(pool) {
   const sourcePlatform = new SourcePlatformService({ pool });
   const sourceWorker = new SourcePlatformWorker({ service: sourcePlatform });
   const schedulingPlatform = new SchedulingPlatformService({ pool });
+  const schedulingRuntime = runtimeCollectors
+    ? new SchedulingPlatformRuntimeService({ pool })
+    : null;
   const schedulingWorker = new SchedulingPlatformWorker({
     service: schedulingPlatform,
+    ...(schedulingRuntime === null
+      ? {}
+      : {
+        runtimeService: schedulingRuntime,
+        executors: createControlledCollectorRegistry({ projectRoot }),
+      }),
   });
   const agentPlatform = new AgentPlatformService({ pool });
   const agentWorker = new AgentPlatformWorker({ service: agentPlatform });
@@ -194,11 +205,12 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 }
 
 const watch = args.has('--watch');
+const runtimeCollectors = args.has('--runtime-collectors');
 let worker;
 let firstRun = true;
 try {
   const pool = getPool();
-  worker = createRuntime(pool);
+  worker = createRuntime(pool, { runtimeCollectors });
   while (!stopping.signal.aborted && (watch || firstRun)) {
     firstRun = false;
     try {

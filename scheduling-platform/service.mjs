@@ -301,7 +301,10 @@ export class SchedulingPlatformService {
             WHERE status = 'running') AS running_task_runs,
           (SELECT count(*)
              FROM scheduling_platform.task_run
-            WHERE status IN ('partial', 'failed', 'blocked', 'skipped_overlap')
+            WHERE status IN (
+                    'partial', 'failed', 'blocked', 'skipped_overlap',
+                    'outcome_unknown'
+                )
               AND started_at > now() - interval '24 hours') AS failed_task_runs_24h,
           (SELECT count(*)
              FROM scheduling_platform.task_run
@@ -330,14 +333,84 @@ export class SchedulingPlatformService {
               FROM meta.schema_migration
              WHERE version = 'scheduling_platform_001_foundation'
           ) AS migration_present,
-          (SELECT count(*)::int
-             FROM pg_trigger t
-             JOIN pg_class c ON c.oid = t.tgrelid
-             JOIN pg_namespace n ON n.oid = c.relnamespace
-            WHERE n.nspname = 'scheduling_platform'
-              AND t.tgname = ANY($1::text[])
-              AND t.tgisinternal = false
-              AND t.tgenabled <> 'D') AS enabled_guards,
+          EXISTS (
+            SELECT 1
+              FROM meta.schema_migration
+             WHERE version = 'scheduling_platform_002_runtime'
+          ) AS runtime_migration_present,
+          EXISTS (
+            SELECT 1
+              FROM pg_trigger t
+              JOIN pg_class c ON c.oid = t.tgrelid
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'scheduling_platform'
+               AND c.relname = 'task_catalog_release'
+               AND t.tgname = 'scheduling_task_catalog_guard'
+               AND t.tgisinternal = false
+               AND t.tgenabled <> 'D'
+          ) AS catalog_guard_present,
+          EXISTS (
+            SELECT 1
+              FROM pg_trigger t
+              JOIN pg_class c ON c.oid = t.tgrelid
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'scheduling_platform'
+               AND c.relname = 'task_run'
+               AND t.tgname = 'scheduling_task_run_guard'
+               AND t.tgisinternal = false
+               AND t.tgenabled <> 'D'
+          ) AS run_guard_present,
+          EXISTS (
+            SELECT 1
+              FROM pg_trigger t
+              JOIN pg_class c ON c.oid = t.tgrelid
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'scheduling_platform'
+               AND c.relname = 'task_schedule'
+               AND t.tgname = 'scheduling_task_schedule_guard'
+               AND t.tgisinternal = false
+               AND t.tgenabled <> 'D'
+          ) AS schedule_guard_present,
+          EXISTS (
+            SELECT 1
+              FROM pg_trigger t
+              JOIN pg_class c ON c.oid = t.tgrelid
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'scheduling_platform'
+               AND c.relname = 'task_schedule_event'
+               AND t.tgname = 'scheduling_task_schedule_event_guard'
+               AND t.tgisinternal = false
+               AND t.tgenabled <> 'D'
+          ) AS schedule_event_guard_present,
+          EXISTS (
+            SELECT 1
+              FROM pg_class c
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'scheduling_platform'
+               AND c.relname = 'task_schedule'
+               AND c.relkind = 'r'
+          ) AS schedule_table_present,
+          EXISTS (
+            SELECT 1
+              FROM pg_constraint con
+              JOIN pg_class c ON c.oid = con.conrelid
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'scheduling_platform'
+               AND c.relname = 'task_schedule'
+               AND con.contype = 'c'
+               AND pg_get_constraintdef(con.oid) LIKE '%outcome_unknown%'
+               AND pg_get_constraintdef(con.oid) LIKE '%runtime_state%'
+          ) AS runtime_state_constraint_present,
+          EXISTS (
+            SELECT 1
+              FROM pg_constraint con
+              JOIN pg_class c ON c.oid = con.conrelid
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'scheduling_platform'
+               AND c.relname = 'task_schedule'
+               AND con.contype = 'c'
+               AND pg_get_constraintdef(con.oid) LIKE '%lease_token IS NOT NULL%'
+          ) AS lease_constraint_present,
           EXISTS (
             SELECT 1
               FROM pg_constraint con
@@ -348,16 +421,20 @@ export class SchedulingPlatformService {
                AND con.contype = 'c'
                AND pg_get_constraintdef(con.oid) LIKE '%external_writes = 0%'
           ) AS zero_write_constraint_present`,
-      [[
-        'scheduling_task_catalog_guard',
-        'scheduling_task_run_guard',
-      ]],
     )).rows[0];
     const snapshot = await this.snapshot();
     const checks = {
       migrationPresent: row.migration_present === true,
-      immutableCatalogGuardPresent: Number(row.enabled_guards) >= 1,
-      immutableRunGuardPresent: Number(row.enabled_guards) >= 2,
+      runtimeMigrationPresent: row.runtime_migration_present === true,
+      immutableCatalogGuardPresent: row.catalog_guard_present === true,
+      immutableRunGuardPresent: row.run_guard_present === true,
+      immutableScheduleGuardPresent: row.schedule_guard_present === true,
+      appendOnlyScheduleEventGuardPresent:
+        row.schedule_event_guard_present === true,
+      scheduleTablePresent: row.schedule_table_present === true,
+      runtimeStateConstraintPresent:
+        row.runtime_state_constraint_present === true,
+      leaseConstraintPresent: row.lease_constraint_present === true,
       zeroExternalWriteConstraintPresent:
         row.zero_write_constraint_present === true,
       singleActiveCatalog: snapshot.activeCatalogReleases === 1,

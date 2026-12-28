@@ -1,5 +1,6 @@
 import { SchedulingPlatformService } from '../scheduling-platform/service.mjs';
 import { SchedulingPlatformWorker } from '../scheduling-platform/worker.mjs';
+import { SchedulingPlatformRuntimeService } from '../scheduling-platform/runtime-service.mjs';
 import { closePool, getPool } from '../lib/postgres.mjs';
 
 const [command = 'status', ...rawArguments] = process.argv.slice(2);
@@ -30,12 +31,18 @@ function output(value) {
 
 const pool = getPool();
 const service = new SchedulingPlatformService({ pool });
+const runtimeService = new SchedulingPlatformRuntimeService({ pool });
 try {
   if (command === 'status') {
     allowedArguments(['task-id', 'limit']);
     output({
       ok: true,
       snapshot: await service.snapshot(),
+      runtime: await runtimeService.runtimeSnapshot(),
+      schedules: await runtimeService.listSchedules({
+        taskId: argumentsMap.get('task-id') ?? null,
+        limit: Number(argumentsMap.get('limit') ?? 100),
+      }),
       runs: await service.listRuns({
         taskId: argumentsMap.get('task-id') ?? null,
         limit: Number(argumentsMap.get('limit') ?? 50),

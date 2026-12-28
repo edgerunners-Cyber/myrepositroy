@@ -186,7 +186,7 @@ test('connector catalog is versioned, complete and excludes secret material', ()
   assert.deepEqual(catalogSummary(), {
     connectorCount: 3,
     capabilityCount: 30,
-    enabledReadCapabilities: 16,
+    enabledReadCapabilities: 15,
     blockedReadCapabilities: 2,
     controlledWriteCapabilities: 7,
     disabledCapabilities: 4,
@@ -228,6 +228,19 @@ test('connector catalog rejects duplicates and credential fields', () => {
   assert.throws(
     () => validateConnectorCatalog(nestedCredentials),
     /credential field forbidden/,
+  );
+
+  const derivedParent = mutableCatalog();
+  const shop = derivedParent.connectors.find(
+    (connector) => connector.id === 'tiktok-shop-sg',
+  );
+  const returns = shop.capabilities.find(
+    (capability) => capability.id === 'shop.returns.read',
+  );
+  returns.derivedFromCapability = 'shop.compliance.read';
+  assert.throws(
+    () => validateConnectorCatalog(derivedParent),
+    /derived capability parent invalid/,
   );
 });
 
@@ -390,7 +403,7 @@ test('source platform service publishes once and records read-only runs', async 
   assert.equal(snapshot.activeCatalogSha256, SOURCE_CONNECTOR_CATALOG_SHA256);
   assert.equal(snapshot.connectorCount, 3);
   assert.equal(snapshot.capabilityCount, 30);
-  assert.equal(snapshot.enabledReadCapabilities, 16);
+  assert.equal(snapshot.enabledReadCapabilities, 15);
   assert.equal(snapshot.blockedReadCapabilities, 2);
   assert.equal(snapshot.controlledWriteCapabilities, 7);
   assert.equal(snapshot.disabledCapabilities, 4);

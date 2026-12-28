@@ -97,6 +97,18 @@ function assertCapability(capability, connector) {
     ) {
       throw new Error(`Connector catalog read capability ${capability.id} invalid`);
     }
+    if (
+      capability.derivedFromCapability !== undefined
+      && (
+        typeof capability.derivedFromCapability !== 'string'
+        || capability.derivedFromCapability.length === 0
+        || capability.derivedFromCapability === capability.id
+      )
+    ) {
+      throw new Error(
+        `Connector catalog derived capability invalid: ${capability.id}`,
+      );
+    }
     if (!capability.schedule.intervalMinutes || capability.schedule.intervalMinutes < 5) {
       throw new Error(`Connector catalog capability ${capability.id} interval too short`);
     }
@@ -184,6 +196,25 @@ function assertConnector(connector) {
   for (const capability of connector.capabilities) {
     assertCapability(capability, connector);
   }
+  const capabilitiesById = new Map(
+    connector.capabilities.map((capability) => [capability.id, capability]),
+  );
+  for (const capability of connector.capabilities) {
+    if (capability.derivedFromCapability === undefined) continue;
+    const parent = capabilitiesById.get(capability.derivedFromCapability);
+    if (
+      capability.accessMode !== 'read_only'
+      || capability.state !== 'enabled'
+      || !parent
+      || parent.accessMode !== 'read_only'
+      || parent.state !== 'enabled'
+      || parent.derivedFromCapability !== undefined
+    ) {
+      throw new Error(
+        `Connector catalog derived capability parent invalid: ${capability.id}`,
+      );
+    }
+  }
 }
 
 const connectors = [
@@ -244,6 +275,7 @@ const connectors = [
         accessMode: 'read_only',
         executionOwner: 'data_platform',
         state: 'enabled',
+        derivedFromCapability: 'shop.after_sales.read',
         maximumExternalAttempts: 0,
         requiresExactPlan: false,
         requiresApproval: false,
@@ -291,7 +323,7 @@ const connectors = [
         dataset: 'tiktok.shop.compliance',
         accessMode: 'read_only',
         executionOwner: 'data_platform',
-        state: 'enabled',
+        state: 'planned',
         maximumExternalAttempts: 0,
         requiresExactPlan: false,
         requiresApproval: false,
@@ -590,6 +622,7 @@ const connectors = [
         accessMode: 'read_only',
         executionOwner: 'data_platform',
         state: 'enabled',
+        derivedFromCapability: 'wms.orders.read',
         maximumExternalAttempts: 0,
         requiresExactPlan: false,
         requiresApproval: false,
@@ -638,7 +671,7 @@ const connectors = [
 
 export const SOURCE_CONNECTOR_CATALOG = deepFreeze({
   schemaVersion: 'source-connector-catalog.v1',
-  catalogVersion: '2026-12-28.1',
+  catalogVersion: '2026-12-28.2',
   connectors,
 });
 

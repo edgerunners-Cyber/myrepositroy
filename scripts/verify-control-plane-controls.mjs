@@ -13,6 +13,7 @@ const expectedMigrations = [
   'intelligence_platform_001_foundation',
   'source_platform_001_foundation',
   'scheduling_platform_001_foundation',
+  'scheduling_platform_002_runtime',
   'agent_platform_001_foundation',
   'collaboration_platform_001_foundation',
   'observability_platform_001_foundation',
@@ -25,6 +26,8 @@ const expectedTriggers = [
   'source_platform_connector_run_guard',
   'scheduling_task_catalog_guard',
   'scheduling_task_run_guard',
+  'scheduling_task_schedule_guard',
+  'scheduling_task_schedule_event_guard',
   'agent_workforce_catalog_guard',
   'agent_run_guard',
   'agent_proposal_guard',
@@ -113,6 +116,16 @@ try {
           FROM scheduling_platform.task_run
          WHERE external_writes <> 0) AS schedule_external_write_runs,
        (SELECT count(*)::int
+          FROM scheduling_platform.task_schedule
+         WHERE catalog_state = 'enabled'
+           AND runtime_state = 'running'
+           AND (
+                 lease_token IS NULL
+                 OR lease_owner IS NULL
+                 OR lease_expires_at IS NULL
+                 OR active_run_id IS NULL
+               )) AS invalid_running_schedules,
+       (SELECT count(*)::int
           FROM agent_platform.workforce_catalog_release
          WHERE active = true) AS active_agent_catalogs,
        (SELECT count(*)::int
@@ -173,6 +186,7 @@ try {
       && state.rows[0].source_external_write_runs === 0
       && state.rows[0].active_schedule_catalogs === 1
       && state.rows[0].schedule_external_write_runs === 0
+      && state.rows[0].invalid_running_schedules === 0
       && state.rows[0].active_agent_catalogs === 1
       && state.rows[0].agent_external_write_runs === 0
       && state.rows[0].active_collaboration_catalogs === 1

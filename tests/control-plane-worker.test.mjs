@@ -202,20 +202,30 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
             overdue_knowledge_proposals: '2',
             active_policy_version: '2026-12-28.1',
             active_policy_releases: '1',
-            active_source_catalog_version: '2026-12-28.1',
+            active_source_catalog_version: '2026-12-28.2',
             source_connector_count: '3',
-            source_enabled_read_capabilities: '16',
+            source_enabled_read_capabilities: '15',
             source_blocked_read_capabilities: '2',
             source_running_runs: '1',
             source_failed_runs_24h: '2',
             source_external_write_runs: '0',
-            active_schedule_catalog_version: '2026-12-28.1',
+            active_schedule_catalog_version: '2026-12-28.2',
             schedule_task_count: '19',
-            schedule_enabled_task_count: '16',
+            schedule_enabled_task_count: '13',
             schedule_blocked_task_count: '2',
-            schedule_planned_task_count: '1',
+            schedule_planned_task_count: '4',
             active_schedule_catalogs: '1',
+            schedule_scheduled_tasks: '8',
+            schedule_running_tasks: '1',
+            schedule_backoff_tasks: '2',
+            schedule_blocked_tasks: '3',
+            schedule_outcome_unknown_tasks: '1',
+            schedule_active_leases: '1',
+            schedule_expired_leases: '0',
+            schedule_due_tasks: '2',
+            schedule_executor_unavailable_tasks: '4',
             schedule_running_task_runs: '1',
+            schedule_outcome_unknown_runs: '3',
             schedule_failed_task_runs_24h: '2',
             schedule_external_write_task_runs: '0',
             active_agent_catalog_version: '2026-12-28.1',
@@ -247,21 +257,31 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
   assert.equal(snapshot.overdueKnowledgeProposals, 2);
   assert.equal(snapshot.activePolicyVersion, '2026-12-28.1');
   assert.equal(snapshot.activePolicyReleases, 1);
-  assert.equal(snapshot.schemaVersion, 'control-plane-health.v6');
-  assert.equal(snapshot.activeSourceCatalogVersion, '2026-12-28.1');
+  assert.equal(snapshot.schemaVersion, 'control-plane-health.v7');
+  assert.equal(snapshot.activeSourceCatalogVersion, '2026-12-28.2');
   assert.equal(snapshot.sourceConnectorCount, 3);
-  assert.equal(snapshot.sourceEnabledReadCapabilities, 16);
+  assert.equal(snapshot.sourceEnabledReadCapabilities, 15);
   assert.equal(snapshot.sourceBlockedReadCapabilities, 2);
   assert.equal(snapshot.sourceRunningRuns, 1);
   assert.equal(snapshot.sourceFailedRuns24h, 2);
   assert.equal(snapshot.sourceExternalWriteRuns, 0);
-  assert.equal(snapshot.activeScheduleCatalogVersion, '2026-12-28.1');
+  assert.equal(snapshot.activeScheduleCatalogVersion, '2026-12-28.2');
   assert.equal(snapshot.scheduleTaskCount, 19);
-  assert.equal(snapshot.scheduleEnabledTaskCount, 16);
+  assert.equal(snapshot.scheduleEnabledTaskCount, 13);
   assert.equal(snapshot.scheduleBlockedTaskCount, 2);
-  assert.equal(snapshot.schedulePlannedTaskCount, 1);
+  assert.equal(snapshot.schedulePlannedTaskCount, 4);
   assert.equal(snapshot.activeScheduleCatalogs, 1);
+  assert.equal(snapshot.scheduleScheduledTasks, 8);
+  assert.equal(snapshot.scheduleRunningTasks, 1);
+  assert.equal(snapshot.scheduleBackoffTasks, 2);
+  assert.equal(snapshot.scheduleBlockedTasks, 3);
+  assert.equal(snapshot.scheduleOutcomeUnknownTasks, 1);
+  assert.equal(snapshot.scheduleActiveLeases, 1);
+  assert.equal(snapshot.scheduleExpiredLeases, 0);
+  assert.equal(snapshot.scheduleDueTasks, 2);
+  assert.equal(snapshot.scheduleExecutorUnavailableTasks, 4);
   assert.equal(snapshot.scheduleRunningTaskRuns, 1);
+  assert.equal(snapshot.scheduleOutcomeUnknownRuns, 3);
   assert.equal(snapshot.scheduleFailedTaskRuns24h, 2);
   assert.equal(snapshot.scheduleExternalWriteTaskRuns, 0);
   assert.equal(snapshot.activeAgentCatalogVersion, '2026-12-28.1');

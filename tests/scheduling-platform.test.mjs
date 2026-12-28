@@ -168,9 +168,9 @@ test('schedule catalog derives only internal read tasks from source catalog', ()
   );
   assert.deepEqual(scheduleCatalogSummary(), {
     taskCount: 19,
-    enabledTaskCount: 16,
+    enabledTaskCount: 13,
     blockedTaskCount: 2,
-    plannedTaskCount: 1,
+    plannedTaskCount: 4,
     externalWriteTaskCount: 0,
   });
   assert.equal(
@@ -182,6 +182,27 @@ test('schedule catalog derives only internal read tasks from source catalog', ()
     ),
     true,
   );
+  const derived = SCHEDULE_TASK_CATALOG.tasks.filter(
+    (task) => task.executionMode === 'derived',
+  );
+  assert.deepEqual(
+    derived.map((task) => task.taskId).sort(),
+    [
+      'boostware-sg.wms.packages.read',
+      'tiktok-shop-sg.shop.returns.read',
+    ],
+  );
+  assert.equal(
+    derived.every(
+      (task) => task.state === 'planned' && task.dependsOn.length === 1,
+    ),
+    true,
+  );
+  const compliance = SCHEDULE_TASK_CATALOG.tasks.find(
+    (task) => task.taskId === 'tiktok-shop-sg.shop.compliance.read',
+  );
+  assert.equal(compliance.state, 'planned');
+  assert.equal(compliance.executionMode, 'collector');
 });
 
 test('schedule catalog rejects writes, credentials and invalid dependencies', () => {
@@ -244,6 +265,20 @@ test('scheduling migration isolates immutable catalogs and zero-write runs', asy
   assert.match(sql, /schedule task catalog releases cannot be deleted/);
   assert.match(sql, /schedule task run binding is immutable/);
   assert.match(sql, /finished schedule task run is immutable/);
+
+  const runtimeSql = await fs.readFile(
+    path.resolve(
+      'scheduling-platform',
+      'migrations',
+      '002_scheduling_runtime.sql',
+    ),
+    'utf8',
+  );
+  assert.match(runtimeSql, /CREATE TABLE IF NOT EXISTS scheduling_platform\.task_schedule/);
+  assert.match(runtimeSql, /outcome_unknown/);
+  assert.match(runtimeSql, /schedule task requeue requires an audited manual event/);
+  assert.match(runtimeSql, /schedule task events are append-only/);
+  assert.match(runtimeSql, /scheduling_platform_002_runtime/);
 });
 
 test('scheduling service publishes idempotently and audits run transitions', async () => {
@@ -295,7 +330,7 @@ test('scheduling service publishes idempotently and audits run transitions', asy
   assert.equal((await service.listRuns()).length, 1);
   const snapshot = await service.snapshot();
   assert.equal(snapshot.taskCount, 19);
-  assert.equal(snapshot.enabledTaskCount, 16);
+  assert.equal(snapshot.enabledTaskCount, 13);
   assert.equal(snapshot.externalWriteTaskCount, 0);
   assert.equal(snapshot.externalWriteTaskRuns, 0);
 });
@@ -331,7 +366,14 @@ test('scheduling verification requires migration, guards and zero-write storage'
   }).publishScheduleCatalog();
   let verificationRow = {
     migration_present: true,
-    enabled_guards: 2,
+    runtime_migration_present: true,
+    catalog_guard_present: true,
+    run_guard_present: true,
+    schedule_guard_present: true,
+    schedule_event_guard_present: true,
+    schedule_table_present: true,
+    runtime_state_constraint_present: true,
+    lease_constraint_present: true,
     zero_write_constraint_present: true,
   };
   const pool = {
@@ -349,8 +391,14 @@ test('scheduling verification requires migration, guards and zero-write storage'
   assert.equal(passed.ok, true);
   assert.equal(passed.schemaVersion, 'scheduling-platform-verification.v1');
   assert.equal(passed.checks.migrationPresent, true);
+  assert.equal(passed.checks.runtimeMigrationPresent, true);
   assert.equal(passed.checks.immutableCatalogGuardPresent, true);
   assert.equal(passed.checks.immutableRunGuardPresent, true);
+  assert.equal(passed.checks.immutableScheduleGuardPresent, true);
+  assert.equal(passed.checks.appendOnlyScheduleEventGuardPresent, true);
+  assert.equal(passed.checks.scheduleTablePresent, true);
+  assert.equal(passed.checks.runtimeStateConstraintPresent, true);
+  assert.equal(passed.checks.leaseConstraintPresent, true);
   assert.equal(passed.checks.zeroExternalWriteConstraintPresent, true);
   assert.equal(passed.checks.singleActiveCatalog, true);
   assert.equal(passed.checks.noExternalWriteTasks, true);
@@ -358,11 +406,19 @@ test('scheduling verification requires migration, guards and zero-write storage'
 
   verificationRow = {
     migration_present: true,
-    enabled_guards: 1,
+    runtime_migration_present: false,
+    catalog_guard_present: true,
+    run_guard_present: false,
+    schedule_guard_present: true,
+    schedule_event_guard_present: true,
+    schedule_table_present: true,
+    runtime_state_constraint_present: true,
+    lease_constraint_present: true,
     zero_write_constraint_present: false,
   };
   const failed = await service.verify();
   assert.equal(failed.ok, false);
+  assert.equal(failed.checks.runtimeMigrationPresent, false);
   assert.equal(failed.checks.immutableRunGuardPresent, false);
   assert.equal(failed.checks.zeroExternalWriteConstraintPresent, false);
 });
