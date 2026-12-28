@@ -202,6 +202,13 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
             overdue_knowledge_proposals: '2',
             active_policy_version: '2026-12-28.1',
             active_policy_releases: '1',
+            active_source_catalog_version: '2026-12-28.1',
+            source_connector_count: '3',
+            source_enabled_read_capabilities: '16',
+            source_blocked_read_capabilities: '2',
+            source_running_runs: '1',
+            source_failed_runs_24h: '2',
+            source_external_write_runs: '0',
           }],
         };
       },
@@ -214,7 +221,6 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
   assert.equal(snapshot.operationsSignals24h, 4);
   assert.equal(snapshot.oldestApprovalAgeSeconds, null);
   assert.equal(snapshot.oldestReceivedAgeSeconds >= 9, true);
-  assert.equal(snapshot.schemaVersion, 'control-plane-health.v3');
   assert.equal(snapshot.workerFailedRuns24h, 2);
   assert.equal(snapshot.latestCompletedWorkerRun.status, 'degraded');
   assert.equal(snapshot.latestCompletedWorkerRun.stageMs.toolExecute, 12.5);
@@ -223,6 +229,14 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
   assert.equal(snapshot.overdueKnowledgeProposals, 2);
   assert.equal(snapshot.activePolicyVersion, '2026-12-28.1');
   assert.equal(snapshot.activePolicyReleases, 1);
+  assert.equal(snapshot.schemaVersion, 'control-plane-health.v4');
+  assert.equal(snapshot.activeSourceCatalogVersion, '2026-12-28.1');
+  assert.equal(snapshot.sourceConnectorCount, 3);
+  assert.equal(snapshot.sourceEnabledReadCapabilities, 16);
+  assert.equal(snapshot.sourceBlockedReadCapabilities, 2);
+  assert.equal(snapshot.sourceRunningRuns, 1);
+  assert.equal(snapshot.sourceFailedRuns24h, 2);
+  assert.equal(snapshot.sourceExternalWriteRuns, 0);
 });
 
 test('worker runs intelligence governance before health snapshot', async () => {
@@ -270,6 +284,82 @@ test('worker runs intelligence governance before health snapshot', async () => {
   });
   assert.equal(typeof result.stageMs.intelligenceReview, 'number');
   assert.equal(result.stageFailures.length, 0);
+});
+
+test('worker publishes source registry before intelligence and health', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    sourceWorker: {
+      async runOnce() {
+        events.push('source');
+        return { externalWrites: 0 };
+      },
+    },
+    intelligenceWorker: {
+      async runOnce() {
+        events.push('intelligence');
+        return { externalWrites: 0 };
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { activeSourceCatalogVersion: '2026-12-28.1' };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(events.slice(-3), ['source', 'intelligence', 'health']);
+  assert.deepEqual(result.source, { externalWrites: 0 });
+  assert.equal(typeof result.stageMs.sourceRegistry, 'number');
+  assert.equal(result.stageFailures.length, 0);
+});
+
+test('source registry failure degrades worker but still emits health', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    sourceWorker: {
+      async runOnce() {
+        events.push('source');
+        throw new Error('synthetic source registry failure');
+      },
+    },
+    intelligenceWorker: {
+      async runOnce() {
+        events.push('intelligence');
+        return { externalWrites: 0 };
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { sourceFailedRuns24h: 0 };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'failed');
+  assert.equal(result.source, null);
+  assert.deepEqual(events.slice(-3), ['source', 'intelligence', 'health']);
+  assert.deepEqual(result.stageFailures, [{
+    stage: 'sourceRegistry',
+    code: 'CONTROL_PLANE_STAGE_FAILED',
+  }]);
+  assert.deepEqual(result.health, { sourceFailedRuns24h: 0 });
 });
 
 test('intelligence and health still report after an earlier tool failure', async () => {

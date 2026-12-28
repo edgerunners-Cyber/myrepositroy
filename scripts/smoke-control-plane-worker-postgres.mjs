@@ -8,6 +8,8 @@ import { closePool, getPool } from '../lib/postgres.mjs';
 import { IntelligenceService } from '../intelligence-platform/service.mjs';
 import { IntelligenceWorker } from '../intelligence-platform/worker.mjs';
 import { OperationsPlatformService } from '../operations-platform/service.mjs';
+import { SourcePlatformService } from '../source-platform/service.mjs';
+import { SourcePlatformWorker } from '../source-platform/worker.mjs';
 import {
   LocalReadOnlyRecoveryHandlers,
   OperationsWorker,
@@ -23,6 +25,7 @@ function migrationFiles() {
     { directory: path.join(projectRoot, 'tool-factory', 'migrations') },
     { directory: path.join(projectRoot, 'operations-platform', 'migrations') },
     { directory: path.join(projectRoot, 'intelligence-platform', 'migrations') },
+    { directory: path.join(projectRoot, 'source-platform', 'migrations') },
   ];
   return [
     ...fs.readdirSync(databaseDirectory)
@@ -223,10 +226,13 @@ async function main() {
       projectRoot,
       now: () => new Date('2026-12-28T06:00:00.000Z'),
     });
+    const sourcePlatform = new SourcePlatformService({ pool });
+    const sourceWorker = new SourcePlatformWorker({ service: sourcePlatform });
     const worker = new ControlPlaneWorker({
       pool,
       toolFactory: noOpFactory(),
       operationsWorker,
+      sourceWorker,
       intelligenceWorker,
     });
 
@@ -251,6 +257,8 @@ async function main() {
     assert.equal(processed.execution.outcome, null);
     assert.equal(processed.delivery.delivered, 0);
     assert.equal(processed.intelligence.policy.active, true);
+    assert.equal(processed.source.catalog.active, true);
+    assert.equal(processed.source.externalWrites, 0);
     assert.equal(processed.intelligence.externalWrites, 0);
     assert.equal(processed.intelligence.knowledgeFilesModified, 0);
 
@@ -265,6 +273,7 @@ async function main() {
       }),
     );
     assert.equal(repeated.intelligence.policy.created, false);
+    assert.equal(repeated.source.catalog.created, false);
     assert.equal(repeated.intelligence.knowledge.created, 0);
     assert.equal(
       repeated.intelligence.knowledge.existing,
@@ -306,7 +315,13 @@ async function main() {
          (SELECT count(*)::int FROM intelligence.policy_release
            WHERE active = true) AS active_intelligence_policies,
          (SELECT count(*)::int FROM intelligence.knowledge_review_proposal)
-           AS knowledge_review_proposals`,
+           AS knowledge_review_proposals,
+         (SELECT count(*)::int
+            FROM source_platform.connector_catalog_release
+           WHERE active = true) AS active_source_catalogs,
+         (SELECT count(*)::int
+            FROM source_platform.connector_run
+           WHERE external_writes <> 0) AS source_external_write_runs`,
     );
     summary = {
       ok: true,
@@ -317,7 +332,9 @@ async function main() {
         external_writes_performed: 0,
         shop_scope_propagated: true,
         intelligence_worker_idempotent: true,
+        source_registry_idempotent: true,
         intelligence_external_writes: 0,
+        source_external_writes: 0,
         knowledge_files_modified: 0,
       },
       counts: counts.rows[0],

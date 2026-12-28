@@ -12,6 +12,8 @@ import { BusinessPlatformWorker } from '../business-platform/worker.mjs';
 import { OperationsPlatformService } from '../operations-platform/service.mjs';
 import { IntelligenceService } from '../intelligence-platform/service.mjs';
 import { IntelligenceWorker } from '../intelligence-platform/worker.mjs';
+import { SourcePlatformService } from '../source-platform/service.mjs';
+import { SourcePlatformWorker } from '../source-platform/worker.mjs';
 import {
   LocalReadOnlyRecoveryHandlers,
   OperationsWorker,
@@ -137,6 +139,8 @@ function createRuntime(pool) {
     }).handlers(),
   });
   const operationsWorker = new OperationsWorker({ pool, operations });
+  const sourcePlatform = new SourcePlatformService({ pool });
+  const sourceWorker = new SourcePlatformWorker({ service: sourcePlatform });
   const intelligence = new IntelligenceService({ pool });
   const intelligenceWorker = new IntelligenceWorker({
     service: intelligence,
@@ -149,6 +153,7 @@ function createRuntime(pool) {
     businessWorker,
     toolFactory,
     operationsWorker,
+    sourceWorker,
     intelligenceWorker,
     health,
     runJournal,

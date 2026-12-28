@@ -1,0 +1,61 @@
+import { SourcePlatformService } from '../source-platform/service.mjs';
+import { SourcePlatformWorker } from '../source-platform/worker.mjs';
+import { closePool, getPool } from '../lib/postgres.mjs';
+
+const [command = 'status', ...rawArguments] = process.argv.slice(2);
+const argumentsMap = new Map();
+for (const argument of rawArguments) {
+  if (!argument.startsWith('--') || !argument.includes('=')) {
+    process.stderr.write(`Unknown argument: ${argument}\n`);
+    process.exit(2);
+  }
+  const separator = argument.indexOf('=');
+  argumentsMap.set(
+    argument.slice(2, separator),
+    argument.slice(separator + 1),
+  );
+}
+
+function allowedArguments(names) {
+  const unknown = [...argumentsMap.keys()].filter((name) => !names.includes(name));
+  if (unknown.length > 0) {
+    process.stderr.write(`Unknown argument: --${unknown[0]}\n`);
+    process.exit(2);
+  }
+}
+
+function output(value) {
+  process.stdout.write(`${JSON.stringify(value)}\n`);
+}
+
+const pool = getPool();
+const service = new SourcePlatformService({ pool });
+try {
+  if (command === 'status' || command === 'verify') {
+    allowedArguments(['capability-id', 'limit']);
+    output({
+      ok: true,
+      snapshot: await service.snapshot(),
+      runs: await service.listRuns({
+        capabilityId: argumentsMap.get('capability-id') ?? null,
+        limit: Number(argumentsMap.get('limit') ?? 50),
+      }),
+    });
+  } else if (command === 'run') {
+    allowedArguments([]);
+    output({
+      ok: true,
+      result: await new SourcePlatformWorker({ service }).runOnce(),
+    });
+  } else {
+    process.stderr.write(`Unknown command: ${command}\n`);
+    process.exitCode = 2;
+  }
+} catch (error) {
+  process.exitCode = 1;
+  process.stderr.write(
+    `${error?.code && /^[A-Z0-9_.:-]+$/.test(error.code) ? `${error.code}: ` : ''}${error?.message ?? 'Source platform command failed'}\n`,
+  );
+} finally {
+  await closePool();
+}
