@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -9,12 +10,11 @@ import {
   summarizeEvidenceStatuses,
 } from '../lib/context-system.mjs';
 import {
-  buildHotEvidenceIndex,
-  evidenceHotIndexMatches,
+  buildEvidenceHotSummary,
+  diffEvidenceHotSummary,
   queryEvidenceIndex,
-  summarizeEvidenceRecord,
-  writeHotEvidenceIndex,
-} from '../lib/evidence-catalog.mjs';
+  writeEvidenceHotSummary,
+} from '../lib/context-evidence.mjs';
 
 function fixtureEvidenceIndex() {
   return {
@@ -29,6 +29,7 @@ function fixtureEvidenceIndex() {
         id: 'EV-TEST-REPORT-001',
         kind: 'report',
         status: 'active',
+        source: 'tiktok_shop.report',
         path: 'reports/test-report.json',
         sha256: 'a'.repeat(64),
         generated_at: '2026-12-22T10:00:00.000Z',
@@ -44,6 +45,7 @@ function fixtureEvidenceIndex() {
         id: 'EV-TEST-DESIGN-001',
         kind: 'design',
         status: 'active',
+        source: 'project.design',
         path: 'docs/test-design.md',
         sha256: 'b'.repeat(64),
         generated_at: '2026-12-23T10:00:00.000Z',
@@ -108,94 +110,188 @@ test('inactive decisions cannot return to the hot context pack', () => {
   );
 });
 
-test('hot evidence index keeps summaries, counts, and query entry only', () => {
-  const index = fixtureEvidenceIndex();
-  const hot = buildHotEvidenceIndex(index);
+function writeFixtureProject(index = fixtureEvidenceIndex()) {
+  const projectRoot = fs.mkdtempSync(
+    path.join(process.cwd(), '.context-evidence-test-'),
+  );
+  fs.mkdirSync(path.join(projectRoot, 'context'), { recursive: true });
+  fs.writeFileSync(
+    path.join(projectRoot, 'context', 'evidence-index.json'),
+    `${JSON.stringify(index, null, 2)}\n`,
+    'utf8',
+  );
+  return projectRoot;
+}
 
-  assert.equal(hot.layer, 'hot');
+test('hot evidence summary keeps compact ids, counts, recent items, and queries', () => {
+  const index = fixtureEvidenceIndex();
+  const hot = buildEvidenceHotSummary(index);
+  const serialized = JSON.stringify(hot);
+
+  assert.equal(hot.source_index, 'context/evidence-index.json');
   assert.equal(hot.counts.total, 2);
   assert.deepEqual(hot.counts.by_status, { active: 2 });
   assert.deepEqual(hot.counts.by_kind, { design: 1, report: 1 });
-  assert.equal(hot.query.rebuild, 'npm run context:heat');
-  assert.deepEqual(
-    hot.evidence[0],
-    summarizeEvidenceRecord(index.evidence[0]),
+  assert.deepEqual(hot.ids.active, [
+    'EV-TEST-DESIGN-001',
+    'EV-TEST-REPORT-001',
+  ]);
+  assert.equal(hot.recent_active.length, 2);
+  assert.equal(
+    hot.recent_active[0].id,
+    'EV-TEST-DESIGN-001',
   );
-  assert.equal(Object.hasOwn(hot.evidence[0], 'data_as_of'), false);
-  assert.equal(evidenceHotIndexMatches(index, hot), true);
+  assert.equal(
+    hot.query.content,
+    'npm run context:evidence -- --id=<evidence-id> --content',
+  );
+  assert.equal(serialized.includes('data_as_of'), false);
+  assert.equal(serialized.includes('a'.repeat(64)), false);
+  assert.deepEqual(
+    diffEvidenceHotSummary(hot, hot),
+    [],
+  );
 
   const changed = structuredClone(index);
   changed.evidence[0].summary = '发生变化';
-  assert.equal(evidenceHotIndexMatches(changed, hot), false);
+  assert.deepEqual(
+    diffEvidenceHotSummary(
+      buildEvidenceHotSummary(changed),
+      hot,
+    ),
+    ['recent_active'],
+  );
 });
 
 test('evidence query returns summaries and supports all common filters', () => {
-  const index = fixtureEvidenceIndex();
-  const summary = queryEvidenceIndex(index, {
-    source: 'report',
-    status: 'active',
-    hash: 'aaaa',
-    since: '2026-12-22',
-    until: '2026-12-22',
-  });
-
-  assert.equal(summary.mode, 'summary');
-  assert.equal(summary.available, 2);
-  assert.equal(summary.matched, 1);
-  assert.equal(summary.items[0].id, 'EV-TEST-REPORT-001');
-  assert.equal(Object.hasOwn(summary.items[0], 'data_as_of'), false);
-
-  const detail = queryEvidenceIndex(index, {
-    id: 'EV-TEST-REPORT-001',
-    detail: true,
-  });
-  assert.equal(detail.mode, 'detail');
-  assert.deepEqual(detail.items[0], index.evidence[0]);
-
-  const limited = queryEvidenceIndex(index, { limit: 1 });
-  assert.equal(limited.returned, 1);
-  assert.equal(limited.truncated, true);
-});
-
-test('evidence query rejects malformed hash, time, and limit filters', () => {
-  const index = fixtureEvidenceIndex();
-  assert.throws(
-    () => queryEvidenceIndex(index, { hash: 'xyz' }),
-    /hash must be/,
-  );
-  assert.throws(
-    () => queryEvidenceIndex(index, { since: 'not-a-time' }),
-    /invalid since time/,
-  );
-  assert.throws(
-    () => queryEvidenceIndex(index, { limit: 0 }),
-    /limit must be/,
-  );
-});
-
-test('hot evidence layer is written atomically from the full index', () => {
-  const temporaryRoot = fs.mkdtempSync(
-    path.join(process.cwd(), '.context-evidence-test-'),
-  );
+  const projectRoot = writeFixtureProject();
   try {
-    fs.mkdirSync(path.join(temporaryRoot, 'context'), { recursive: true });
+    const summary = queryEvidenceIndex(projectRoot, {
+      source: 'report',
+      kind: 'report',
+      status: 'active',
+      hash: 'aaaa',
+      from: '2026-12-22',
+      to: '2026-12-22',
+    });
+
+    assert.equal(summary.filters.detail, false);
+    assert.equal(summary.total_matched, 1);
+    assert.equal(summary.returned, 1);
+    assert.equal(summary.evidence[0].id, 'EV-TEST-REPORT-001');
+    assert.equal(
+      Object.hasOwn(summary.evidence[0], 'data_as_of'),
+      false,
+    );
+    assert.equal(
+      Object.hasOwn(summary.evidence[0], 'sha256'),
+      true,
+    );
+
+    const detail = queryEvidenceIndex(projectRoot, {
+      id: 'EV-TEST-REPORT-001',
+      detail: true,
+    });
+    assert.equal(detail.filters.detail, true);
+    assert.deepEqual(
+      detail.evidence[0],
+      fixtureEvidenceIndex().evidence[0],
+    );
+
+    const limited = queryEvidenceIndex(projectRoot, { limit: 1 });
+    assert.equal(limited.returned, 1);
+    assert.equal(limited.result_truncated, true);
+  } finally {
+    fs.rmSync(projectRoot, { recursive: true, force: true });
+  }
+});
+
+test('evidence content is read on demand with hash and size guards', () => {
+  const projectRoot = writeFixtureProject();
+  try {
+    const reportBytes = Buffer.from('{"ok":true}\n', 'utf8');
+    const reportPath = path.join(projectRoot, 'reports', 'test-report.json');
+    fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+    fs.writeFileSync(reportPath, reportBytes);
+    const index = fixtureEvidenceIndex();
+    index.evidence[0].sha256 = crypto
+      .createHash('sha256')
+      .update(reportBytes)
+      .digest('hex');
     fs.writeFileSync(
-      path.join(temporaryRoot, 'context', 'evidence-index.json'),
-      `${JSON.stringify(fixtureEvidenceIndex(), null, 2)}\n`,
+      path.join(projectRoot, 'context', 'evidence-index.json'),
+      `${JSON.stringify(index, null, 2)}\n`,
       'utf8',
     );
 
-    const hot = writeHotEvidenceIndex(temporaryRoot);
+    const result = queryEvidenceIndex(projectRoot, {
+      id: 'EV-TEST-REPORT-001',
+      content: true,
+      maxBytes: 5,
+    });
+    assert.equal(result.filters.content, true);
+    assert.equal(result.evidence[0].content, '{"ok"');
+    assert.equal(result.evidence[0].file.size_bytes, reportBytes.length);
+    assert.equal(result.evidence[0].file.hash_matches_index, true);
+    assert.equal(result.evidence[0].file.content_truncated, true);
+    assert.equal(result.evidence[0].file.content_bytes_returned, 5);
+  } finally {
+    fs.rmSync(projectRoot, { recursive: true, force: true });
+  }
+});
+
+test('evidence query rejects malformed filters and unsafe content requests', () => {
+  const projectRoot = writeFixtureProject();
+  try {
+    assert.throws(
+      () => queryEvidenceIndex(projectRoot, { hash: 'xyz' }),
+      /hash must be/,
+    );
+    assert.throws(
+      () => queryEvidenceIndex(projectRoot, { from: 'not-a-time' }),
+      /from must be an ISO date or timestamp/,
+    );
+    assert.throws(
+      () =>
+        queryEvidenceIndex(projectRoot, {
+          from: '2026-12-23',
+          to: '2026-12-22',
+        }),
+      /from must not be later than to/,
+    );
+    assert.throws(
+      () => queryEvidenceIndex(projectRoot, { limit: 0 }),
+      /limit must be/,
+    );
+    assert.throws(
+      () => queryEvidenceIndex(projectRoot, { content: true }),
+      /content query requires --id/,
+    );
+  } finally {
+    fs.rmSync(projectRoot, { recursive: true, force: true });
+  }
+});
+
+test('hot evidence layer is written atomically from the full index', () => {
+  const projectRoot = writeFixtureProject();
+  try {
+    const writtenResult = writeEvidenceHotSummary(projectRoot);
     const written = JSON.parse(
       fs.readFileSync(
-        path.join(temporaryRoot, 'context', 'evidence-hot.json'),
+        path.join(projectRoot, 'context', 'evidence-hot.json'),
         'utf8',
       ),
     );
 
-    assert.equal(written.source_hash, hot.source_hash);
-    assert.equal(evidenceHotIndexMatches(fixtureEvidenceIndex(), written), true);
+    assert.equal(writtenResult.bytes > 0, true);
+    assert.deepEqual(
+      diffEvidenceHotSummary(
+        buildEvidenceHotSummary(fixtureEvidenceIndex()),
+        written,
+      ),
+      [],
+    );
   } finally {
-    fs.rmSync(temporaryRoot, { recursive: true, force: true });
+    fs.rmSync(projectRoot, { recursive: true, force: true });
   }
 });

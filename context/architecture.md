@@ -63,10 +63,11 @@ GMV Max API -> dlt custom source ───────┘
 - 冷层：`context/evidence-index.json` 保留完整证据元数据、路径、哈希、
   水位和验证状态，兼容现有审计与证据写入。
 - 热层：`context/evidence-hot.json` 只保留摘要、统计、证据 ID 和查询
-  入口，供默认展示与上下文读取。
+  入口，以及最近 8 条 active 证据摘要，供默认展示与上下文读取。
 - 查询：`npm run context:evidence -- --id=<evidence-id> --detail`。
-  支持 `--source`、`--kind`、`--status`、`--hash`、`--since`、`--until`
-  和 `--limit`。默认返回摘要，详情显式读取。
+  支持 `--source`、`--kind`、`--status`、`--hash`（SHA-256 前缀）、
+  `--from`、`--to`、`--since`、`--until` 和 `--limit`。默认返回摘要，
+  详情用 `--detail`，原文用 `--id=<evidence-id> --content` 并返回哈希校验。
 - 重建：`npm run context:heat`。审计会校验冷层指纹；热层缺失或漂移
   时失败。
 - 历史证据与原文不删除，哈希校验语义不变。文件少于 500 份继续使用

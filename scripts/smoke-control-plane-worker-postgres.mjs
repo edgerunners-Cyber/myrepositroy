@@ -15,13 +15,17 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const databaseName = `control_plane_smoke_${process.pid}_${Date.now()}`;
 
 function migrationFiles() {
+  const databaseDirectory = path.join(projectRoot, 'database', 'migrations');
   const roots = [
     { directory: path.join(projectRoot, 'business-platform', 'migrations') },
     { directory: path.join(projectRoot, 'tool-factory', 'migrations') },
     { directory: path.join(projectRoot, 'operations-platform', 'migrations') },
   ];
   return [
-    path.join(projectRoot, 'database', 'migrations', '001_foundation.sql'),
+    ...fs.readdirSync(databaseDirectory)
+      .filter((name) => name.endsWith('.sql'))
+      .sort()
+      .map((name) => path.join(databaseDirectory, name)),
     ...roots.flatMap(({ directory }) => (
       fs.readdirSync(directory)
         .filter((name) => name.endsWith('.sql'))
@@ -68,6 +72,7 @@ async function applyMigrations(pool) {
 }
 
 async function seedSignals(pool) {
+  const shopId = '8647084055408379024';
   const objectSha = crypto.createHash('sha256').update('smoke-object').digest('hex');
   const payload = await pool.query(
     `INSERT INTO tool_factory.object (
@@ -107,17 +112,18 @@ async function seedSignals(pool) {
     const executionId = crypto.randomUUID();
     await pool.query(
       `INSERT INTO tool_factory.dispatch_inbox (
-           inbox_id, dispatch_id, card_id, card_sha256, payload_id, status
+           inbox_id, dispatch_id, card_id, card_sha256, payload_id, status,
+           shop_id
        )
-       VALUES ($1, $2, $3, $4, $5, 'completed')`,
-      [inboxId, dispatchId, crypto.randomUUID(), cardSha, payloadId],
+       VALUES ($1, $2, $3, $4, $5, 'completed', $6)`,
+      [inboxId, dispatchId, crypto.randomUUID(), cardSha, payloadId, shopId],
     );
     await pool.query(
       `INSERT INTO tool_factory.execution_job (
            job_id, inbox_id, tool_name, card_id, card_sha256, plan_sha256,
-           plan_payload_id, status
+           plan_payload_id, status, shop_id
        )
-       VALUES ($1, $2, 'tiktok.customer_service.reply', $3, $4, $5, $6, $7)`,
+       VALUES ($1, $2, 'tiktok.customer_service.reply', $3, $4, $5, $6, $7, $8)`,
       [
         jobId,
         inboxId,
@@ -126,19 +132,24 @@ async function seedSignals(pool) {
         planSha,
         payloadId,
         outcome,
+        shopId,
       ],
     );
     await pool.query(
       `INSERT INTO tool_factory.execution_ledger (
-           execution_id, job_id, dispatch_started_at, finished_at, outcome
+           execution_id, job_id, dispatch_started_at, finished_at, outcome,
+           shop_id
        )
-       VALUES ($1, $2, '2026-12-28T00:00:00Z', '2026-12-28T00:01:00Z', $3)`,
-      [executionId, jobId, outcome],
+       VALUES (
+           $1, $2, '2026-12-28T00:00:00Z', '2026-12-28T00:01:00Z', $3, $4
+       )`,
+      [executionId, jobId, outcome, shopId],
     );
   }
 
   return {
     collectionRunId: crypto.randomUUID(),
+    shopId,
   };
 }
 
@@ -162,6 +173,26 @@ async function main() {
            '2026-12-28T00:02:00Z', '2026-12-28T00:03:00Z'
        )`,
       [seeded.collectionRunId],
+    );
+    await pool.query(
+      `INSERT INTO ops.work_order (
+           dedupe_key, severity, category, title, summary, evidence, status
+       )
+       VALUES (
+           'run_failure:control-plane-smoke',
+           'P2',
+           'run_failure',
+           'Collection run failed',
+           'Smoke fixture for an active collection maintenance work order',
+           $1::jsonb,
+           'open'
+       )`,
+      [JSON.stringify({
+        runId: seeded.collectionRunId,
+        status: 'failed',
+        command: 'control-plane-smoke',
+        completedAt: '2026-12-28T00:03:00.000Z',
+      })],
     );
 
     const operations = new OperationsPlatformService({

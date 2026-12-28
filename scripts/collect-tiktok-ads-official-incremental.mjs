@@ -19,6 +19,7 @@ import {
   withTikTokAdsMcp,
 } from '../lib/tiktok-ads-mcp-client.mjs';
 import {
+  IDENTITY_VIDEO_PAGE_SIZE,
   classifyOfficialCursorFailure,
   evaluateCursorPage,
   parseOfficialMcpText,
@@ -154,6 +155,13 @@ const maxPagesArg = argv.find((argument) => argument.startsWith('--max-pages='))
 const maxPagesOverride = maxPagesArg
   ? Number(maxPagesArg.slice('--max-pages='.length))
   : null;
+const identityConcurrencyArg = argv.find((argument) =>
+  argument.startsWith('--identity-concurrency='),
+);
+const identityConcurrency = identityConcurrencyArg
+  ? Number(identityConcurrencyArg.slice('--identity-concurrency='.length))
+  : 4;
+const showProgress = argSet.has('--progress');
 const validProfiles = new Set([
   'all',
   'metadata',
@@ -170,6 +178,13 @@ if (
   (!Number.isSafeInteger(maxPagesOverride) || maxPagesOverride < 1)
 ) {
   throw new Error('--max-pages must be a positive integer');
+}
+if (
+  !Number.isSafeInteger(identityConcurrency) ||
+  identityConcurrency < 1 ||
+  identityConcurrency > 8
+) {
+  throw new Error('--identity-concurrency must be an integer from 1 to 8');
 }
 
 const fetchedAt = () => new Date().toISOString();
@@ -1185,6 +1200,7 @@ async function executeIdentity({
       authorizedBcId: scalarId(row, 'identity_authorized_bc_id'),
     });
   }
+  const pendingScopes = [];
   for (const identity of identities.values()) {
     const scope = {
       scopeKey:
@@ -1232,6 +1248,13 @@ async function executeIdentity({
       });
       continue;
     }
+    pendingScopes.push(scope);
+  }
+
+  const queuedResults = new Array(pendingScopes.length);
+  let nextScopeIndex = 0;
+  const collectIdentityScope = async (index) => {
+    const scope = pendingScopes[index];
     const plan = planFor(scope, previousStates);
     await markAttempt(scope, plan);
     const result = await cursorPaginate({
@@ -1239,7 +1262,7 @@ async function executeIdentity({
       toolName: 'identity_video_get',
       baseArgs: scope.baseArgs,
       rowNames: ['video_list', 'list'],
-      count: 100,
+      count: IDENTITY_VIDEO_PAGE_SIZE,
       maxPages: maxPagesOverride ?? IDENTITY_MAX_PAGES,
     });
     const advance = shouldAdvanceSuccessWatermark({
@@ -1258,7 +1281,7 @@ async function executeIdentity({
         result.pagination ?? null,
       );
     }
-    results.push({
+    const item = {
       scopeKey: scope.scopeKey,
       toolName: scope.toolName,
       ok: result.ok,
@@ -1270,8 +1293,36 @@ async function executeIdentity({
       rows: result.rows.length,
       pagination: result.pagination ?? null,
       error: result.error ?? null,
-    });
-  }
+    };
+    queuedResults[index] = item;
+    if (showProgress) {
+      process.stderr.write(
+        `${JSON.stringify({
+          event: 'identity_scope_complete',
+          completed: queuedResults.filter(Boolean).length,
+          total: pendingScopes.length,
+          ok: item.ok && item.complete,
+          scopeKey: item.scopeKey,
+          pagesFetched: item.pagesFetched,
+          rows: item.rows,
+        })}\n`,
+      );
+    }
+  };
+  const worker = async () => {
+    while (nextScopeIndex < pendingScopes.length) {
+      const index = nextScopeIndex;
+      nextScopeIndex += 1;
+      await collectIdentityScope(index);
+    }
+  };
+  await Promise.all(
+    Array.from(
+      { length: Math.min(identityConcurrency, pendingScopes.length) },
+      () => worker(),
+    ),
+  );
+  results.push(...queuedResults);
 }
 
 async function finalizeToolRuns() {
@@ -1329,6 +1380,7 @@ async function runCollection() {
       mode: 'official_read_only_mcp_incremental',
       write_operations_allowed: false,
       profile,
+      identity_concurrency: identityConcurrency,
       advertiser_id: ADVERTISER_ID,
     },
   });
@@ -1402,6 +1454,7 @@ async function runCollection() {
     metadata: {
       mode: summary.mode,
       profile,
+      identity_concurrency: identityConcurrency,
       write_operations_allowed: false,
       scopeCount: results.length,
       incompleteScopeCount: failed.length,

@@ -20,6 +20,7 @@ export class OperationsWorker {
     idempotencyKey,
     category,
     sourceSystem,
+    shopId = null,
     code,
     summary,
     observedAt,
@@ -29,6 +30,7 @@ export class OperationsWorker {
       idempotencyKey,
       category,
       sourceSystem,
+      shopId,
       evidence: { code },
       summary,
       observedAt,
@@ -39,7 +41,7 @@ export class OperationsWorker {
   async ingestCurrentSignals() {
     const received = [];
     const blocked = (await this.pool.query(
-      `SELECT job_id, plan_sha256, created_at
+      `SELECT job_id, plan_sha256, created_at, shop_id
          FROM tool_factory.execution_job
         WHERE status = 'blocked_mapping'
         ORDER BY created_at DESC
@@ -50,6 +52,7 @@ export class OperationsWorker {
         idempotencyKey: `mapping-blocked:${row.job_id}:${row.plan_sha256}`,
         category: 'mapping_blocked',
         sourceSystem: 'tool_factory',
+        shopId: row.shop_id ?? null,
         code: 'MAPPING_NOT_APPROVED',
         summary: 'Tool dispatch blocked by unapproved mapping',
         observedAt: new Date(row.created_at).toISOString(),
@@ -57,7 +60,7 @@ export class OperationsWorker {
     }
 
     const failed = (await this.pool.query(
-      `SELECT execution_id, outcome, finished_at
+      `SELECT execution_id, outcome, finished_at, shop_id
          FROM tool_factory.execution_ledger
         WHERE outcome IN ('outcome_unknown', 'failed_readback')
         ORDER BY finished_at DESC NULLS LAST
@@ -71,6 +74,7 @@ export class OperationsWorker {
         idempotencyKey: `execution:${row.execution_id}:${row.outcome}`,
         category,
         sourceSystem: 'tool_factory',
+        shopId: row.shop_id ?? null,
         code: row.outcome === 'outcome_unknown'
           ? 'EXTERNAL_WRITE_OUTCOME_UNKNOWN'
           : 'OFFICIAL_READBACK_NOT_CONFIRMED',
@@ -83,7 +87,7 @@ export class OperationsWorker {
     }
 
     const undelivered = (await this.pool.query(
-      `SELECT result_id, delivery_attempts, created_at
+      `SELECT result_id, delivery_attempts, created_at, shop_id
          FROM tool_factory.result_outbox
         WHERE delivered_at IS NULL AND delivery_attempts > 0
         ORDER BY created_at
@@ -94,37 +98,84 @@ export class OperationsWorker {
         idempotencyKey: `result-delivery:${row.result_id}`,
         category: 'result_delivery_failed',
         sourceSystem: 'tool_factory',
+        shopId: row.shop_id ?? null,
         code: 'RESULT_RECEIPT_DELIVERY_FAILED',
         summary: 'Tool result receipt delivery needs retry',
         observedAt: new Date(row.created_at).toISOString(),
       }));
     }
 
-    const runs = (await this.pool.query(
-      `SELECT run_id, status, started_at, completed_at
-         FROM meta.ingestion_run
-        WHERE status IN ('failed', 'partial')
-          AND started_at > now() - interval '14 days'
-        ORDER BY started_at DESC
-        LIMIT 200`,
-    )).rows;
-    for (const row of runs) {
+    const workOrderTable = (await this.pool.query(
+      `SELECT to_regclass('ops.work_order')::text AS table_name`,
+    )).rows[0]?.table_name;
+    const workOrders = workOrderTable
+      ? (await this.pool.query(
+        `SELECT work_order_id::text AS work_order_id,
+                dedupe_key, severity, category, title, evidence, detected_at
+           FROM ops.work_order
+          WHERE status NOT IN ('resolved', 'closed')
+            AND category IN (
+              'run_failure', 'freshness', 'quality_issue', 'integrity',
+              'schema_drift'
+            )
+          ORDER BY detected_at DESC, work_order_id DESC
+          LIMIT 200`,
+      )).rows
+      : [];
+    for (const row of workOrders) {
+      const runId = row.evidence?.runId;
+      const runStatus = row.evidence?.status;
+      const collectionRunKey = (
+        /^[0-9a-f-]{36}$/i.test(runId ?? '')
+        && ['failed', 'partial'].includes(runStatus)
+      )
+        ? `collection-run:${runId}:${runStatus}`
+        : `collection-work-order:${row.work_order_id}`;
+      const runBacked = collectionRunKey.startsWith('collection-run:');
+      const workOrderShopId = row.evidence?.shopId ?? row.evidence?.shop_id;
+      const shopId = typeof workOrderShopId === 'string'
+        && /^\d{1,30}$/.test(workOrderShopId)
+        ? workOrderShopId
+        : null;
+      const severity = runBacked
+        ? runStatus === 'partial'
+          ? 'warning'
+          : 'error'
+        : row.severity === 'P0'
+          ? 'critical'
+          : row.severity === 'P1'
+            ? 'error'
+            : row.severity === 'P3'
+              ? 'info'
+              : 'warning';
       received.push(await this.ingestSignal({
-        idempotencyKey: `collection-run:${row.run_id}:${row.status}`,
+        idempotencyKey: collectionRunKey,
         category: 'collection_anomaly',
         sourceSystem: 'data_platform',
-        code: row.status === 'partial'
-          ? 'COLLECTION_RUN_PARTIAL'
-          : 'COLLECTION_RUN_FAILED',
-        summary: row.status === 'partial'
-          ? 'Collection run completed partially'
-          : 'Collection run failed',
-        observedAt: new Date(row.completed_at ?? row.started_at).toISOString(),
-        severity: row.status === 'partial' ? 'warning' : 'error',
+        shopId,
+        code: runBacked
+          ? runStatus === 'partial'
+            ? 'COLLECTION_RUN_PARTIAL'
+            : 'COLLECTION_RUN_FAILED'
+          : `COLLECTION_WORK_ORDER_${row.severity}`,
+        summary: runBacked
+          ? runStatus === 'partial'
+            ? 'Collection run completed partially'
+            : 'Collection run failed'
+          : `Collection maintenance work order: ${row.category}`,
+        observedAt: new Date(
+          runBacked
+            ? row.evidence?.completedAt
+              ?? row.evidence?.startedAt
+              ?? row.detected_at
+            : row.detected_at,
+        ).toISOString(),
+        severity,
       }));
     }
     return {
-      inspected: blocked.length + failed.length + undelivered.length + runs.length,
+      inspected: blocked.length + failed.length + undelivered.length
+        + workOrders.length,
       signals: received.length,
     };
   }
@@ -137,6 +188,10 @@ export class OperationsWorker {
       `SELECT case_id
          FROM operations.case_file
         WHERE status IN ('open', 'recovering')
+           OR (
+             status = 'awaiting_human'
+             AND policy_code = 'collection.read_only.recheck'
+           )
         ORDER BY created_at
         LIMIT $1`,
       [Math.max(1, Math.min(200, Number(limit) || 100))],
@@ -210,15 +265,103 @@ export class LocalReadOnlyRecoveryHandlers {
 
   async collectionAnomaly({ caseId }) {
     const key = await this.keyFor(caseId);
-    const match = /^collection-run:([0-9a-f-]{36}):(failed|partial)$/.exec(key ?? '');
-    if (!match) return { healthy: false, evidenceSha256: evidence('COLLECTION_CASE_KEY_INVALID'), externalWritePerformed: false };
-    const row = (await this.pool.query(
-      `SELECT status FROM meta.ingestion_run WHERE run_id = $1`,
+    const workOrderMatch = /^collection-work-order:(\d+)$/.exec(key ?? '');
+    if (workOrderMatch) {
+      const workOrderTable = (await this.pool.query(
+        `SELECT to_regclass('ops.work_order')::text AS table_name`,
+      )).rows[0]?.table_name;
+      const row = workOrderTable
+        ? (await this.pool.query(
+          `SELECT status
+             FROM ops.work_order
+            WHERE work_order_id = $1::bigint`,
+          [workOrderMatch[1]],
+        )).rows[0]
+        : null;
+      const healthy = Boolean(
+        row && ['resolved', 'closed'].includes(row.status),
+      );
+      return {
+        healthy,
+        evidenceSha256: evidence(
+          healthy
+            ? 'COLLECTION_WORK_ORDER_RESOLVED'
+            : 'COLLECTION_WORK_ORDER_STILL_OPEN',
+        ),
+        externalWritePerformed: false,
+      };
+    }
+
+    const match = /^collection-run:([0-9a-f-]{36}):(failed|partial)$/.exec(
+      key ?? '',
+    );
+    if (!match) {
+      return {
+        healthy: false,
+        evidenceSha256: evidence('COLLECTION_CASE_KEY_INVALID'),
+        externalWritePerformed: false,
+      };
+    }
+    const run = (await this.pool.query(
+      `SELECT run_id, status, command, region, started_at, completed_at
+         FROM meta.ingestion_run
+        WHERE run_id = $1`,
       [match[1]],
     )).rows[0];
+    if (run?.status === 'succeeded') {
+      return {
+        healthy: true,
+        evidenceSha256: evidence('COLLECTION_LATER_SUCCEEDED'),
+        externalWritePerformed: false,
+      };
+    }
+    const workOrderTable = (await this.pool.query(
+      `SELECT to_regclass('ops.work_order')::text AS table_name`,
+    )).rows[0]?.table_name;
+    if (workOrderTable) {
+      const current = (await this.pool.query(
+        `SELECT work_order_id::text AS work_order_id
+           FROM ops.work_order
+          WHERE status NOT IN ('resolved', 'closed')
+            AND evidence->>'runId' = $1
+          ORDER BY detected_at DESC
+          LIMIT 1`,
+        [match[1]],
+      )).rows[0];
+      return {
+        healthy: !current,
+        evidenceSha256: evidence(
+          current
+            ? 'COLLECTION_RUN_STILL_HAS_OPEN_WORK_ORDER'
+            : 'COLLECTION_WORK_ORDER_SUPERSEDED',
+        ),
+        externalWritePerformed: false,
+      };
+    }
+    const laterSuccess = (await this.pool.query(
+      `SELECT run_id
+         FROM meta.ingestion_run
+        WHERE status = 'succeeded'
+          AND run_id <> $1
+          AND command = $2
+          AND region = $3
+          AND completed_at > $4
+        ORDER BY completed_at DESC
+        LIMIT 1`,
+      [
+        match[1],
+        run?.command ?? '',
+        run?.region ?? '',
+        run?.completed_at ?? run?.started_at ?? new Date(0).toISOString(),
+      ],
+    )).rows[0];
     return {
-      healthy: row?.status === 'succeeded',
-      evidenceSha256: evidence(row?.status === 'succeeded' ? 'COLLECTION_LATER_SUCCEEDED' : 'COLLECTION_STILL_UNHEALTHY'),
+      healthy: Boolean(laterSuccess),
+      evidenceSha256: evidence(
+        laterSuccess
+          ? 'COLLECTION_LATER_SUCCEEDED'
+          : 'COLLECTION_STILL_UNHEALTHY',
+      ),
       externalWritePerformed: false,
     };
   }

@@ -36,6 +36,7 @@
 
 - `rg -n "主题|错误原文|工具名" knowledge`：先查项目知识库。
 - `npm run context:evidence -- --id=<evidence-id> --detail`：按需查证据详情。
+- `npm run context:evidence -- --id=<evidence-id> --content`：按需读证据原文。
 - `npm run context:evidence -- --source=report --status=active`：筛选证据摘要。
 - `npm run context:heat`：从冷层重建热层。
 - `npm run context:audit`：检查链接、预算、秘密、证据哈希。

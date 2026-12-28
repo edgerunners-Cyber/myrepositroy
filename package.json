@@ -54,6 +54,7 @@
     "wms:verify": "node scripts/verify-wms-integration.mjs",
     "wms:audit": "node scripts/audit-wms-readonly.mjs --out=reports/wms-real-readonly-baseline-v1.json",
     "wms:mapping": "node scripts/review-wms-mapping.mjs",
+    "wms:mapping:audit": "node scripts/audit-wms-mapping-state.mjs",
     "wms:reconcile": "node scripts/reconcile-wms.mjs",
     "wms:maintain": "node scripts/maintain-wms.mjs",
     "wms:scope": "node scripts/manage-wms-shop-scope.mjs",

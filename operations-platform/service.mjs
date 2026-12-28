@@ -208,10 +208,10 @@ export class OperationsPlatformService {
       );
       await client.query(
         `INSERT INTO operations.case_file (
-             case_id, signal_id, policy_code, status
+             case_id, signal_id, policy_code, status, shop_id
          )
-         VALUES ($1, $2, $3, 'open')`,
-        [caseId, signalId, policy.policyCode],
+         VALUES ($1, $2, $3, 'open', $4)`,
+        [caseId, signalId, policy.policyCode, shopId],
       );
       await this.action(client, {
         caseId,
@@ -270,7 +270,8 @@ export class OperationsPlatformService {
     requireUuid(caseId, 'Operations case id');
     const row = (await this.pool.query(
       `SELECT c.case_id, c.status, c.automatic_attempts,
-              s.category, s.shop_id, s.evidence_sha256
+              s.category, COALESCE(c.shop_id, s.shop_id) AS shop_id,
+              s.evidence_sha256
          FROM operations.case_file c
          JOIN operations.signal s ON s.signal_id = c.signal_id
         WHERE c.case_id = $1`,
@@ -302,17 +303,24 @@ export class OperationsPlatformService {
       });
       return { caseId, status: 'awaiting_human', automaticExternalWrite: false };
     }
-    if (row.automatic_attempts >= 1) {
+    const collectionRecheck = (
+      row.automatic_attempts >= 1
+      && row.category === 'collection_anomaly'
+      && row.status === 'awaiting_human'
+    );
+    if (row.automatic_attempts >= 1 && !collectionRecheck) {
       await this.escalate(caseId, 'automatic_recovery_already_attempted');
       return { caseId, status: 'awaiting_human', automaticExternalWrite: false };
     }
-    await this.pool.query(
-      `UPDATE operations.case_file
-          SET status = 'recovering', automatic_attempts = automatic_attempts + 1,
-              updated_at = now()
-        WHERE case_id = $1 AND automatic_attempts = 0`,
-      [caseId],
-    );
+    if (!collectionRecheck) {
+      await this.pool.query(
+        `UPDATE operations.case_file
+            SET status = 'recovering', automatic_attempts = automatic_attempts + 1,
+                updated_at = now()
+          WHERE case_id = $1 AND automatic_attempts = 0`,
+        [caseId],
+      );
+    }
     const handler = this.handlers[row.category];
     if (typeof handler !== 'function') {
       await this.escalate(caseId, 'read_only_handler_unavailable');
@@ -357,6 +365,13 @@ export class OperationsPlatformService {
           metadata: { externalWritePerformed: false },
         });
         return { caseId, status: 'resolved', externalWritePerformed: false };
+      }
+      if (collectionRecheck) {
+        return {
+          caseId,
+          status: 'awaiting_human',
+          externalWritePerformed: false,
+        };
       }
       await client.query(
         `UPDATE operations.case_file
@@ -447,7 +462,8 @@ export class OperationsPlatformService {
     const rows = await this.pool.query(
       `SELECT c.case_id, c.status, c.policy_code, c.automatic_attempts,
               c.business_card_id, c.resolution_code, c.created_at, c.updated_at,
-              s.category, s.severity, s.source_system, s.shop_id,
+              s.category, s.severity, s.source_system,
+              COALESCE(c.shop_id, s.shop_id) AS shop_id,
               s.evidence_sha256, s.safe_summary, s.observed_at
          FROM operations.case_file c
          JOIN operations.signal s ON s.signal_id = c.signal_id

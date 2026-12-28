@@ -9,6 +9,7 @@ import {
 } from '../lib/manifest-registry.mjs';
 import { storeResponseObject } from '../lib/object-store.mjs';
 import { platformRoot, projectRoot } from '../lib/runtime.mjs';
+import { IDENTITY_VIDEO_PAGE_SIZE } from '../lib/tiktok-ads-cursor.mjs';
 import { classifyOfficialToolRun } from '../lib/tiktok-ads-official-run.mjs';
 import {
   assertReadOnlyTool,
@@ -1053,7 +1054,7 @@ async function runCollection() {
           identity_authorized_bc_id: retryAuthorizedBcId,
         },
         rowNames: ['video_list', 'list'],
-        count: 100,
+        count: IDENTITY_VIDEO_PAGE_SIZE,
       });
     }
 

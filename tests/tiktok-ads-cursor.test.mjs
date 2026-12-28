@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  IDENTITY_VIDEO_PAGE_SIZE,
   classifyOfficialCursorFailure,
   evaluateCursorPage,
   parseOfficialMcpText,
 } from '../lib/tiktok-ads-cursor.mjs';
+
+test('identity video pagination stays within the official count limit', () => {
+  assert.equal(IDENTITY_VIDEO_PAGE_SIZE, 20);
+});
 
 test('official MCP text parser separates valid JSON from HTML responses', () => {
   assert.deepEqual(parseOfficialMcpText('{"code":0,"data":{}}'), {
@@ -98,7 +103,7 @@ test('empty page with a new cursor continues within the finite threshold', () =>
   );
 });
 
-test('repeated empty pages fail at the configured threshold', () => {
+test('repeated empty pages continue through the configured threshold', () => {
   assert.deepEqual(
     evaluateCursorPage({
       data: { has_more: true, cursor: 'cursor-3' },
@@ -108,12 +113,29 @@ test('repeated empty pages fail at the configured threshold', () => {
       toolName: 'identity_video_get',
     }),
     {
-      action: 'fail',
-      kind: 'consecutive_empty_pages',
+      action: 'continue',
       nextCursor: 'cursor-3',
       consecutiveEmptyPages: 2,
+    },
+  );
+});
+
+test('repeated empty pages fail only after exceeding the threshold', () => {
+  assert.deepEqual(
+    evaluateCursorPage({
+      data: { has_more: true, cursor: 'cursor-4' },
+      rowCount: 0,
+      consecutiveEmptyPages: 2,
+      maxConsecutiveEmptyPages: 2,
+      toolName: 'identity_video_get',
+    }),
+    {
+      action: 'fail',
+      kind: 'consecutive_empty_pages',
+      nextCursor: 'cursor-4',
+      consecutiveEmptyPages: 3,
       error:
-        'identity_video_get returned 2 consecutive empty pages with ' +
+        'identity_video_get returned 3 consecutive empty pages with ' +
         'has_more=true; threshold=2',
     },
   );

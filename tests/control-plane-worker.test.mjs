@@ -310,6 +310,7 @@ test('operations ingest projects tool failures and collection anomalies idempote
               job_id: '00000000-0000-4000-8000-000000000001',
               plan_sha256: 'a'.repeat(64),
               created_at: '2026-12-28T01:00:00.000Z',
+              shop_id: '8647084055408379024',
             }],
           };
         }
@@ -320,11 +321,13 @@ test('operations ingest projects tool failures and collection anomalies idempote
                 execution_id: '00000000-0000-4000-8000-000000000002',
                 outcome: 'outcome_unknown',
                 finished_at: '2026-12-28T02:00:00.000Z',
+                shop_id: '8647084055408379024',
               },
               {
                 execution_id: '00000000-0000-4000-8000-000000000003',
                 outcome: 'failed_readback',
                 finished_at: '2026-12-28T03:00:00.000Z',
+                shop_id: '8647084055408379024',
               },
             ],
           };
@@ -335,16 +338,27 @@ test('operations ingest projects tool failures and collection anomalies idempote
               result_id: '00000000-0000-4000-8000-000000000004',
               delivery_attempts: 1,
               created_at: '2026-12-28T04:00:00.000Z',
+              shop_id: '8647084055408379024',
             }],
           };
         }
-        if (sql.includes('FROM meta.ingestion_run')) {
+        if (sql.includes("to_regclass('ops.work_order')")) {
+          return { rows: [{ table_name: 'ops.work_order' }] };
+        }
+        if (sql.includes('FROM ops.work_order')) {
           return {
             rows: [{
-              run_id: '00000000-0000-4000-8000-000000000005',
-              status: 'partial',
-              started_at: '2026-12-28T05:00:00.000Z',
-              completed_at: '2026-12-28T05:05:00.000Z',
+              work_order_id: '5',
+              dedupe_key: 'run_failure:collect/test',
+              severity: 'P2',
+              category: 'run_failure',
+              title: 'Collection task partial',
+              evidence: {
+                runId: '00000000-0000-4000-8000-000000000005',
+                status: 'partial',
+                shopId: '8647084055408379024',
+              },
+              detected_at: '2026-12-28T05:00:00.000Z',
             }],
           };
         }
@@ -361,40 +375,97 @@ test('operations ingest projects tool failures and collection anomalies idempote
   const result = await worker.ingestCurrentSignals();
   assert.deepEqual(result, { inspected: 5, signals: 5 });
   assert.deepEqual(
-    received.map(({ category, evidence, severity }) => ({
+    received.map(({ category, evidence, severity, shopId }) => ({
       category,
       code: evidence.code,
       severity,
+      shopId,
     })),
     [
       {
         category: 'mapping_blocked',
         code: 'MAPPING_NOT_APPROVED',
         severity: undefined,
+        shopId: '8647084055408379024',
       },
       {
         category: 'outcome_unknown',
         code: 'EXTERNAL_WRITE_OUTCOME_UNKNOWN',
         severity: 'critical',
+        shopId: '8647084055408379024',
       },
       {
         category: 'readback_failed',
         code: 'OFFICIAL_READBACK_NOT_CONFIRMED',
         severity: 'error',
+        shopId: '8647084055408379024',
       },
       {
         category: 'result_delivery_failed',
         code: 'RESULT_RECEIPT_DELIVERY_FAILED',
         severity: undefined,
+        shopId: '8647084055408379024',
       },
       {
         category: 'collection_anomaly',
         code: 'COLLECTION_RUN_PARTIAL',
         severity: 'warning',
+        shopId: '8647084055408379024',
       },
     ],
   );
   assert.equal(new Set(received.map(({ idempotencyKey }) => idempotencyKey)).size, 5);
+});
+
+test('collection recovery follows the current authoritative maintenance work order', async () => {
+  let activeWorkOrder = true;
+  const handlers = new LocalReadOnlyRecoveryHandlers({
+    pool: {
+      async query(sql) {
+        if (sql.includes('JOIN operations.signal')) {
+          return {
+            rows: [{
+              idempotency_key:
+                'collection-run:00000000-0000-4000-8000-000000000005:partial',
+            }],
+          };
+        }
+        if (sql.includes('FROM meta.ingestion_run')) {
+          return {
+            rows: [{
+              run_id: '00000000-0000-4000-8000-000000000005',
+              status: 'partial',
+              command: 'collect/test',
+              region: 'SG',
+              started_at: '2026-12-28T05:00:00.000Z',
+              completed_at: '2026-12-28T05:05:00.000Z',
+            }],
+          };
+        }
+        if (sql.includes("to_regclass('ops.work_order')")) {
+          return { rows: [{ table_name: 'ops.work_order' }] };
+        }
+        if (sql.includes('FROM ops.work_order')) {
+          return {
+            rows: activeWorkOrder
+              ? [{ work_order_id: '5' }]
+              : [],
+          };
+        }
+        throw new Error(`Unexpected query: ${sql}`);
+      },
+    },
+  });
+
+  const current = await handlers.collectionAnomaly({ caseId: 'case-1' });
+  assert.equal(current.healthy, false);
+  assert.equal(current.externalWritePerformed, false);
+
+  activeWorkOrder = false;
+  const resolved = await handlers.collectionAnomaly({ caseId: 'case-1' });
+  assert.equal(resolved.healthy, true);
+  assert.equal(resolved.externalWritePerformed, false);
+  assert.match(resolved.evidenceSha256, /^[0-9a-f]{64}$/);
 });
 
 test('read-only recovery never performs an external write and reports pending work', async () => {

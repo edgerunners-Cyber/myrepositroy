@@ -1,9 +1,7 @@
 {
   "schema_version": 1,
-  "layer": "hot",
-  "generated_from": "context/evidence-index.json",
-  "source_updated_at": "2026-12-28T07:23:10.346Z",
-  "source_hash": "3f4c47693986e0af0cdd64bdfed2c8416b18c699233928ab182400d147ce6577",
+  "source_index": "context/evidence-index.json",
+  "index_updated_at": "2026-12-28T07:23:10.346Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -20,289 +18,121 @@
       "report": 29
     }
   },
-  "query": {
-    "default": "node scripts/context-evidence.mjs",
-    "by_id": "node scripts/context-evidence.mjs --id=<evidence-id> --detail",
-    "filters": [
-      "source",
-      "kind",
-      "status",
-      "hash",
-      "since",
-      "until"
+  "ids": {
+    "active": [
+      "EV-CONTROL-PLANE-HARDENING-001",
+      "EV-PLATFORM-FINAL-VERIFICATION-001",
+      "EV-SG-A1-MAINTENANCE-001",
+      "EV-SG-AD-CANDIDATES-001",
+      "EV-SG-AD-EXPORT-CREATIVE-SAMPLE-001",
+      "EV-SG-AD-EXPORT-PRODUCT-SAMPLE-001",
+      "EV-SG-AD-OFFICIAL-GAPS-001",
+      "EV-SG-AD-OFFICIAL-GAPS-002",
+      "EV-SG-AD-OFFICIAL-GAPS-003",
+      "EV-SG-AD-OFFICIAL-GAPS-004",
+      "EV-SG-AD-OFFICIAL-INDEX-REPAIR-001",
+      "EV-SG-AD-PLATFORM-P0-001",
+      "EV-SG-ADS-OFFICIAL-METADATA-001",
+      "EV-SG-ADS-SHOP-BINDING-003",
+      "EV-SG-ADS-WORKFLOW-PG-SMOKE-001",
+      "EV-SG-P1A-CANDIDATES-001",
+      "EV-SG-P1A-CLOSURE-001",
+      "EV-SG-P1A-COMPLETED-REFUND-DIAGNOSTICS-001",
+      "EV-SG-P1A-COMPLETED-REFUNDS-001",
+      "EV-SG-P1A-DIAGNOSTICS-001",
+      "EV-SG-P1A-PLAN-001",
+      "EV-SG-P1A-RECENT-REFUND-SCREEN-001",
+      "EV-SG-P1A-REPORT-001",
+      "EV-SG-PRODUCT-HISTORY-GAP-001",
+      "EV-SG-S5-SELECTION-JSON-001",
+      "EV-SG-S5-SELECTION-MD-001",
+      "EV-WMS-POSTGRES-SMOKE-001",
+      "EV-WMS-READONLY-BASELINE-001"
     ],
-    "rebuild": "npm run context:heat"
+    "superseded": [
+      "EV-SG-ADS-SHOP-BINDING-001",
+      "EV-SG-ADS-SHOP-BINDING-002"
+    ],
+    "other": []
   },
-  "evidence": [
+  "recent_active": [
     {
-      "id": "EV-SG-P1A-REPORT-001",
+      "id": "EV-PLATFORM-FINAL-VERIFICATION-001",
       "kind": "report",
       "status": "active",
-      "summary": "SG 单店平台经营闭环主报告",
-      "generated_at": "2026-12-22T10:45:52.472Z",
+      "path": "reports/platform-final-verification-20261228.json",
+      "generated_at": "2026-12-28T07:24:26.808Z",
       "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-P1A-REPORT-001 --detail"
-    },
-    {
-      "id": "EV-SG-P1A-DIAGNOSTICS-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "取消、退款归属、费用趋势和财务覆盖诊断",
-      "generated_at": "2026-12-22T10:47:47.460Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-P1A-DIAGNOSTICS-001 --detail"
-    },
-    {
-      "id": "EV-SG-P1A-PLAN-001",
-      "kind": "design",
-      "status": "active",
-      "summary": "SG 单店经营闭环方案",
-      "generated_at": "2026-12-22T10:45:48.373Z",
-      "validation_status": "not_applicable",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-P1A-PLAN-001 --detail"
-    },
-    {
-      "id": "EV-SG-P1A-CANDIDATES-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "5 个高财务退款扣减代理 SKU 的订单、财务和完成售后基线",
-      "generated_at": "2026-12-22T10:54:06.699Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-P1A-CANDIDATES-001 --detail"
-    },
-    {
-      "id": "EV-SG-P1A-COMPLETED-REFUNDS-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "SG 单店完成售后退款风险、固定候选规则及取消风险对照",
-      "generated_at": "2026-12-22T10:59:01.314Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-P1A-COMPLETED-REFUNDS-001 --detail"
-    },
-    {
-      "id": "EV-SG-P1A-COMPLETED-REFUND-DIAGNOSTICS-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "7 个完成退款候选的原始原因、完成时间和订单结构诊断",
-      "generated_at": "2026-12-22T11:02:05.694Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-P1A-COMPLETED-REFUND-DIAGNOSTICS-001 --detail"
-    },
-    {
-      "id": "EV-SG-P1A-RECENT-REFUND-SCREEN-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "最近 90 天完成售后退款快筛；8 条唯一售后均未达到 SKU 最小样本线",
-      "generated_at": "2026-12-22T11:04:19.629Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-P1A-RECENT-REFUND-SCREEN-001 --detail"
-    },
-    {
-      "id": "EV-SG-P1A-CLOSURE-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "SG 单店 P1A 平台经营闭环收口及 P1B、P2、P3 证据门禁",
-      "generated_at": "2026-12-22T11:05:53.797Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-P1A-CLOSURE-001 --detail"
-    },
-    {
-      "id": "EV-SG-AD-CANDIDATES-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "SG 单店广告候选基线；20 个候选，历史销售不证明当前库存、可购买或广告资格",
-      "generated_at": "2026-12-22T11:17:46.063Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-AD-CANDIDATES-001 --detail"
-    },
-    {
-      "id": "EV-SG-S5-SELECTION-JSON-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "SG 单店 S5 按 Product ID 加 SKU ID 复合身份分层；5 个头腰暂列观察候选，14/14 断言通过；正式保本 ROAS 与目标 ROAS 为 NULL",
-      "generated_at": "2026-12-25T07:19:05.795Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-S5-SELECTION-JSON-001 --detail"
-    },
-    {
-      "id": "EV-SG-S5-SELECTION-MD-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "SG 单店 S5 当前目录候选清单、排除原因和待补字段；历史-only SKU 不进入当前目录分层",
-      "generated_at": "2026-12-25T07:19:05.795Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-S5-SELECTION-MD-001 --detail"
-    },
-    {
-      "id": "EV-SG-AD-PLATFORM-P0-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "广告数据中台 P0 阻塞记录：缺 Marketing API OAuth 和 advertiser_id，未调用 GMV Max 接口",
-      "generated_at": "2026-12-23T01:51:10Z",
-      "validation_status": "blocked",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-AD-PLATFORM-P0-001 --detail"
-    },
-    {
-      "id": "EV-SG-AD-EXPORT-PRODUCT-SAMPLE-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "首份 GMV Max Product 文件导出样本；P0-F 部分通过，未写入生产广告事实表",
-      "generated_at": "2026-12-23T06:52:21Z",
-      "validation_status": "passed_with_limits",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-AD-EXPORT-PRODUCT-SAMPLE-001 --detail"
-    },
-    {
-      "id": "EV-SG-AD-EXPORT-CREATIVE-SAMPLE-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "首份 GMV Max Creative 文件导出样本；21 行规范化和算术通过，含 1 个商品卡片和 20 个视频；P0-F 部分通过",
-      "generated_at": "2026-12-23T07:01:21Z",
-      "validation_status": "passed_with_limits",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-AD-EXPORT-CREATIVE-SAMPLE-001 --detail"
-    },
-    {
-      "id": "EV-SG-AD-OFFICIAL-INDEX-REPAIR-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "离线补索引 9746 行，未调用 API、未修改 2141 个官方成功响应对象",
-      "generated_at": "2026-12-25T04:33:18.466Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-AD-OFFICIAL-INDEX-REPAIR-001 --detail"
-    },
-    {
-      "id": "EV-SG-AD-OFFICIAL-GAPS-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "补素材组合 6 行、音乐 6407 行；Page 成功为空；创意报表字段被拒；身份视频 51041",
-      "generated_at": "2026-12-25T04:38:21.614Z",
-      "validation_status": "partial",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-AD-OFFICIAL-GAPS-001 --detail"
-    },
-    {
-      "id": "EV-SG-AD-OFFICIAL-GAPS-002",
-      "kind": "report",
-      "status": "active",
-      "summary": "官方拒绝 real_time_conversion_rate；原始 40002 响应已保留",
-      "generated_at": "2026-12-25T04:38:38.310Z",
-      "validation_status": "blocked_by_official_validation",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-AD-OFFICIAL-GAPS-002 --detail"
-    },
-    {
-      "id": "EV-SG-AD-OFFICIAL-GAPS-003",
-      "kind": "report",
-      "status": "active",
-      "summary": "官方拒绝 app_install；原始 40002 响应已保留",
-      "generated_at": "2026-12-25T04:38:52.251Z",
-      "validation_status": "blocked_by_official_validation",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-AD-OFFICIAL-GAPS-003 --detail"
-    },
-    {
-      "id": "EV-SG-AD-OFFICIAL-GAPS-004",
-      "kind": "report",
-      "status": "active",
-      "summary": "创意报表 20 个窗口补 226 行；官方接受 18 个指标并拒绝 6 个应用/购买指标",
-      "generated_at": "2026-12-25T04:39:38.753Z",
-      "validation_status": "passed_with_official_field_rejections",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-AD-OFFICIAL-GAPS-004 --detail"
-    },
-    {
-      "id": "EV-SG-A1-MAINTENANCE-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "A1 Shop 五项审计通过；11 个 Shop 流全部 fresh；完整性问题 0；Shop 开放工单 0",
-      "generated_at": "2026-12-25T06:14:11.626Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-A1-MAINTENANCE-001 --detail"
-    },
-    {
-      "id": "EV-SG-ADS-SHOP-BINDING-001",
-      "kind": "report",
-      "status": "superseded",
-      "summary": "SG Shop 不在 store_list_get 与 gmv_max_store_list_get 两份官方列表中；S7 阻断，不执行绑定或广告写入",
-      "generated_at": "2026-12-25T07:19:08.002Z",
-      "validation_status": "blocked",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-ADS-SHOP-BINDING-001 --detail"
-    },
-    {
-      "id": "EV-SG-ADS-OFFICIAL-METADATA-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "官方第 7 个 Ads 账户 metadata 只读采集：advertiser_info_get、store_list_get、gmv_max_store_list_get 共 3 作用域全部成功，失败 0",
-      "generated_at": "2026-12-25T08:54:39.162Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-ADS-OFFICIAL-METADATA-001 --detail"
-    },
-    {
-      "id": "EV-SG-ADS-SHOP-BINDING-002",
-      "kind": "report",
-      "status": "superseded",
-      "summary": "SG Shop 8647084055408379024 与第 7 个 Ads Advertiser 7528350747533623314 官方绑定通过；GMV Max 店铺专属授权精确一致；不授权广告写入",
-      "generated_at": "2026-12-28T01:49:21.235Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-ADS-SHOP-BINDING-002 --detail"
-    },
-    {
-      "id": "EV-SG-PRODUCT-HISTORY-GAP-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "101 个历史-only SKU 已由官方订单身份和已观察商品快照解释；未解决 SKU 0，零 API 请求，补洞策略通过",
-      "generated_at": "2026-12-25T07:22:29.517Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-PRODUCT-HISTORY-GAP-001 --detail"
-    },
-    {
-      "id": "EV-SG-ADS-WORKFLOW-PG-SMOKE-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "真实 PostgreSQL 单事务覆盖广告工作流、日报、周报和控制审批后回滚；事务内预期行数全部匹配，正式库新增行数 0，未产生真实广告写操作",
-      "generated_at": "2026-12-25T09:42:27Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-ADS-WORKFLOW-PG-SMOKE-001 --detail"
-    },
-    {
-      "id": "EV-SG-ADS-SHOP-BINDING-003",
-      "kind": "report",
-      "status": "active",
-      "summary": "SG Shop 与官方 Ads Store list 绑定不可变快照；绑定检查只读，不授权广告写入",
-      "generated_at": "2026-12-28T02:04:24.300Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-SG-ADS-SHOP-BINDING-003 --detail"
-    },
-    {
-      "id": "EV-WMS-POSTGRES-SMOKE-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入",
-      "generated_at": "2026-12-28T05:57:36.143Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-WMS-POSTGRES-SMOKE-001 --detail"
-    },
-    {
-      "id": "EV-WMS-READONLY-BASELINE-001",
-      "kind": "report",
-      "status": "active",
-      "summary": "Boostware 真实只读基线：详情待办 0，根集合一致，5 类对账成功，正式审批关系 0，TikTok 与 WMS 库存分库且缺失值保持 NULL",
-      "generated_at": "2026-12-28T04:58:26.156Z",
-      "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-WMS-READONLY-BASELINE-001 --detail"
+      "summary": "正式库写入前备份 SHA-256 校验通过，53 份迁移幂等重放通过；核心数据量稳定，未解决质量问题 0，控制面队列全空，4 个精确识别的临时测试库已删除，真实外部写入 0"
     },
     {
       "id": "EV-CONTROL-PLANE-HARDENING-001",
       "kind": "report",
       "status": "active",
-      "summary": "控制面迁移与 blocked 约束齐全，正式库 queued-with-inbox 为 0；dispatch 领取、映射三次校验和拦截回执已由 42 项契约测试及 11 项隔离 PostgreSQL 集成测试验证，真实外部写入 0",
+      "path": "reports/control-plane-hardening-v1.json",
       "generated_at": "2026-12-28T07:23:10.346Z",
       "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-CONTROL-PLANE-HARDENING-001 --detail"
+      "summary": "控制面迁移与 blocked 约束齐全，正式库 queued-with-inbox 为 0；dispatch 领取、映射三次校验和拦截回执已由 42 项契约测试及 11 项隔离 PostgreSQL 集成测试验证，真实外部写入 0"
     },
     {
-      "id": "EV-PLATFORM-FINAL-VERIFICATION-001",
+      "id": "EV-WMS-POSTGRES-SMOKE-001",
       "kind": "report",
       "status": "active",
-      "summary": "正式库写入前备份 SHA-256 校验通过，53 份迁移幂等重放通过；核心数据量稳定，未解决质量问题 0，控制面队列全空，4 个精确识别的临时测试库已删除，真实外部写入 0",
-      "generated_at": "2026-12-28T07:24:26.808Z",
+      "path": "reports/wms-postgres-smoke-v1.json",
+      "generated_at": "2026-12-28T05:57:36.143Z",
       "validation_status": "passed",
-      "detail_query": "node scripts/context-evidence.mjs --id=EV-PLATFORM-FINAL-VERIFICATION-001 --detail"
+      "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
+    },
+    {
+      "id": "EV-WMS-READONLY-BASELINE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/wms-real-readonly-baseline-v1.json",
+      "generated_at": "2026-12-28T04:58:26.156Z",
+      "validation_status": "passed",
+      "summary": "Boostware 真实只读基线：详情待办 0，根集合一致，5 类对账成功，正式审批关系 0，TikTok 与 WMS 库存分库且缺失值保持 NULL"
+    },
+    {
+      "id": "EV-SG-ADS-SHOP-BINDING-003",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/evidence/sg-ads-shop-binding/bf1d48bd9356ba0df192540c4c8f6f1ba21bca408be593e836205217117ce80e.json",
+      "generated_at": "2026-12-28T02:04:24.300Z",
+      "validation_status": "passed",
+      "summary": "SG Shop 与官方 Ads Store list 绑定不可变快照；绑定检查只读，不授权广告写入"
+    },
+    {
+      "id": "EV-SG-ADS-WORKFLOW-PG-SMOKE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/ads-workflow-postgres-smoke-v1.json",
+      "generated_at": "2026-12-25T09:42:27Z",
+      "validation_status": "passed",
+      "summary": "真实 PostgreSQL 单事务覆盖广告工作流、日报、周报和控制审批后回滚；事务内预期行数全部匹配，正式库新增行数 0，未产生真实广告写操作"
+    },
+    {
+      "id": "EV-SG-ADS-OFFICIAL-METADATA-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/tiktok-ads-official-incremental-31fb2d71-e059-411b-82d7-0df4d6be1c9a.json",
+      "generated_at": "2026-12-25T08:54:39.162Z",
+      "validation_status": "passed",
+      "summary": "官方第 7 个 Ads 账户 metadata 只读采集：advertiser_info_get、store_list_get、gmv_max_store_list_get 共 3 作用域全部成功，失败 0"
+    },
+    {
+      "id": "EV-SG-PRODUCT-HISTORY-GAP-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-product-history-gap-resolution.json",
+      "generated_at": "2026-12-25T07:22:29.517Z",
+      "validation_status": "passed",
+      "summary": "101 个历史-only SKU 已由官方订单身份和已观察商品快照解释；未解决 SKU 0，零 API 请求，补洞策略通过"
     }
-  ]
+  ],
+  "query": {
+    "by_id": "npm run context:evidence -- --id=<evidence-id>",
+    "detail": "npm run context:evidence -- --id=<evidence-id> --detail",
+    "filters": "npm run context:evidence -- --source=<path-or-prefix> --status=<status> --kind=<kind> --from=<iso> --to=<iso> --hash=<sha256>",
+    "content": "npm run context:evidence -- --id=<evidence-id> --content"
+  }
 }

@@ -1,12 +1,14 @@
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
+  EVIDENCE_HOT_PATH,
   queryProjectEvidence,
-  writeHotEvidenceIndex,
-} from '../lib/evidence-catalog.mjs';
+  writeEvidenceHotSummary,
+} from '../lib/context-evidence.mjs';
 
 const projectRoot = path.resolve(
-  path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')),
+  path.dirname(fileURLToPath(import.meta.url)),
   '..',
 );
 
@@ -16,11 +18,19 @@ const VALUE_FLAGS = new Set([
   'kind',
   'status',
   'hash',
+  'from',
+  'to',
   'since',
   'until',
   'limit',
+  'max-bytes',
 ]);
-const BOOLEAN_FLAGS = new Set(['detail', 'build-hot', 'help']);
+const BOOLEAN_FLAGS = new Set([
+  'detail',
+  'content',
+  'build-hot',
+  'help',
+]);
 
 function parseArguments(argv) {
   const options = {};
@@ -64,14 +74,17 @@ function helpText() {
     '  --source=<kind-or-path-text>',
     '  --kind=<evidence-kind>',
     '  --status=<status>',
-    '  --hash=<sha256-prefix>',
-    '  --since=<YYYY-MM-DD-or-ISO-time>',
-    '  --until=<YYYY-MM-DD-or-ISO-time>',
-    '  --limit=<1-200>',
+    '  --hash=<4-64-char-sha256-prefix>',
+    '  --from=<YYYY-MM-DD-or-ISO-time>',
+    '  --to=<YYYY-MM-DD-or-ISO-time>',
+    '  --since / --until (aliases for from / to)',
+    '  --limit=<1-100>',
     '  --detail',
+    '  --content      read one matched evidence file (requires --id)',
+    '  --max-bytes=<1-5242880>',
     '',
     'Maintenance:',
-    '  --build-hot    rebuild context/evidence-hot.json from the full index',
+    `  --build-hot    rebuild ${EVIDENCE_HOT_PATH} from the full index`,
   ].join('\n');
 }
 
@@ -80,15 +93,15 @@ try {
   if (options.help) {
     console.log(helpText());
   } else if (options['build-hot']) {
-    const hot = writeHotEvidenceIndex(projectRoot);
+    const written = writeEvidenceHotSummary(projectRoot);
     console.log(
       JSON.stringify(
         {
           ok: true,
           action: 'build_hot',
-          path: 'context/evidence-hot.json',
-          source_hash: hot.source_hash,
-          counts: hot.counts,
+          path: EVIDENCE_HOT_PATH,
+          bytes: written.bytes,
+          counts: written.summary.counts,
         },
         null,
         2,
@@ -101,10 +114,14 @@ try {
       kind: options.kind,
       status: options.status,
       hash: options.hash,
+      from: options.from,
+      to: options.to,
       since: options.since,
       until: options.until,
       limit: options.limit,
       detail: options.detail,
+      content: options.content,
+      maxBytes: options['max-bytes'],
     });
     console.log(JSON.stringify(result, null, 2));
   }

@@ -416,9 +416,9 @@ export class ToolFactoryService {
       await client.query(
         `INSERT INTO tool_factory.dispatch_inbox (
              inbox_id, dispatch_id, card_id, card_sha256, payload_id,
-             status
+             status, shop_id
          )
-         VALUES ($1, $2, $3, $4, $5, $6)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
         [
           inboxId,
           dispatchId,
@@ -426,6 +426,7 @@ export class ToolFactoryService {
           dispatch.cardSha256,
           storedDispatch.payloadId,
           mapping.ok ? 'queued' : 'blocked',
+          plan.shopId,
         ],
       );
       const jobId = this.id();
@@ -434,9 +435,9 @@ export class ToolFactoryService {
         `INSERT INTO tool_factory.execution_job (
              job_id, inbox_id, tool_name, card_id, card_sha256,
              plan_sha256, plan_payload_id, approval_request_id,
-             approval_sha256, status
+             approval_sha256, status, shop_id
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
         [
           jobId,
           inboxId,
@@ -448,6 +449,7 @@ export class ToolFactoryService {
           approvalId,
           approvalSha,
           status,
+          plan.shopId,
         ],
       );
       await this.audit(client, {
@@ -532,6 +534,9 @@ export class ToolFactoryService {
         ) {
           throw new Error('Claimed tool plan integrity mismatch');
         }
+        if (job.shop_id !== null && job.shop_id !== frozen.plan.shopId) {
+          throw new Error('Claimed tool plan shop scope mismatch');
+        }
         const mapping = await this.mappingVerifier.verify(
           frozen.toolName,
           frozen.plan,
@@ -582,10 +587,10 @@ export class ToolFactoryService {
         );
         await client.query(
           `INSERT INTO tool_factory.execution_ledger (
-               execution_id, job_id, dispatch_started_at, outcome
+               execution_id, job_id, dispatch_started_at, outcome, shop_id
            )
-           VALUES ($1, $2, $3, 'dispatching')`,
-          [executionId, job.job_id, startedAt],
+           VALUES ($1, $2, $3, 'dispatching', $4)`,
+          [executionId, job.job_id, startedAt, job.shop_id ?? frozen.plan.shopId],
         );
         await this.audit(client, {
           entityType: 'execution_ledger',
@@ -602,6 +607,7 @@ export class ToolFactoryService {
           jobId: job.job_id,
           inboxId: job.inbox_id,
           toolName: job.tool_name,
+          shopId: job.shop_id ?? frozen.plan.shopId,
           planSha256: job.plan_sha256,
           planPayloadId: job.plan_payload_id,
           approvalRequestId: job.approval_request_id,
@@ -620,6 +626,9 @@ export class ToolFactoryService {
       toolPlanSha256(toolName, plan) !== claim.planSha256
     ) {
       throw new Error('Claimed tool plan integrity mismatch');
+    }
+    if (claim.shopId && claim.shopId !== plan.shopId) {
+      throw new Error('Claimed tool plan shop scope mismatch');
     }
 
     let outcome;
@@ -785,7 +794,8 @@ export class ToolFactoryService {
   async recoverInterrupted() {
     return inTransaction(this.pool, async (client) => {
       const rows = (await client.query(
-        `SELECT l.execution_id, l.job_id, j.inbox_id, i.dispatch_id
+        `SELECT l.execution_id, l.job_id, j.inbox_id, i.dispatch_id,
+                COALESCE(l.shop_id, j.shop_id, i.shop_id) AS shop_id
            FROM tool_factory.execution_ledger l
            JOIN tool_factory.execution_job j ON j.job_id = l.job_id
            JOIN tool_factory.dispatch_inbox i ON i.inbox_id = j.inbox_id
@@ -825,7 +835,10 @@ export class ToolFactoryService {
           entityType: 'execution_ledger',
           entityId: String(row.execution_id),
           eventCode: 'execution_recovered_as_outcome_unknown',
-          metadata: { automaticRetryAllowed: false },
+          metadata: {
+            shopId: row.shop_id,
+            automaticRetryAllowed: false,
+          },
         });
       }
       return { recoveredUnknown: rows.length };
