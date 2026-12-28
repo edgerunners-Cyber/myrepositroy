@@ -40,7 +40,17 @@ function createFixture(t, { withRemote = false } = {}) {
   git(projectRoot, ['config', 'user.email', 'autopublish@example.invalid']);
   git(projectRoot, ['config', 'core.autocrlf', 'false']);
   writeFile(projectRoot, 'lib/state.txt', 'baseline\n');
-  git(projectRoot, ['add', '--', 'lib/state.txt']);
+  writeFile(
+    projectRoot,
+    'reports/ops-console/operator.html',
+    '<!doctype html><title>baseline</title>\n',
+  );
+  git(projectRoot, [
+    'add',
+    '--',
+    'lib/state.txt',
+    'reports/ops-console/operator.html',
+  ]);
   git(projectRoot, ['commit', '-m', 'baseline']);
   if (withRemote) {
     const remoteRoot = path.join(fixtureRoot, 'origin.git');
@@ -76,6 +86,11 @@ test('failed validation restores the auto-publish staging area', (t) => {
 test('successful validation commits, pushes, and leaves a clean index', (t) => {
   const { projectRoot } = createFixture(t, { withRemote: true });
   writeFile(projectRoot, 'lib/state.txt', 'published\n');
+  writeFile(
+    projectRoot,
+    'reports/ops-console/operator.html',
+    '<!doctype html><title>published</title>\n',
+  );
   const beforeHead = git(projectRoot, ['rev-parse', 'HEAD']);
 
   const result = runSystemPublish({
@@ -89,6 +104,13 @@ test('successful validation commits, pushes, and leaves a clean index', (t) => {
   assert.equal(result.pushed, true);
   assert.notEqual(git(projectRoot, ['rev-parse', 'HEAD']), beforeHead);
   assert.equal(git(projectRoot, ['diff', '--cached', '--name-only']), '');
+  assert.deepEqual(
+    git(projectRoot, ['show', '--format=', '--name-only', 'HEAD'])
+      .split(/\r?\n/u)
+      .filter(Boolean)
+      .sort(),
+    ['lib/state.txt', 'reports/ops-console/operator.html'],
+  );
   assert.equal(
     git(projectRoot, ['rev-parse', 'origin/main']),
     git(projectRoot, ['rev-parse', 'HEAD']),
@@ -117,5 +139,28 @@ test('active publish lock blocks a second auto-publisher', (t) => {
   assert.equal(
     fs.existsSync(path.join(projectRoot, '.runtime', 'system-autopublish.lock')),
     true,
+  );
+});
+
+test('existing valid unpushed commits are validated before push', (t) => {
+  const { projectRoot } = createFixture(t, { withRemote: true });
+  writeFile(projectRoot, 'lib/state.txt', 'manual commit\n');
+  git(projectRoot, ['add', '--', 'lib/state.txt']);
+  git(projectRoot, ['commit', '-m', 'manual change']);
+  let validationCalls = 0;
+
+  const result = runSystemPublish({
+    projectRoot,
+    validate() {
+      validationCalls += 1;
+    },
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.pushed, true);
+  assert.equal(validationCalls, 1);
+  assert.equal(
+    git(projectRoot, ['rev-parse', 'origin/main']),
+    git(projectRoot, ['rev-parse', 'HEAD']),
   );
 });

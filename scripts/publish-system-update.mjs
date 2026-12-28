@@ -16,6 +16,9 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const systemToolPathsFile =
   'D:\\codex\\app-data\\runtime\\system-tool-paths.json';
+const reportSourceExceptions = new Set([
+  'reports/ops-console/operator.html',
+]);
 const allowlist = [
   '.gitattributes',
   '.gitignore',
@@ -33,6 +36,7 @@ const allowlist = [
   'lib',
   'operations-platform',
   'pilot',
+  ...reportSourceExceptions,
   'schemas',
   'scripts',
   'tests',
@@ -373,7 +377,9 @@ export function runSystemPublish({
       throw new Error(`non-allowlisted path staged: ${disallowed[0]}`);
     }
     const forbidden = stagedFiles.filter(
-      (file) => forbiddenPaths.some((pattern) => pattern.test(file)),
+      (file) =>
+        !reportSourceExceptions.has(file)
+        && forbiddenPaths.some((pattern) => pattern.test(file)),
     );
     if (forbidden.length > 0) {
       throw new Error(`forbidden path staged: ${forbidden[0]}`);
@@ -431,6 +437,41 @@ export function runSystemPublish({
       runGit(['rev-list', '--count', '@{u}..HEAD'], { projectRoot }),
     );
     if (ahead > 0) {
+      if (stagedFiles.length === 0) {
+        const aheadFiles = runGit(
+          ['diff', '--name-only', '@{u}..HEAD'],
+          { projectRoot },
+        )
+          .split(/\r?\n/u)
+          .filter(Boolean);
+        const forbiddenAhead = aheadFiles.filter(
+          (file) =>
+            !reportSourceExceptions.has(file)
+            && forbiddenPaths.some((pattern) => pattern.test(file)),
+        );
+        if (forbiddenAhead.length > 0) {
+          throw new Error(
+            `forbidden path exists in unpushed commits: ${forbiddenAhead[0]}`,
+          );
+        }
+        const aheadDiff = runGit(
+          [
+            'diff',
+            '@{u}..HEAD',
+            '--no-color',
+            '--unified=0',
+            '--text',
+          ],
+          { projectRoot },
+        );
+        if (secretPatterns.some((pattern) => pattern.test(aheadDiff))) {
+          throw new Error(
+            'credential-like content detected in unpushed commits',
+          );
+        }
+        runGit(['diff', '--check', '@{u}..HEAD'], { projectRoot });
+        validate();
+      }
       runGit(['push', 'origin', 'main'], { projectRoot });
       result.pushed = true;
     } else {
