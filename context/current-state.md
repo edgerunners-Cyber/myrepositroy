@@ -1,6 +1,6 @@
 # 当前状态
 
-更新时间：2026-12-28T11:12:00Z
+更新时间：2026-12-28T11:19:00Z
 
 ## 阶段与门禁
 
@@ -20,13 +20,19 @@ identity 每周；Parquet 每日 `02:05 +08:00` 发布。
 阻塞、`outcome_unknown` 禁自动重试、重叠/依赖门禁和人工重排审计。13 个物理
 采集中 9 个 Shop/Ads 任务绑定固定只读脚本；Boostware 4 项仍由旧维护任务整组
 独占；2 个派生任务不重复调用 API。`external_writes = 0`。
-控制面默认仍为目录同步模式；真实运行时接管前必须逐项迁移旧 Windows 计划任务
-所有权，禁止双所有者并行采集。
+2026-12-28T11:17Z 已完成首次统一接管。`TikTokControlPlaneWorker1m` 显式运行
+`--runtime-collectors`，9 个 Shop/Ads 任务由统一运行时执行成功；Boostware
+4 项继续由 `TikTokWmsMaintain15m` 整组独占；12 个旧直接采集任务保持
+`Disabled`。当前 19 个调度项为 9 个 `scheduled`、10 个 `blocked`、0 个运行中、
+0 个退避、0 个 `outcome_unknown`，`external_writes = 0`。目录版本
+`2026-12-28.2`，SHA-256
+`67e3e9f95af58464bad0ed89e88eb1c2cf0216d779136b08a9d0ecd4d21f97ae`。
 
 ## 控制面与自动更新
 
 - Worker 每 1 分钟，审批 API 仅监听 `127.0.0.1:3210`，自动发布每 15 分钟；
-  未通过验证和推送前 `TikTokSystemAutoPublish15m` 必须为 `Disabled`。
+  发布验收期间 `TikTokSystemAutoPublish15m` 保持 `Disabled`，验证和推送完成后
+  再恢复。
 - 控制面固定执行 `sourceRegistry -> scheduleRegistry -> agentRegistry ->
   intelligenceReview -> collaborationSync -> observabilityCapture ->
   healthSnapshot`；非核心阶段失败只降级当轮。健康快照为
@@ -101,8 +107,9 @@ identity 每周；Parquet 每日 `02:05 +08:00` 发布。
   `fresh`，完整性和变更扫描正常。
 - 未开放 Campaign `ENABLE`、`DELETE`、Max Delivery，及名称、排期、商品、视频
   更新；禁止任意工具透传或 `tool_execute`。尚无内部阈值触达后的无审批自动停投。
-- 统一运行时尚未正式接管采集；旧 Windows 任务与统一运行时不得同时成为同一
-  物理采集的所有者。
+- 统一运行时已接管 9 个 Shop/Ads 只读任务。Boostware 4 项仍由
+  `TikTokWmsMaintain15m` 整组独占；在完整生命周期迁移前不进入运行时，禁止
+  把同一物理采集交给两个所有者。
 
 ## 知识库与上下文
 
@@ -114,7 +121,7 @@ identity 每周；Parquet 每日 `02:05 +08:00` 发布。
 
 - `2026-12-28` 调度运行时验收：临时 PostgreSQL 迁移 69、临时库已清理、外部写
   0；正式库 69 迁移与控制面验收通过，`invalid_running_schedules = 0`。全量
-  测试 407 项：406 通过、0 失败、1 跳过；`context:audit` 0 错误 0 告警。
+  测试 409 项：408 通过、0 失败、1 跳过；`context:audit` 0 错误 0 告警。
 - 历史分层与身份分页验收保持通过；A1 为 18 `fresh`、2 `never`、0 `stale`、
   0 `failed`。Parquet 权威版本 12 表、150,642 行、60,499,021 字节，`fresh`。
   真实广告写入、预算调整、投放与花费均为 0。

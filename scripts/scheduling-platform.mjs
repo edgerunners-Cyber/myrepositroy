@@ -25,6 +25,14 @@ function allowedArguments(names) {
   }
 }
 
+function requiredArgument(name) {
+  const value = argumentsMap.get(name);
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new Error(`Scheduler requeue --${name} required`);
+  }
+  return value;
+}
+
 function output(value) {
   process.stdout.write(`${JSON.stringify(value)}\n`);
 }
@@ -62,6 +70,16 @@ try {
     output({
       ok: true,
       result: await new SchedulingPlatformWorker({ service }).runOnce(),
+    });
+  } else if (command === 'requeue') {
+    allowedArguments(['task-id', 'actor', 'reason']);
+    output({
+      ok: true,
+      result: await runtimeService.requeueTask({
+        taskId: requiredArgument('task-id'),
+        actorRef: requiredArgument('actor'),
+        reasonCode: requiredArgument('reason'),
+      }),
     });
   } else {
     process.stderr.write(`Unknown command: ${command}\n`);

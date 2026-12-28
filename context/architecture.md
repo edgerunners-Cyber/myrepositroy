@@ -30,8 +30,9 @@ TikTok API
 - 运维平台：只读恢复、case、动作日志和人工升级。
 - 来源平台：登记官方连接器、只读能力、阻塞原因和运行记录。
 - 调度平台：已实现目录发布、PostgreSQL 租约、心跳续租、有限退避、重叠记录、
-  依赖门禁和受控只读执行器；控制面当前仍为目录同步模式，待旧计划任务完成
-  唯一所有权迁移后再显式启用真实运行时。
+  依赖门禁和受控只读执行器；`TikTokControlPlaneWorker1m` 已显式启用
+  `--runtime-collectors`，9 个 Shop/Ads 任务由统一运行时执行，Boostware 4 个
+  任务由 `TikTokWmsMaintain15m` 整组独占，旧直接采集任务保持停用。
 - Agent 平台：登记受治理角色和运行记录，只允许产出证据绑定提案。
 - 人工协作平台：投影内部待办和内部拉取路由，不拥有审批或派单权，不外部通知。
 - 可观测平台：只读采集 12 项内部指标并追加不可变健康快照。
@@ -69,6 +70,10 @@ sourceRegistry
 真实 PostgreSQL 控制面验收使用 `npm run control-plane:integration:postgres`：
 它会创建匹配受控前缀的临时库、应用全部迁移、运行集成测试，并在结束后强制
 删除临时库；该命令不得指向正式库。
+
+控制面健康快照为 `control-plane-health.v7`。统一接管后，同一物理采集只允许
+一个调度所有者；派生任务不独立执行，禁止旧 Windows 任务与统一运行时并行
+采集。详细边界见 `docs/scheduling-platform-architecture.md` 和 `DEC-0015`。
 
 ## 目标数据中台
 

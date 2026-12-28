@@ -221,6 +221,34 @@ test('runtime worker heartbeats then records timeout as outcome_unknown', async 
   assert.equal(fake.finishes[0].errorCode, 'EXECUTOR_TIMEOUT');
 });
 
+test('runtime worker does not infer a short-lease timeout while heartbeats renew', async () => {
+  const shortLease = claim();
+  const startedAt = Date.now();
+  shortLease.run.startedAt = new Date(startedAt).toISOString();
+  shortLease.run.leaseExpiresAt = new Date(startedAt + 300).toISOString();
+  const fake = runtime({ claims: [shortLease] });
+  let receivedTimeoutMs = 'not-called';
+  const instance = worker(fake, {
+    [ORDER_TASK]: async ({ timeoutMs }) => {
+      receivedTimeoutMs = timeoutMs;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return { status: 'succeeded', errorCode: null };
+    },
+  }, {
+    concurrency: 1,
+    heartbeatIntervalMs: 20,
+  });
+
+  const result = await instance.runOnce();
+
+  assert.equal(receivedTimeoutMs, null);
+  assert.equal(fake.renewals.length >= 1, true);
+  assert.equal(result.runtime.executions[0].status, 'succeeded');
+  assert.equal(result.runtime.executions[0].errorCode, null);
+  assert.equal(fake.finishes[0].status, 'succeeded');
+  assert.equal(fake.finishes[0].errorCode, null);
+});
+
 test('runtime worker aborts execution when lease heartbeat is lost', async () => {
   const fake = runtime({
     claims: [claim()],

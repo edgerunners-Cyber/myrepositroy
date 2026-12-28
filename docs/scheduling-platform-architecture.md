@@ -6,9 +6,11 @@
 租约互斥、心跳续租、依赖门禁、有限重试、重叠运行记录和人工重排审计。
 运行时只执行目录白名单中的只读数据采集脚本，`external_writes` 始终为 0。
 
-当前控制面仍以“目录同步模式”运行，即只发布并同步任务目录，不自动执行
-采集脚本。真实运行时属于显式启用的接管模式；在旧 Windows 计划任务完成
-所有权迁移前不会启用，避免两个调度所有者重复调用同一数据源。
+2026-12-28T11:17Z 已完成 SG 单店首次统一调度接管。
+`TikTokControlPlaneWorker1m` 显式使用 `--once --runtime-collectors`，由统一
+运行时执行 9 个 Shop/Ads 只读任务。12 个旧直接采集任务保持 `Disabled`，
+不再与运行时形成双所有者。Boostware 的 4 个只读任务继续由
+`TikTokWmsMaintain15m` 整组独占。
 
 ## 任务目录
 
@@ -44,6 +46,15 @@ Boostware 的 4 个只读任务暂不进入运行时执行器：其采集、映�
 生命周期仍由旧维护任务作为一个完整单元持有，单独绑定其中几个读取器会形成
 第二条并发采集路径。待整组生命周期迁移完成后再加入统一运行时。
 
+当前执行所有权固定为：
+
+| 所有者 | 范围 | 约束 |
+| --- | --- | --- |
+| 统一调度运行时 | Ads account、entities、identity、report；Shop after_sales、orders、packages、products、tracking | 9 个固定只读执行器；禁止外部写入 |
+| `TikTokWmsMaintain15m` | Boostware warehouses、inventory、orders、returns | 整组生命周期唯一所有者；运行时不得领取 |
+| 物理任务派生层 | Shop returns、WMS packages | 不独立调用 API，不进入执行器注册表 |
+| 目录阻塞项 | 客服会话、客服消息、合规读取、Marketing API 读取 | 未达到数据源、权限或字段契约门禁 |
+
 ## 数据库边界
 
 表位于 `scheduling_platform`：
@@ -73,8 +84,10 @@ Boostware 的 4 个只读任务暂不进入运行时执行器：其采集、映�
 
 - 任务通过 PostgreSQL 事务和 `FOR UPDATE SKIP LOCKED` 原子领取；同一任务
   同时只能存在一个租约。
-- 租约为 300–3600 秒，Worker 默认在租约的三分之一处续租；租约丢失、执行
-  超时或进程中断均记为 `outcome_unknown`，不自动重试。
+- 租约为 300–3600 秒，Worker 默认在租约的三分之一处续租。默认不按租约
+  长度推导任务超时；心跳持续续租时，长任务可正常完成。仅显式设置
+  `runTimeoutMs` 时启用执行超时。租约丢失、续租失败、显式超时或进程中断
+  均记为 `outcome_unknown`，不自动重试。
 - `partial` 或 `failed` 最多尝试 3 次，退避 60 秒、120 秒，耗尽后转为
   `blocked`。`succeeded` 重置尝试次数。
 - 运行期间跨过下一次到期时间时，只记录一条 `skipped_overlap`，随后对齐到
@@ -101,9 +114,11 @@ sourceRegistry
   -> healthSnapshot
 ```
 
-`scheduleRegistry` 默认只发布并同步任务目录。真实运行时的 Worker、运行时
-服务和执行器注册表是独立受控组件，只有显式传入 `--runtime-collectors`
-（或由代码显式注入三者）时才会执行任务。当前默认控制面 Worker 不启用它。
+`scheduleRegistry` 的命令行默认只发布并同步任务目录。真实运行时的 Worker、
+运行时服务和执行器注册表是独立受控组件，只有显式传入
+`--runtime-collectors`（或由代码显式注入三者）时才会执行任务。生产计划任务
+`TikTokControlPlaneWorker1m` 已固定传入该参数，因此每分钟受控执行到期任务。
+不带参数的本地命令仍保持目录同步语义。
 
 健康快照和验收检查必须满足：
 
@@ -113,19 +128,27 @@ schedule_external_write_runs = 0
 invalid_running_schedules = 0
 ```
 
-## 启用真实运行时前
+健康快照版本为 `control-plane-health.v7`，投影到期、租约、退避、阻塞、
+执行器不可用、未知结果和外部写运行计数。
 
-正式接管采集前必须完成以下顺序：
+## 所有权接管门禁
+
+统一接管必须按以下顺序执行：
 
 1. 盘点现有 Windows 计划任务，为每个物理采集确认唯一所有者。
-2. 部署显式启用运行时的调度进程，并先验证同步、租约和健康状态。
-3. 逐项停用旧任务并使用数据库租约确认无重叠，不保留并行所有者。
-4. 连续观察至少 3 个完整调度周期，确认所有启用物理任务成功或进入明确的
-   权限/外部阻塞状态。
-5. 检查运行账本、重叠记录、失败退避和 `external_writes = 0` 后再恢复自动
-   发布任务。
+2. 备份任务定义，部署显式启用运行时的调度进程并验证目录、租约和健康状态。
+3. 逐项停用旧直接采集任务，再经审计入口重排统一运行时任务。
+4. 核对执行账本、重叠记录、失败退避和 `external_writes = 0`。
+5. 观察调度周期无成功后，才恢复控制面 Worker 和自动发布任务。
 
 任何时刻都不得同时让旧计划任务和统一运行时执行同一个物理采集。
+
+本次接管目录版本为 `2026-12-28.2`，SHA-256 为
+`67e3e9f95af58464bad0ed89e88eb1c2cf0216d779136b08a9d0ecd4d21f97ae`。
+接管快照为 19 个调度项：9 个 `scheduled`、10 个 `blocked`、0 个运行中、
+0 个退避、0 个 `outcome_unknown`。9 个绑定任务均执行成功，外部写入为 0。
+4 个 WMS 项不进入运行时执行器，其维护新鲜度由唯一所有者
+`TikTokWmsMaintain15m` 保持。
 
 ## 命令
 
@@ -135,12 +158,15 @@ npm run scheduling-platform:status
 npm run scheduling-platform:verify
 npm run test:scheduling-platform
 npm run scheduling-platform:integration:postgres
+npm run scheduling-platform:requeue -- --task-id=<id> --actor=<actor> --reason=<code>
 npm run control-plane:verify
 ```
 
-前三条中 `scheduling-platform:run` 当前只同步目录。临时 PostgreSQL 集成
+`scheduling-platform:run` 只同步目录。`scheduling-platform:requeue` 只用于
+恢复经核验的 `blocked` 项，必须写入 actor 和原因码。临时 PostgreSQL 集成
 验证会创建受控前缀的临时库、应用全部迁移、验证运行时语义并在结束后删除
 临时库，不得指向正式库。
 
-`npm run control-plane:worker:runtime` 是显式接管入口，当前只能在完成旧
-计划任务逐项释放所有权后使用。
+`npm run control-plane:worker:runtime` 是显式接管入口。生产入口
+`TikTokControlPlaneWorker1m` 只允许在旧计划任务持续保持停用、且所有物理采集
+只有一个所有者时启用。

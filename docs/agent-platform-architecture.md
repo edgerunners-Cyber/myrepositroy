@@ -76,12 +76,13 @@ sourceRegistry
 
 ## 健康快照
 
-`control-plane-health.v6` 增加：
+`control-plane-health.v7` 增加：
 
 - 当前 Agent 目录版本与 active 目录数量。
 - 角色总数、active 角色数、外部写角色数。
 - 运行中、24 小时失败、外部写 run 数。
 - 24 小时提案数。
+- 调度到期、运行、退避、阻塞、租约、执行器不可用、未知结果和外部写计数。
 
 验收必须满足：
 

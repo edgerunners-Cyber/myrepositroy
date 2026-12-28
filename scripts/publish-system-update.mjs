@@ -37,6 +37,7 @@ const allowlist = [
   'operations-platform',
   'pilot',
   ...reportSourceExceptions,
+  'scheduling-platform',
   'schemas',
   'scripts',
   'tests',

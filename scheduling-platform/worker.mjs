@@ -357,10 +357,12 @@ export class SchedulingPlatformWorker {
       this.heartbeatIntervalMs ?? Math.floor(leaseMs / 3),
       Math.floor(leaseMs / 3),
     );
-    const timeoutMs = Math.min(
-      this.runTimeoutMs ?? Math.floor(leaseMs / 2),
-      Math.max(1, leaseMs - Math.max(1, heartbeatMs)),
-    );
+    const timeoutMs = this.runTimeoutMs === null
+      ? null
+      : Math.min(
+        this.runTimeoutMs,
+        Math.max(1, leaseMs - Math.max(1, heartbeatMs)),
+      );
     const controller = new AbortController();
     let abortCode = null;
     let stopped = false;
@@ -421,16 +423,6 @@ export class SchedulingPlatformWorker {
     let result;
     if (!controller.signal.aborted) {
       scheduleHeartbeat();
-      const timeout = new Promise((resolve) => {
-        timeoutTimer = setTimeout(() => {
-          abortExecution('EXECUTOR_TIMEOUT');
-          resolve({
-            status: 'outcome_unknown',
-            errorCode: 'EXECUTOR_TIMEOUT',
-          });
-        }, timeoutMs);
-        timeoutTimer.unref?.();
-      });
       const execution = Promise.resolve()
         .then(() => executor({
           taskId: run.taskId,
@@ -443,7 +435,21 @@ export class SchedulingPlatformWorker {
           status: 'outcome_unknown',
           errorCode: 'EXECUTOR_OUTCOME_UNCERTAIN',
         }));
-      result = await Promise.race([execution, aborted, timeout]);
+      if (timeoutMs === null) {
+        result = await Promise.race([execution, aborted]);
+      } else {
+        const timeout = new Promise((resolve) => {
+          timeoutTimer = setTimeout(() => {
+            abortExecution('EXECUTOR_TIMEOUT');
+            resolve({
+              status: 'outcome_unknown',
+              errorCode: 'EXECUTOR_TIMEOUT',
+            });
+          }, timeoutMs);
+          timeoutTimer.unref?.();
+        });
+        result = await Promise.race([execution, aborted, timeout]);
+      }
     } else {
       result = {
         status: 'outcome_unknown',

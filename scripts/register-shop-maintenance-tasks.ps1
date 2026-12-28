@@ -26,13 +26,6 @@ New-Item -ItemType Directory -Path $runtimeDirectory -Force -ErrorAction Stop |
 
 $scripts = @(
     'ops-maintenance.mjs',
-    'collect-orders.mjs',
-    'collect-tracking.mjs',
-    'collect-after-sales.mjs',
-    'collect-products.mjs',
-    'collect-packages.mjs',
-    'collect-tiktok-ads-official-incremental.mjs',
-    'verify-tiktok-ads-official-recovery.mjs',
     'maintain-wms.mjs',
     'control-plane-worker.mjs',
     'operator-api.mjs',
@@ -46,13 +39,46 @@ foreach ($script in $scripts) {
     }
 }
 
-$now = Get-Date
-$nextHour = $now.Date.AddHours($now.Hour + 1)
-$nextHalfHour = if ($now.Minute -lt 30) {
-    $now.Date.AddHours($now.Hour).AddMinutes(30)
-} else {
-    $nextHour
+$legacyCollectorTaskNames = @(
+    'TikTokShopOrdersHourly',
+    'TikTokShopTrackingHourly',
+    'TikTokShopAfterSalesHourly',
+    'TikTokShopProductsDaily',
+    'TikTokShopPackagesDaily',
+    'TikTokAdsOfficialIncrementalReports30m',
+    'TikTokAdsOfficialIncrementalMetadataDaily',
+    'TikTokAdsOfficialIncrementalEntitiesDaily',
+    'TikTokAdsOfficialIncrementalIdentityWeekly',
+    'TikTokAdsOfficialRecovery30m',
+    'TikTokShopOrderUpdates'
+)
+$legacyCollectorTaskStates = @()
+foreach ($legacyTaskName in $legacyCollectorTaskNames) {
+    $legacyTask = Get-ScheduledTask `
+        -TaskName $legacyTaskName `
+        -ErrorAction SilentlyContinue
+    if ($null -eq $legacyTask) {
+        $legacyCollectorTaskStates += [pscustomobject]@{
+            name = $legacyTaskName
+            state = 'missing'
+        }
+        continue
+    }
+    if ($legacyTask.State -ne 'Disabled') {
+        Disable-ScheduledTask `
+            -TaskName $legacyTaskName `
+            -ErrorAction Stop | Out-Null
+    }
+    $currentLegacyTask = Get-ScheduledTask `
+        -TaskName $legacyTaskName `
+        -ErrorAction Stop
+    $legacyCollectorTaskStates += [pscustomobject]@{
+        name = $legacyTaskName
+        state = $currentLegacyTask.State.ToString()
+    }
 }
+
+$now = Get-Date
 $quarterMinute = [int]([math]::Floor($now.Minute / 15) * 15)
 $maintenanceStart = $now.Date.AddHours($now.Hour).AddMinutes($quarterMinute)
 if ($maintenanceStart -le $now) {
@@ -88,106 +114,6 @@ $specifications = @(
         Description = 'Run TikTok Shop and archived Ads integrity, freshness, change and work-order maintenance every 15 minutes.'
     },
     [pscustomobject]@{
-        Name = 'TikTokShopOrdersHourly'
-        Script = 'scripts\collect-orders.mjs'
-        Arguments = '--incremental --lookback-minutes=1440'
-        Trigger = New-ScheduledTaskTrigger `
-            -Once `
-            -At $nextHour.AddMinutes(2) `
-            -RepetitionInterval (New-TimeSpan -Hours 1) `
-            -ErrorAction Stop
-        Limit = New-TimeSpan -Minutes 30
-        Description = 'Collect TikTok Shop SG order and order-line updates every hour.'
-    },
-    [pscustomobject]@{
-        Name = 'TikTokShopTrackingHourly'
-        Script = 'scripts\collect-tracking.mjs'
-        Arguments = ''
-        Trigger = New-ScheduledTaskTrigger `
-            -Once `
-            -At $nextHour.AddMinutes(6) `
-            -RepetitionInterval (New-TimeSpan -Hours 1) `
-            -ErrorAction Stop
-        Limit = New-TimeSpan -Minutes 30
-        Description = 'Collect due TikTok Shop SG tracking updates every hour.'
-    },
-    [pscustomobject]@{
-        Name = 'TikTokShopAfterSalesHourly'
-        Script = 'scripts\collect-after-sales.mjs'
-        Arguments = ''
-        Trigger = New-ScheduledTaskTrigger `
-            -Once `
-            -At $nextHour.AddMinutes(10) `
-            -RepetitionInterval (New-TimeSpan -Hours 1) `
-            -ErrorAction Stop
-        Limit = New-TimeSpan -Minutes 30
-        Description = 'Collect TikTok Shop SG returns and refunds every hour.'
-    },
-    [pscustomobject]@{
-        Name = 'TikTokShopProductsDaily'
-        Script = 'scripts\collect-products.mjs'
-        Arguments = ''
-        Trigger = New-ScheduledTaskTrigger -Daily -At $now.Date.AddMinutes(30) -ErrorAction Stop
-        Limit = New-TimeSpan -Hours 2
-        Description = 'Collect TikTok Shop SG products, SKUs and inventory every day.'
-    },
-    [pscustomobject]@{
-        Name = 'TikTokShopPackagesDaily'
-        Script = 'scripts\collect-packages.mjs'
-        Arguments = '--mode=auto'
-        Trigger = New-ScheduledTaskTrigger -Daily -At $now.Date.AddMinutes(50) -ErrorAction Stop
-        Limit = New-TimeSpan -Hours 4
-        Description = 'Collect TikTok Shop SG fulfillment packages daily with automatic reconciliation.'
-    },
-    [pscustomobject]@{
-        Name = 'TikTokAdsOfficialRecovery30m'
-        Script = 'scripts\verify-tiktok-ads-official-recovery.mjs'
-        Arguments = '--run --only-failures'
-        Trigger = New-ScheduledTaskTrigger `
-            -Once `
-            -At $nextHour.AddMinutes(14) `
-            -RepetitionInterval (New-TimeSpan -Minutes 30) `
-            -ErrorAction Stop
-        Limit = New-TimeSpan -Minutes 15
-        Description = 'Retry only currently failed official TikTok Ads read-only tools without changing collection freshness.'
-    },
-    [pscustomobject]@{
-        Name = 'TikTokAdsOfficialIncrementalReports30m'
-        Script = 'scripts\collect-tiktok-ads-official-incremental.mjs'
-        Arguments = '--profile=reports'
-        Trigger = New-ScheduledTaskTrigger `
-            -Once `
-            -At $nextHalfHour `
-            -RepetitionInterval (New-TimeSpan -Minutes 30) `
-            -ErrorAction Stop
-        Limit = New-TimeSpan -Minutes 15
-        Description = 'Collect official read-only TikTok Ads reports with rolling reconciliation and safe watermarks every 30 minutes.'
-    },
-    [pscustomobject]@{
-        Name = 'TikTokAdsOfficialIncrementalMetadataDaily'
-        Script = 'scripts\collect-tiktok-ads-official-incremental.mjs'
-        Arguments = '--profile=metadata'
-        Trigger = New-ScheduledTaskTrigger -Daily -At $now.Date.AddHours(1).AddMinutes(5) -ErrorAction Stop
-        Limit = New-TimeSpan -Minutes 15
-        Description = 'Refresh official TikTok Ads advertiser, store and GMV Max store metadata daily.'
-    },
-    [pscustomobject]@{
-        Name = 'TikTokAdsOfficialIncrementalEntitiesDaily'
-        Script = 'scripts\collect-tiktok-ads-official-incremental.mjs'
-        Arguments = '--profile=entities'
-        Trigger = New-ScheduledTaskTrigger -Daily -At $now.Date.AddHours(1).AddMinutes(20) -ErrorAction Stop
-        Limit = New-TimeSpan -Minutes 30
-        Description = 'Refresh official read-only TikTok Ads campaigns, ad groups and ads daily.'
-    },
-    [pscustomobject]@{
-        Name = 'TikTokAdsOfficialIncrementalIdentityWeekly'
-        Script = 'scripts\collect-tiktok-ads-official-incremental.mjs'
-        Arguments = '--profile=identity'
-        Trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At $now.Date.AddHours(2).AddMinutes(10) -ErrorAction Stop
-        Limit = New-TimeSpan -Hours 4
-        Description = 'Refresh the official TikTok Ads identity video inventory weekly without shortening successful identity expiry.'
-    },
-    [pscustomobject]@{
         Name = 'TikTokParquetExportDaily'
         Script = 'scripts\export-parquet.mjs'
         Arguments = ''
@@ -210,14 +136,14 @@ $specifications = @(
     [pscustomobject]@{
         Name = 'TikTokControlPlaneWorker1m'
         Script = 'scripts\control-plane-worker.mjs'
-        Arguments = '--once'
+        Arguments = '--once --runtime-collectors'
         Trigger = New-ScheduledTaskTrigger `
             -Once `
             -At $controlPlaneStart `
             -RepetitionInterval (New-TimeSpan -Minutes 1) `
             -ErrorAction Stop
         Limit = New-TimeSpan -Seconds 55
-        Description = 'Route received signals, recover and dispatch approved work, and project operations cases once a minute.'
+        Description = 'Run the unified read-only scheduler runtime and governed control plane once a minute.'
     },
     [pscustomobject]@{
         Name = 'TikTokControlPlaneOperatorApi'
@@ -275,12 +201,7 @@ foreach ($specification in $specifications) {
         -ErrorAction Stop | Out-Null
 }
 
-$legacyOrders = Get-ScheduledTask -TaskName 'TikTokShopOrderUpdates' -ErrorAction SilentlyContinue
-if ($null -ne $legacyOrders) {
-    Disable-ScheduledTask -TaskName 'TikTokShopOrderUpdates' -ErrorAction Stop | Out-Null
-}
-
-$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokShopOrdersHourly','TikTokShopTrackingHourly','TikTokShopAfterSalesHourly','TikTokShopProductsDaily','TikTokShopPackagesDaily','TikTokAdsOfficialRecovery30m','TikTokAdsOfficialIncrementalReports30m','TikTokAdsOfficialIncrementalMetadataDaily','TikTokAdsOfficialIncrementalEntitiesDaily','TikTokAdsOfficialIncrementalIdentityWeekly','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
+$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
 
 $operatorTask = Get-ScheduledTask -TaskName 'TikTokControlPlaneOperatorApi' -ErrorAction Stop
 if ($operatorTask.State -ne 'Running') {
@@ -297,10 +218,6 @@ $summary = @($registered | ForEach-Object {
 
 [pscustomobject]@{
     ok = $true
-    legacy_order_task = if ($null -ne $legacyOrders) {
-        (Get-ScheduledTask -TaskName 'TikTokShopOrderUpdates' -ErrorAction Stop).State.ToString()
-    } else {
-        'missing'
-    }
+    legacy_collector_tasks = $legacyCollectorTaskStates
     tasks = $summary
 } | ConvertTo-Json -Depth 5

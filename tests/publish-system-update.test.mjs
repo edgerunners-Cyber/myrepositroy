@@ -117,6 +117,30 @@ test('successful validation commits, pushes, and leaves a clean index', (t) => {
   );
 });
 
+test('scheduling platform source is auto-published', (t) => {
+  const { projectRoot } = createFixture(t, { withRemote: true });
+  writeFile(
+    projectRoot,
+    'scheduling-platform/runtime.mjs',
+    'export const runtime = true;\n',
+  );
+
+  const result = runSystemPublish({
+    projectRoot,
+    validate() {},
+    capturedAt: '2026-12-28T10:05:00.000Z',
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.pushed, true);
+  assert.deepEqual(
+    git(projectRoot, ['show', '--format=', '--name-only', 'HEAD'])
+      .split(/\r?\n/u)
+      .filter(Boolean),
+    ['scheduling-platform/runtime.mjs'],
+  );
+});
+
 test('active publish lock blocks a second auto-publisher', (t) => {
   const { projectRoot } = createFixture(t);
   writeFile(
