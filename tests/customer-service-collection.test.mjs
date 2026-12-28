@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import test from 'node:test';
+import { CollectionIngestionService } from '../lib/collection-ingestion.mjs';
 import {
   CustomerServiceSyncCoordinator,
   TikTokCustomerServiceConnector,
@@ -9,6 +11,7 @@ import {
   parseCollectorOptions,
   resolveSelectedAuthorizedShop,
   runCustomerServiceCollection,
+  safeFailureEvidence,
 } from '../scripts/collect-customer-service.mjs';
 
 const SHOP_ID = '8647084055408379024';
@@ -67,6 +70,74 @@ test('conversation request uses the audited standard page shape', async () => {
   });
   assert.equal(page.envelope.records.length, 1);
   assert.equal(page.envelope.records[0].conversationId, '123');
+});
+
+test('forbidden conversation content is rejected before persistence', async () => {
+  const rawBytes = Buffer.from(JSON.stringify({
+    conversations: [{
+      id: '123',
+      participant_count: 2,
+      content: 'must-never-enter-storage',
+    }],
+  }));
+  const envelope = {
+    schemaVersion: 'collection-envelope.v1',
+    envelopeId: crypto.randomUUID(),
+    connector: { id: 'tiktok-shop', version: 'v1' },
+    source: { system: 'tiktok_shop', accountRef: SHOP_ID },
+    operation: {
+      id: 'customer_service.conversations.list',
+      method: 'GET',
+      endpoint: '/customer_service/202309',
+    },
+    dataset: 'tiktok.customer_service.conversations',
+    resource: {},
+    fetchedAt: '2026-12-28T00:00:00.000Z',
+    response: {
+      httpStatus: 200,
+      apiCode: 0,
+      apiMessage: null,
+      requestId: null,
+    },
+    pagination: { pageNumber: 1, nextCursor: null },
+    raw: {
+      sha256: crypto.createHash('sha256').update(rawBytes).digest('hex'),
+      byteLength: rawBytes.byteLength,
+      contentType: 'application/json',
+    },
+    records: [{
+      conversationId: '123',
+      participantCount: 2,
+      content: 'must-never-enter-storage',
+    }],
+  };
+  const queries = [];
+  let saveCalls = 0;
+  const service = new CollectionIngestionService({
+    pool: {
+      async query(sql) {
+        queries.push(sql);
+        return { rows: [], rowCount: 1 };
+      },
+      async connect() {
+        throw new Error('database write must not start');
+      },
+    },
+    encryptedStore: {
+      async save() {
+        saveCalls += 1;
+      },
+    },
+  });
+  await assert.rejects(
+    () => service.ingestPage(envelope, rawBytes),
+    /sensitive field forbidden/,
+  );
+  assert.equal(saveCalls, 0);
+  assert.equal(
+    queries.some((sql) => sql.includes('meta.collection_page')),
+    false,
+  );
 });
 
 test('message request keeps plaintext disabled and uses DESC create_time', async () => {
@@ -480,4 +551,15 @@ test('collector marks an outer exception failed without leaking its message', as
   assert.equal(finishes[0].errorMessage.includes(SHOP_CIPHER), false);
   assert.equal(finishes[0].errorMessage.includes('secret-token'), false);
   assert.equal(JSON.stringify(result).includes(SHOP_CIPHER), false);
+});
+
+test('failure evidence preserves only safe TikTok API status and a fingerprint', () => {
+  const error = new Error(`sensitive ${SHOP_CIPHER} secret-token`);
+  error.httpStatus = 403;
+  error.apiCode = 105005;
+  const evidence = safeFailureEvidence(error);
+  assert.equal(evidence.code, 'TIKTOK_API_105005');
+  assert.match(evidence.fingerprint, /^[0-9a-f]{16}$/);
+  assert.equal(JSON.stringify(evidence).includes(SHOP_CIPHER), false);
+  assert.equal(JSON.stringify(evidence).includes('secret-token'), false);
 });

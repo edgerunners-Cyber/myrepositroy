@@ -10,7 +10,10 @@ TikTok API
   -> PostgreSQL 原始快照/证据记录
   -> core 历史快照
   -> mart 最新态和经营视图
-  -> 验证与报告
+  -> 验证、严格校验与报告
+  -> Parquet staging
+  -> 不可变发布目录（manifest + verification + registration）
+  -> PostgreSQL 注册 + 原子 latest.json 指针
   -> evidence-index.json（冷层完整索引）
   -> evidence-hot.json（热层摘要、统计和查询入口）
   -> 上下文摘要和任务包
@@ -52,6 +55,35 @@ GMV Max API -> dlt custom source ───────┘
 - `reports/`：机器生成的完整证据，不手改。
 - `context/`：稳定事实、规则、决策、任务和导航。
 - `scripts/`：采集、验证、报告和上下文工具。
+
+## Parquet 发布与保留
+
+- 每次发布先写受控 staging 目录，再验证文件哈希与大小、行数、唯一键、字段类型、
+  金额 `INT64`、跨表关系、隐私和原始载荷限制。验证失败不发布。
+- 验证通过后写入不可变版本目录及 `manifest.json`、`verification.json`、
+  `registration.json`，登记 `ops.parquet_export_registration`，最后原子替换
+  `latest.json`。旧版本不能覆盖较新权威版本；注册失败撤销本次发布；登记后
+  指针失败先退役本次登记并删除目录，补偿失败则保留失败关闭证据。
+- 状态由权威指针、发布文件、注册记录和年龄共同判定：
+  `fresh`、`stale`、`missing`、`invalid`。判定前重新读取实际 Parquet 文件并
+  核对清单大小与 SHA-256；只有元数据和实际字节均完整时才可算 `fresh`。
+- A1 Parquet 明确排除 `finance_*`。默认保留 30 天且至少 7 个验证版本；仅清理
+  已注册、过期、非当前且满足最小版本数的目录。未登记目录和符号链接不删除。
+- 删除后登记退役失败不会静默忽略；日报发布任务随后运行只读核对，对目录确实
+  不存在且非当前权威指针的登记补记退役。当前权威版本缺失时不自动退役。
+- `TikTokParquetExportDaily` 每日生成并校验发布；`parquet:status` 只读检查，
+  `parquet:verify` 只验证已发布权威目录，`parquet:prune` 默认 dry-run。
+
+## A1 完整性、锁与恢复
+
+- 维护任务先按固定顺序取得两个 PostgreSQL advisory lock；锁竞争记录安全跳过
+  原因，不执行扫描。解锁结果必须确认；解锁异常时销毁连接，不能回池复用。
+- 完整目录快照才可参加删除对账。完整快照的消失记录产生一次消失证据；重现保留
+  当前键并记录重现。partial、身份缺字段或空快照整体 fail-closed，不能推出删除。
+- 客服域只存版本化会话/消息元数据，禁止正文、买家内容和白名单外字段。
+  数据流失败只持久化安全 API 码及 16 位 SHA-256 指纹，不写原始异常。
+- 控制面 worker 的运行历史持久化在数据库，记录受限阶段耗时、状态与安全错误，
+  供运维台和后续自动化消费；它不因此获得新的外部写权限。
 
 ## 上下文读取
 

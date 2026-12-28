@@ -1,6 +1,6 @@
 # 当前状态
 
-更新时间：2026-12-28T09:09:16.923Z
+更新时间：2026-12-28T09:50:00Z
 
 ## 阶段与门禁
 
@@ -16,12 +16,37 @@
 维护每 15 分钟；订单、Tracking、售后每小时；商品、SKU、库存、包裹每日。
 Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每周。
 失败工具恢复探针每 30 分钟，不替代新数据采集。
+`TikTokParquetExportDaily` 每日 `02:05 +08:00` 生成并验证权威 Parquet 发布。
 
 ## 控制面与自动更新
 
 - Worker 每 1 分钟；审批 API 仅监听 `127.0.0.1:3210`；自动发布每 15 分钟。
+  未提交或未通过验证的工作区必须先保持 `TikTokSystemAutoPublish15m` 为
+  `Disabled`，验证并推送后才可恢复。
 - 路由、隔离、自动发布和新鲜度细节见
   `context/handoffs/2026-12-28-control-plane-automation.md`。
+- Worker 将每次运行写入持久化运行日志，只保存受限阶段耗时、状态和安全错误码；
+  持久化错误使用安全码与 16 位 SHA-256 指纹，不保存原始异常或凭据。
+
+## 数据发布与完整性
+
+- Parquet 发布必须经过 staging、严格验证、不可变目录、注册和原子
+  `latest.json` 切换。验证失败、注册失败或指针发布失败不得把权威指针推进到
+  未完成版本。注册后指针写入失败时先补偿登记状态再删除本次目录；补偿失败则
+  保留可审计的失败关闭状态。
+- 生命周期状态、目录发现和保留流程会重新读取实际 `.parquet` 文件并核对大小与
+  SHA-256，不能只信任 `manifest.json` 和 `verification.json` 元数据。当前
+  60,499,021 字节权威版本的完整检查约 0.4 秒。
+- 当前权威发布 `current-20261228T094534320Z`：12 张表、150,642 行、
+  60,499,021 字节，生命周期 `fresh`，无告警。财务域表不在 A1 发布范围。
+- 保留策略默认 30 天且至少保留 7 个验证版本，只删除已注册、过期、非当前且
+  满足最小版本数的目录；未注册旧目录保留并计入告警。最新 dry-run 计划删除 0。
+  若目录已删除但登记退役更新失败，后续对账会只把目录确已不存在的非权威登记
+  补记为退役；当前权威目录缺失会保持失败关闭。
+- A1 维护使用两个按固定顺序获取的 PostgreSQL advisory lock；锁竞争记录跳过
+  原因，不扫描。解锁失败会销毁连接，避免把未解锁连接放回连接池。
+- 完整快照对账只为权威完整目录产生消失/重现证据；partial、身份不完整或空快照
+  整体 fail-closed，不证明删除。客服消息只允许元数据白名单，禁止正文和未知字段。
 
 ## 当前 SG 单店 Ads 目标
 
@@ -70,13 +95,17 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
 
 ## 当前缺口
 
+- 客服会话与消息两条 A1 流仍为 `never`。最近一次只读采集因官方
+  `TIKTOK_API_105005` 失败：应用或 Token 缺少 endpoint 所需 scope。
+  必须在 Partner Center 启用对应 scope、核对 `granted_scopes` 后重新授权换 Token；
+  本地代码不能绕过。其余 18 条流为 `fresh`，完整性和变更扫描无异常。
 - 未开放 Campaign `ENABLE`、`DELETE`、Max Delivery，以及名称、排期、商品、视频等字段更新。
 - 禁止任意工具透传或 `tool_execute` 直接调用。
 - 当前未实现内部阈值触达后的无审批自动停投。
 
 ## 知识库与上下文
 
-- `knowledge/` 已建立：12 条官方原子知识、1 条本地能力矩阵、1 份 SG 单店
+- `knowledge/` 已建立：13 条官方原子知识、1 条本地能力矩阵、1 份 SG 单店
   Product GMV Max 受控 Playbook。
 - 问题处理固定顺序：`knowledge/index.md` → `rg` 原子条目 → 官方 MCP
   schema/官方文档 → 外部资料 → 验证后回写。
@@ -95,10 +124,12 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
   `test:ads-workflow` 47/47、`test:control-plane` 54/54、`test:context` 9/9 通过；
   `context:audit` 0 错，作用域一致性 `mismatches=[]`。证据
   `EV-SG-AD-IDENTITY-SOURCE-LIMITATIONS-001`。
-- `2026-12-28` 控制面真实数据库烟测通过：外部写入 `0`，失败执行和采集异常均升级人工。
-  18/18 数据流 `fresh`，`late=0`、`stale=0`、`failed=0`、`never=0`，完整性 0 问题。
-  A1 维护周期已将 P2 工单 `8` 自动置为 `resolved`；标准 worker 将旧 case
-  `e30f2c72-f9de-4a1f-87d8-ba0ecf0dd217` 自动收敛为
-  `verified_healthy`。开放工单 0、开放 case 0、运行中 run 0。
-- 最终验收通过：`EV-PLATFORM-FINAL-VERIFICATION-001`；未执行真实广告写入、预算调整或投放。
+- `2026-12-28` 收尾验收：A1 为 18 `fresh`、2 `never`、0 `stale`、
+  0 `failed`；3 张 P1 工单分别为一次客服采集失败和两条客服流 `never`，均指向
+  `105005` 权限阻塞。控制面 worker 最近运行成功，Worker `failed24h=0`、`stuck=0`。
+- 回归结果：完整 `npm test` 326 通过、1 环境集成项跳过；控制面 56/56、
+  客服 14/14、运维与全快照 43/43、Parquet 生命周期 21/21；Parquet 权威校验
+  通过。迁移 `041/045/046/048/049/050` 均已在实库确认。
+- 最终验收继续遵守真实广告写入、预算调整和投放均为 0；没有创建、启用、暂停、
+  上传或花费广告。
 

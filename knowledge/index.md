@@ -18,6 +18,7 @@
 | KB-OFF-010 | 商品、素材与经营表现评估 | [010-performance-evaluation.md](official/010-performance-evaluation.md) | active |
 | KB-OFF-011 | 错误、支付、权限与商品占用 | [011-official-errors-occupancy-and-permissions.md](official/011-official-errors-occupancy-and-permissions.md) | active |
 | KB-OFF-012 | 报表维度过滤、零值占位与账户时区 | [012-report-dimensional-filters-and-placeholders.md](official/012-report-dimensional-filters-and-placeholders.md) | active |
+| KB-OFF-013 | TikTok Shop 客服接口权限与 `105005` | [013-shop-customer-service-105005.md](official/013-shop-customer-service-105005.md) | active |
 
 ## 本地事实
 

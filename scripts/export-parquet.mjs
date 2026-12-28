@@ -7,10 +7,22 @@ import {
   latestVersionSql,
   parquetTableSpecs,
 } from '../lib/parquet-specs.mjs';
+import {
+  PARQUET_LATEST_POINTER,
+  PARQUET_PRUNE_CONFIRMATION,
+  acquireParquetLifecycleLock,
+  applyParquetRetention,
+  publishVerifiedParquetExport,
+  reconcileParquetExportRetirements,
+  registerParquetExport,
+  retireParquetExportRegistrations,
+  writeImmutableParquetArtifact,
+} from '../lib/parquet-lifecycle.mjs';
 import { verifyParquetExport } from '../lib/parquet-verifier.mjs';
 import { ensurePlatformDirectories, paths } from '../lib/runtime.mjs';
 
 const { ParquetSchema, ParquetWriter } = parquet;
+const SAFE_ERROR_CODE = /^[A-Z][A-Z0-9_.:-]{2,79}$/;
 const region = process.argv
   .find((argument) => argument.startsWith('--region='))
   ?.slice('--region='.length)
@@ -22,6 +34,20 @@ function sha256(buffer) {
 
 function exportIdFor(date) {
   return `current-${date.toISOString().replaceAll(/[-:.]/g, '')}`;
+}
+
+function safeFailureEvidence(error) {
+  const candidate = typeof error?.code === 'string' ? error.code : null;
+  return {
+    code: candidate && SAFE_ERROR_CODE.test(candidate)
+      ? candidate
+      : 'PARQUET_EXPORT_FAILED',
+    fingerprint: crypto
+      .createHash('sha256')
+      .update(String(error?.message ?? error ?? ''))
+      .digest('hex')
+      .slice(0, 16),
+  };
 }
 
 function toParquetRow(row, spec) {
@@ -82,9 +108,15 @@ async function exportTable({ pool, shopId, spec, outputDir }) {
 }
 
 ensurePlatformDirectories();
-const pool = getPool();
+let pool;
+let lifecycleLock;
 let temporaryDirectory;
+let output;
+let failure;
+let published = false;
 try {
+  lifecycleLock = acquireParquetLifecycleLock(paths.parquet);
+  pool = getPool();
   const shops = await pool.query(
     `SELECT shop_id, region, shop_name
      FROM meta.authorized_shop
@@ -97,7 +129,6 @@ try {
   const shop = shops.rows[0];
   const generatedAt = new Date();
   const exportId = exportIdFor(generatedAt);
-  const finalDirectory = path.join(paths.parquet, exportId);
   temporaryDirectory = path.join(paths.parquet, `.${exportId}.tmp-${process.pid}`);
   await fs.mkdir(temporaryDirectory, { recursive: false });
   const files = [];
@@ -123,27 +154,19 @@ try {
     source_database: 'tiktok_shop_platform',
     files,
   };
-  await fs.writeFile(
+  await writeImmutableParquetArtifact(
     path.join(temporaryDirectory, 'manifest.json'),
-    `${JSON.stringify(manifest, null, 2)}\n`,
-    { encoding: 'utf8', flag: 'wx' },
+    manifest,
   );
-  await fs.rename(temporaryDirectory, finalDirectory);
-  temporaryDirectory = undefined;
-
-  const verification = await verifyParquetExport(finalDirectory);
-  await fs.writeFile(
-    path.join(finalDirectory, 'verification.json'),
-    `${JSON.stringify(verification, null, 2)}\n`,
-    { encoding: 'utf8', flag: 'wx' },
-  );
-  console.log(
-    JSON.stringify({
-      ok: verification.ok,
+  const verification = await verifyParquetExport(temporaryDirectory);
+  if (!verification.ok) {
+    output = {
+      ok: false,
       export_id: exportId,
       shop_id: shop.shop_id,
       region: shop.region,
-      export_directory: finalDirectory,
+      published: false,
+      pointer_unchanged: true,
       totals: verification.totals,
       files: verification.files.map((file) => ({
         name: file.name,
@@ -151,14 +174,77 @@ try {
         bytes: file.bytes,
       })),
       errors: verification.errors,
-    }),
-  );
-  if (!verification.ok) {
+    };
     process.exitCode = 1;
+  } else {
+    const publication = await publishVerifiedParquetExport({
+      rootDirectory: paths.parquet,
+      temporaryDirectory,
+      exportId,
+      verification,
+      register: (registration) => registerParquetExport(pool, registration),
+      compensateRegistration: (registration) =>
+        retireParquetExportRegistrations(
+          pool,
+          [registration.export_id],
+          new Date().toISOString(),
+        ),
+    });
+    published = true;
+    temporaryDirectory = undefined;
+    const retention = await applyParquetRetention(paths.parquet, {
+      apply: true,
+      confirmation: PARQUET_PRUNE_CONFIRMATION,
+      retireRegistrations: (exportIds, retiredAt) =>
+        retireParquetExportRegistrations(pool, exportIds, retiredAt),
+    });
+    const reconciliation = await reconcileParquetExportRetirements(
+      pool,
+      paths.parquet,
+    );
+    output = {
+      ok: retention.ok && reconciliation.ok,
+      export_id: exportId,
+      shop_id: shop.shop_id,
+      region: shop.region,
+      published: true,
+      latest_pointer: PARQUET_LATEST_POINTER,
+      export_directory: publication.finalDirectory,
+      totals: verification.totals,
+      files: verification.files.map((file) => ({
+        name: file.name,
+        rows: file.rows,
+        bytes: file.bytes,
+      })),
+      registration: {
+        export_id: publication.registration.export_id,
+        registered_at: publication.registration.registered_at,
+        retention_until: publication.registration.retention_until,
+      },
+      retention,
+      reconciliation,
+      errors: [],
+    };
+    if (!output.ok) process.exitCode = 1;
   }
+} catch (error) {
+  failure = safeFailureEvidence(error);
+  output = {
+    ok: false,
+    published,
+    pointer_unchanged: !published,
+    error_code: failure.code,
+    error_fingerprint: failure.fingerprint,
+    errors: [failure.code],
+  };
+  process.exitCode = 1;
 } finally {
   if (temporaryDirectory) {
     await fs.rm(temporaryDirectory, { recursive: true, force: true });
   }
+  if (lifecycleLock) {
+    lifecycleLock.release();
+  }
   await closePool();
 }
+console.log(JSON.stringify(output));

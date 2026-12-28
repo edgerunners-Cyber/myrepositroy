@@ -46,3 +46,16 @@
 - 官方资料没有给出可投射到本地计划的 Campaign 累计现金硬上限。项目内部上限只能叫“内部审批和停投门禁”。
 - 本研究未把搜索摘要、无关搜索结果或第三方营销文章作为执行事实。
 
+## TikTok Shop Customer Service
+
+采集窗口：2026-12-28。来源均为 TikTok 官方 Partner 文档接口。
+
+| 文档 | Document ID | 用途 |
+|---|---|---|
+| Common errors | `678e3a45786253031531b942` | `105005` 官方定义与权限整改路径 |
+| Get Conversations | `650a589f0fcef602bf29fecf` | 会话列表接口合同与错误表 |
+| Get Conversation Messages | `650a587edefece02be664cd2` | 消息列表接口合同与错误表 |
+| Access scope | `64f19916cb677b0286e76d9d` | scope 清单与 Partner Center 可见性边界 |
+
+官方 `105005` 的结论及处理边界见 `knowledge/official/013-shop-customer-service-105005.md`。
+

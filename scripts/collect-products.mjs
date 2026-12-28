@@ -4,6 +4,12 @@ import { moneyToMinor } from '../lib/money.mjs';
 import { deriveProductHistoryGapOutcome } from '../lib/product-history-gap-policy.mjs';
 import { TikTokShopClient } from '../lib/tiktok-client.mjs';
 import {
+  beginFullSnapshotRun,
+  finalizeAuthoritativeFullSnapshot,
+  markFullSnapshotRunFailed,
+  recordFullSnapshotObservation,
+} from '../lib/full-snapshot-reconciliation.mjs';
+import {
   finishRun,
   registerResponseManifest,
   startRun,
@@ -23,6 +29,11 @@ const runId = crypto.randomUUID();
 const command = 'collect/products';
 const args = process.argv.slice(2);
 const historyGapsMode = args.includes('--history-gaps');
+const fullSnapshotStreamKeys = [
+  'shop.sg.products',
+  'shop.sg.skus',
+  'shop.sg.inventory',
+];
 const limitArgument = args.find((arg) => arg.startsWith('--limit='));
 const unknownArguments = args.filter(
   (arg) => arg !== '--history-gaps' && !arg.startsWith('--limit='),
@@ -64,6 +75,18 @@ await startRun({
     }
     : { shopId: shop.shop_id, endpoint: '/product/202502/products/search' },
 });
+if (!historyGapsMode) {
+  await withTransaction(async (client) => {
+    await beginFullSnapshotRun(client, {
+      streamKeys: fullSnapshotStreamKeys,
+      runId,
+      metadata: {
+        mode: 'authoritative_full_catalog',
+        endpoint: '/product/202502/products/search',
+      },
+    });
+  });
+}
 
 const counts = {
   pages: 0,
@@ -80,7 +103,7 @@ if (historyGapsMode) {
   counts.productsFailed = 0;
 }
 let lastObjectSha256 = null;
-let finished = false;
+let fullSnapshotIdentityFailures = 0;
 
 async function addIssue(client, recordKey, ruleCode, severity, details, tableName) {
   await client.query(
@@ -121,6 +144,7 @@ async function persistPage({ products, storedObject }) {
       counts.productsReturned += 1;
       const productId = textOrNull(product?.id);
       if (!productId) {
+        fullSnapshotIdentityFailures += 1;
         await addIssue(
           client,
           null,
@@ -132,6 +156,14 @@ async function persistPage({ products, storedObject }) {
         continue;
       }
       const productRecordHash = recordHash(product);
+      await recordFullSnapshotObservation(client, {
+        streamKey: 'shop.sg.products',
+        runId,
+        entity: { shop_id: shop.shop_id, product_id: productId },
+        recordHash: productRecordHash,
+        sourceObjectSha256,
+        observedAt: fetchedAt,
+      });
       const insertedProduct = await client.query(
         `INSERT INTO core.product_snapshot
            (shop_id, product_id, record_hash, source_object_sha256, run_id,
@@ -186,6 +218,7 @@ async function persistPage({ products, storedObject }) {
       for (const sku of Array.isArray(product.skus) ? product.skus : []) {
         const skuId = textOrNull(sku?.id);
         if (!skuId) {
+          fullSnapshotIdentityFailures += 1;
           await addIssue(
             client,
             productId,
@@ -196,6 +229,19 @@ async function persistPage({ products, storedObject }) {
           );
           continue;
         }
+        const skuRecordHash = recordHash(sku);
+        await recordFullSnapshotObservation(client, {
+          streamKey: 'shop.sg.skus',
+          runId,
+          entity: {
+            shop_id: shop.shop_id,
+            product_id: productId,
+            sku_id: skuId,
+          },
+          recordHash: skuRecordHash,
+          sourceObjectSha256,
+          observedAt: fetchedAt,
+        });
         const price = sku.price ?? {};
         let currency = textOrNull(price.currency)?.toUpperCase() ?? null;
         if (currency && !/^[A-Z]{3}$/.test(currency)) {
@@ -277,6 +323,7 @@ async function persistPage({ products, storedObject }) {
           const backorder = integerOrNull(inventory?.backorder_quantity);
           const handlingTime = integerOrNull(inventory?.handling_time);
           if (!warehouseId) {
+            fullSnapshotIdentityFailures += 1;
             await addIssue(
               client,
               `${productId}:${skuId}`,
@@ -287,6 +334,20 @@ async function persistPage({ products, storedObject }) {
             );
             continue;
           }
+          const inventoryRecordHash = recordHash(inventory);
+          await recordFullSnapshotObservation(client, {
+            streamKey: 'shop.sg.inventory',
+            runId,
+            entity: {
+              shop_id: shop.shop_id,
+              product_id: productId,
+              sku_id: skuId,
+              warehouse_id: warehouseId,
+            },
+            recordHash: inventoryRecordHash,
+            sourceObjectSha256,
+            observedAt: fetchedAt,
+          });
           if (quantityProvided && (quantity === null || quantity < 0)) {
             await addIssue(
               client,
@@ -325,7 +386,7 @@ async function persistPage({ products, storedObject }) {
               productId,
               skuId,
               warehouseId,
-              recordHash(inventory),
+              inventoryRecordHash,
               sourceObjectSha256,
               runId,
               fetchedAt,
@@ -355,7 +416,7 @@ async function persistPage({ products, storedObject }) {
             shop.shop_id,
             productId,
             skuId,
-            recordHash(sku),
+            skuRecordHash,
             sourceObjectSha256,
             runId,
             fetchedAt,
@@ -687,7 +748,6 @@ async function collectHistoryGaps() {
       gapClosed,
     },
   });
-  finished = true;
   console.log(JSON.stringify({
     ok: selectedScopeComplete,
     status,
@@ -744,6 +804,25 @@ async function collectSearch() {
     }
   } while (pageToken);
 
+  const snapshotOutcome = await withTransaction(async (client) =>
+    finalizeAuthoritativeFullSnapshot(client, {
+      streamKeys: fullSnapshotStreamKeys,
+      runId,
+      metadata: { counts, mode: 'authoritative_full_catalog' },
+      identityFailureCount: fullSnapshotIdentityFailures,
+    }));
+  if (!snapshotOutcome.complete) {
+    const snapshotError = new Error(
+      snapshotOutcome.failureReason === 'authoritative_snapshot_identity_incomplete'
+        ? `Authoritative full snapshot rejected ${fullSnapshotIdentityFailures} identity-incomplete records`
+        : `Authoritative full snapshot incomplete for: ${
+          (snapshotOutcome.incompleteStreams ?? []).join(', ') || 'unknown stream'
+        }`,
+    );
+    snapshotError.code = snapshotOutcome.failureReason;
+    snapshotError.fullSnapshot = snapshotOutcome;
+    throw snapshotError;
+  }
   await withTransaction(async (client) => {
     await client.query(
       `INSERT INTO meta.collection_cursor
@@ -766,7 +845,6 @@ async function collectSearch() {
     status: 'succeeded',
     metadata: { counts },
   });
-  finished = true;
   console.log(JSON.stringify({ ok: true, runId, shopId: shop.shop_id, counts }));
 }
 
@@ -777,31 +855,65 @@ try {
     await collectSearch();
   }
 } catch (error) {
-  if (error.storedObject) {
-    await registerResponseManifest(error.storedObject);
+  const cleanupFailures = [];
+  const errorMessage = String(error?.message ?? error).slice(0, 500);
+  if (error?.storedObject) {
+    try {
+      await registerResponseManifest(error.storedObject);
+    } catch (manifestError) {
+      cleanupFailures.push({
+        stage: 'register_response_manifest',
+        message: String(manifestError?.message ?? manifestError).slice(0, 500),
+      });
+    }
   }
-  await finishRun({
-    runId,
-    status: counts.pages > 0 || counts.detailRequests > 0 ? 'partial' : 'failed',
-    errorMessage: String(error.message).slice(0, 500),
-    metadata: { counts },
-  });
-  finished = true;
+  try {
+    await finishRun({
+      runId,
+      status: counts.pages > 0 || counts.detailRequests > 0 ? 'partial' : 'failed',
+      errorMessage,
+      metadata: { counts },
+    });
+  } catch (finishError) {
+    cleanupFailures.push({
+      stage: 'finish_ingestion_run',
+      message: String(finishError?.message ?? finishError).slice(0, 500),
+    });
+  }
+  if (!historyGapsMode) {
+    const snapshotFailureReason =
+      error?.code === 'authoritative_snapshot_identity_incomplete' ||
+      error?.code === 'authoritative_snapshot_incomplete_fail_closed'
+        ? error.code
+        : 'collector_failed_before_complete_full_catalog';
+    try {
+      await withTransaction(async (client) => {
+        await markFullSnapshotRunFailed(client, {
+          streamKeys: fullSnapshotStreamKeys,
+          runId,
+          reason: snapshotFailureReason,
+        });
+      });
+    } catch (snapshotError) {
+      cleanupFailures.push({
+        stage: 'mark_full_snapshot_failed',
+        message: snapshotError instanceof Error ? snapshotError.message : String(snapshotError),
+      });
+    }
+  }
   console.log(
     JSON.stringify({
       ok: false,
       runId,
       counts,
-      httpStatus: error.httpStatus ?? null,
-      apiCode: error.apiCode ?? null,
-      message: error.message,
-      objectSha256: error.storedObject?.objectSha256 ?? null,
+      httpStatus: error?.httpStatus ?? null,
+      apiCode: error?.apiCode ?? null,
+      message: errorMessage,
+      objectSha256: error?.storedObject?.objectSha256 ?? null,
+      cleanupFailures,
     }),
   );
   process.exitCode = 1;
 } finally {
-  if (!finished) {
-    counts;
-  }
   await closePool();
 }

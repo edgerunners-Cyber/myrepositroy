@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { TikTokCustomerServiceConnector } from '../connectors/tiktok/customer-service.mjs';
 import { CustomerServiceSyncCoordinator } from '../connectors/tiktok/customer-service.mjs';
@@ -100,11 +101,27 @@ function safeResult({ status, shopId = null, summary = {} }) {
   return result;
 }
 
-function safeFailureMessage(error) {
-  const code = typeof error?.code === 'string'
-    ? error.code.replace(/[^A-Za-z0-9_.:-]/g, '_').slice(0, 120)
-    : 'CUSTOMER_SERVICE_COLLECTION_FAILED';
-  return `${code}: collection aborted; inspect diagnostic metadata`;
+export function safeFailureEvidence(error) {
+  const rawCode = typeof error?.code === 'string' ? error.code : '';
+  const explicitCode = /^[A-Za-z0-9_.:-]{2,80}$/.test(rawCode)
+    ? rawCode
+    : null;
+  const apiCode = Number.isSafeInteger(error?.apiCode)
+    ? `TIKTOK_API_${error.apiCode}`
+    : null;
+  const httpCode = Number.isSafeInteger(error?.httpStatus)
+    ? `TIKTOK_HTTP_${error.httpStatus}`
+    : null;
+  const code = explicitCode
+    ?? apiCode
+    ?? httpCode
+    ?? 'CUSTOMER_SERVICE_COLLECTION_FAILED';
+  const fingerprint = crypto
+    .createHash('sha256')
+    .update(String(error?.message ?? error ?? ''))
+    .digest('hex')
+    .slice(0, 16);
+  return { code, fingerprint };
 }
 
 export async function resolveSelectedAuthorizedShop(
@@ -235,7 +252,7 @@ export async function runCustomerServiceCollection({
     if (runId && activeIngestion) {
       await activeIngestion.finishRun(runId, {
         status: 'failed',
-        errorMessage: safeFailureMessage(error),
+        errorMessage: JSON.stringify(safeFailureEvidence(error)),
         metadata: safeResult({
           status: 'failed',
           shopId: targetShop?.shop_id ?? options.shopId,

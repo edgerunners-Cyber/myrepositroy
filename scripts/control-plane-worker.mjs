@@ -3,6 +3,7 @@ import { CoreEncryptedPayloadStore } from '../lib/core/encrypted-payload-store.m
 import { closePool, getPool } from '../lib/postgres.mjs';
 import { ControlPlaneWorker } from '../lib/control-plane-worker.mjs';
 import { ControlPlaneHealth } from '../lib/control-plane-health.mjs';
+import { ControlPlaneRunJournal } from '../lib/control-plane-run-journal.mjs';
 import { createWmsRuntime } from '../lib/wms/runtime.mjs';
 import { BusinessPlatformService } from '../business-platform/service.mjs';
 import { BusinessPlatformWorker } from '../business-platform/worker.mjs';
@@ -129,12 +130,14 @@ function createRuntime(pool) {
   });
   const operationsWorker = new OperationsWorker({ pool, operations });
   const health = new ControlPlaneHealth({ pool });
+  const runJournal = new ControlPlaneRunJournal({ pool });
   return new ControlPlaneWorker({
     pool,
     businessWorker,
     toolFactory,
     operationsWorker,
     health,
+    runJournal,
   });
 }
 
@@ -155,8 +158,8 @@ try {
     firstRun = false;
     try {
       const result = await worker.runOnce();
-      process.exitCode = 0;
-      printJson({ ok: true, result });
+      process.exitCode = result.ok === false ? 1 : 0;
+      printJson({ ok: result.ok !== false, result });
     } catch (error) {
       process.exitCode = 1;
       printJson({ ok: false, error: safeError(error) });

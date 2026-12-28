@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ControlPlaneWorker } from '../lib/control-plane-worker.mjs';
 import { ControlPlaneHealth } from '../lib/control-plane-health.mjs';
+import { ControlPlaneRunJournal } from '../lib/control-plane-run-journal.mjs';
 import {
   LocalReadOnlyRecoveryHandlers,
   OperationsWorker,
@@ -184,6 +185,19 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
             operations_signals_24h: '4',
             open_cases: '1',
             oldest_case_at: null,
+            worker_failed_runs_24h: '2',
+            stuck_worker_runs: '0',
+            recent_worker_runs: [{
+              run_id: '00000000-0000-4000-8000-000000000001',
+              started_at: '2026-12-28T01:00:00.000Z',
+              finished_at: '2026-12-28T01:00:01.000Z',
+              status: 'degraded',
+              stage_ms: { toolExecute: 12.5 },
+              stage_failures: [{
+                stage: 'toolExecute',
+                code: 'DATABASE_TIMEOUT',
+              }],
+            }],
           }],
         };
       },
@@ -196,6 +210,11 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
   assert.equal(snapshot.operationsSignals24h, 4);
   assert.equal(snapshot.oldestApprovalAgeSeconds, null);
   assert.equal(snapshot.oldestReceivedAgeSeconds >= 9, true);
+  assert.equal(snapshot.schemaVersion, 'control-plane-health.v2');
+  assert.equal(snapshot.workerFailedRuns24h, 2);
+  assert.equal(snapshot.latestCompletedWorkerRun.status, 'degraded');
+  assert.equal(snapshot.latestCompletedWorkerRun.stageMs.toolExecute, 12.5);
+  assert.equal(snapshot.recentWorkerRuns.length, 1);
 });
 
 test('worker skips all work and releases client when lock is held', async () => {
@@ -215,7 +234,7 @@ test('worker skips all work and releases client when lock is held', async () => 
   );
 });
 
-test('worker releases advisory lock and connection when dispatch stage throws', async () => {
+test('worker fails closed after recovery failure and releases lock', async () => {
   const client = fakeClient();
   const events = [];
   const failure = new Error('synthetic recovery failure');
@@ -224,13 +243,96 @@ test('worker releases advisory lock and connection when dispatch stage throws', 
     toolFactory: fakeFactory(events, { recoverError: failure }),
     operationsWorker: fakeOperations(events),
   });
-  await assert.rejects(() => worker.runOnce(), (error) => error === failure);
+  const result = await worker.runOnce();
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'failed');
   assert.deepEqual(events, ['recover']);
+  assert.deepEqual(result.stageFailures, [{
+    stage: 'toolRecover',
+    code: 'CONTROL_PLANE_STAGE_FAILED',
+  }]);
+  assert.equal(result.recovered, null);
+  assert.equal(result.execution, null);
+  assert.deepEqual(result.skippedStages, [
+    'toolReceive',
+    'toolExecute',
+    'toolDeliver',
+    'operationsIngest',
+    'operationsHandle',
+  ]);
+  assert.deepEqual(Object.keys(result.stageMs).sort(), [
+    'toolRecover',
+  ]);
   assert.equal(client.released, 1);
   assert.equal(
     client.queries.filter(({ sql }) => sql.includes('pg_advisory_unlock')).length,
     1,
   );
+});
+
+test('worker persists sanitized run history without changing stage behavior', async () => {
+  const client = fakeClient();
+  const events = [];
+  const started = [];
+  const finished = [];
+  const runJournal = {
+    async start(startedAt) {
+      started.push(startedAt);
+      return { runId: '00000000-0000-4000-8000-000000000010' };
+    },
+    async finish(input) {
+      finished.push(input);
+    },
+  };
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    runJournal,
+  });
+  const result = await worker.runOnce();
+  assert.equal(result.ok, true);
+  assert.equal(result.runId, '00000000-0000-4000-8000-000000000010');
+  assert.equal(started.length, 1);
+  assert.equal(finished.length, 1);
+  assert.equal(finished[0].status, 'succeeded');
+  assert.deepEqual(finished[0].stageFailures, []);
+  assert.equal(typeof finished[0].stageMs.toolExecute, 'number');
+});
+
+test('run journal stores only bounded stage metadata and safe error codes', async () => {
+  const queries = [];
+  const journal = new ControlPlaneRunJournal({
+    id: () => '00000000-0000-4000-8000-000000000011',
+    pool: {
+      async query(sql, params) {
+        queries.push({ sql, params });
+        return { rows: [] };
+      },
+    },
+  });
+  const run = await journal.start(new Date('2026-12-28T01:00:00.000Z'));
+  await journal.finish({
+    runId: run.runId,
+    status: 'degraded',
+    stageMs: { toolExecute: 10.1234, healthSnapshot: -1 },
+    stageFailures: [{
+      stage: 'toolExecute\nforged',
+      code: 'TOKEN=secret; DROP TABLE x',
+    }],
+    finishedAt: new Date('2026-12-28T01:00:02.000Z'),
+  });
+  assert.equal(queries.length, 2);
+  assert.match(queries[0].sql, /ops\.control_plane_worker_run/);
+  assert.match(queries[1].sql, /UPDATE ops\.control_plane_worker_run/);
+  assert.deepEqual(JSON.parse(queries[1].params[3]), {
+    toolExecute: 10.123,
+    healthSnapshot: 0,
+  });
+  assert.deepEqual(JSON.parse(queries[1].params[4]), [{
+    stage: 'toolExecute_forged',
+    code: 'CONTROL_PLANE_STAGE_FAILED',
+  }]);
 });
 
 test('worker always releases connection when lock query fails', async () => {

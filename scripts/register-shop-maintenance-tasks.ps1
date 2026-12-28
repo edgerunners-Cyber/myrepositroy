@@ -36,6 +36,7 @@ $scripts = @(
     'maintain-wms.mjs',
     'control-plane-worker.mjs',
     'operator-api.mjs',
+    'export-parquet.mjs',
     'publish-system-update.mjs'
 )
 foreach ($script in $scripts) {
@@ -187,6 +188,14 @@ $specifications = @(
         Description = 'Refresh the official TikTok Ads identity video inventory weekly without shortening successful identity expiry.'
     },
     [pscustomobject]@{
+        Name = 'TikTokParquetExportDaily'
+        Script = 'scripts\export-parquet.mjs'
+        Arguments = ''
+        Trigger = New-ScheduledTaskTrigger -Daily -At $now.Date.AddHours(2).AddMinutes(5) -ErrorAction Stop
+        Limit = New-TimeSpan -Hours 2
+        Description = 'Verify, register, atomically publish and retain the daily authoritative Parquet data release.'
+    },
+    [pscustomobject]@{
         Name = 'TikTokWmsMaintain15m'
         Script = 'scripts\maintain-wms.mjs'
         Arguments = '--trigger=scheduled-15m'
@@ -271,7 +280,7 @@ if ($null -ne $legacyOrders) {
     Disable-ScheduledTask -TaskName 'TikTokShopOrderUpdates' -ErrorAction Stop | Out-Null
 }
 
-$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokShopOrdersHourly','TikTokShopTrackingHourly','TikTokShopAfterSalesHourly','TikTokShopProductsDaily','TikTokShopPackagesDaily','TikTokAdsOfficialRecovery30m','TikTokAdsOfficialIncrementalReports30m','TikTokAdsOfficialIncrementalMetadataDaily','TikTokAdsOfficialIncrementalEntitiesDaily','TikTokAdsOfficialIncrementalIdentityWeekly','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
+$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokShopOrdersHourly','TikTokShopTrackingHourly','TikTokShopAfterSalesHourly','TikTokShopProductsDaily','TikTokShopPackagesDaily','TikTokAdsOfficialRecovery30m','TikTokAdsOfficialIncrementalReports30m','TikTokAdsOfficialIncrementalMetadataDaily','TikTokAdsOfficialIncrementalEntitiesDaily','TikTokAdsOfficialIncrementalIdentityWeekly','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
 
 $operatorTask = Get-ScheduledTask -TaskName 'TikTokControlPlaneOperatorApi' -ErrorAction Stop
 if ($operatorTask.State -ne 'Running') {

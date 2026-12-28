@@ -13,6 +13,7 @@
     "yaml": "2.8.1"
   },
   "scripts": {
+    "test": "node --test",
     "token:refresh": "node scripts/refresh-tokens.mjs",
     "api-docs:catalog": "node scripts/fetch-api-catalog-v2.mjs",
     "api-docs:sync": "node scripts/sync-api-docs-v2.mjs",
@@ -90,7 +91,7 @@
     "ops:brief:write": "node scripts/ops-maintenance.mjs --write-report",
     "ops:console": "node scripts/build-ops-console.mjs",
     "ops:operator-api": "node scripts/operator-api.mjs",
-    "test:ops": "node --test tests/ops-maintenance.test.mjs",
+    "test:ops": "node --test tests/ops-maintenance.test.mjs tests/full-snapshot-reconciliation.test.mjs",
     "customer-service:collect": "node scripts/collect-customer-service.mjs",
     "test:customer-service": "node --test tests/customer-service-collection.test.mjs",
     "test:control-plane": "node --test tests/control-plane-contracts.test.mjs tests/official-tool-adapters.test.mjs tests/control-plane-worker.test.mjs tests/business-platform-worker.test.mjs tests/dpapi-credential-vault.test.mjs tests/operator-api.test.mjs",
@@ -103,6 +104,9 @@
     "control-plane:smoke": "node scripts/smoke-control-plane-worker-postgres.mjs",
     "parquet:export": "node scripts/export-parquet.mjs",
     "parquet:verify": "node scripts/verify-parquet.mjs",
+    "parquet:prune": "node scripts/prune-parquet-exports.mjs",
+    "parquet:status": "node scripts/parquet-lifecycle-status.mjs",
+    "test:parquet": "node --test tests/parquet-lifecycle.test.mjs",
     "db:status": "node scripts/database-status.mjs",
     "postgres:backup": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/backup-postgresql.ps1",
     "postgres:start": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/start-postgresql.ps1",

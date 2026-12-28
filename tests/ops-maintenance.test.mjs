@@ -5,16 +5,25 @@ import {
   STREAM_DEFINITIONS,
   applyIncrementalVersions,
   buildChangeEventKey,
+  classifyCollectionObjectPages,
   classifySkuIdentityIntegrity,
   classifyFreshness,
+  formatMaintenanceError,
   highestIntegritySeverity,
   inspectSourceObjectBytes,
   isOfficialToolCallFailure,
+  maintenanceErrorEvidence,
+  getMaintenanceAdvisoryLockKeys,
+  releaseMaintenanceClient,
+  recoverStaleRunningRuns,
   renderDailyBrief,
+  runMaintenance,
   resolveFreshnessObservation,
   selectObjectsToVerify,
   shouldRunFullIntegrity,
   shouldRecoverStaleRun,
+  tryAcquireMaintenanceLocks,
+  validateCollectionPayload,
 } from '../lib/ops-maintenance.mjs';
 import { COMMERCE_MODULE_NAMES } from '../lib/commerce-module-projection.mjs';
 
@@ -23,6 +32,35 @@ const stream = STREAM_DEFINITIONS.find(
 );
 const HASH_A = 'a'.repeat(64);
 const HASH_B = 'b'.repeat(64);
+
+function fakeLockClient({ acquire = [], unlock = [], query = null } = {}) {
+  const queries = [];
+  const releaseArgs = [];
+  let acquireIndex = 0;
+  let unlockIndex = 0;
+  return {
+    queries,
+    releaseArgs,
+    async query(sql, params = []) {
+      queries.push({ sql, params });
+      if (sql.includes('pg_try_advisory_lock')) {
+        const outcome = acquire[acquireIndex++];
+        if (outcome instanceof Error) throw outcome;
+        return { rows: [{ acquired: outcome === true }] };
+      }
+      if (sql.includes('pg_advisory_unlock')) {
+        const outcome = unlock[unlockIndex++];
+        if (outcome instanceof Error) throw outcome;
+        return { rows: [{ unlocked: outcome !== false }] };
+      }
+      if (query) return query(sql, params);
+      throw new Error(`Unexpected query: ${sql}`);
+    },
+    release(...args) {
+      releaseArgs.push(args);
+    },
+  };
+}
 
 function observedVersion({
   hash,
@@ -51,6 +89,256 @@ test('A1 registry excludes finance and warehouse streams', () => {
   assert.equal(
     STREAM_DEFINITIONS.every((item) => item.ingestWatermarkColumn),
     true,
+  );
+});
+
+test('customer-service payload policy rejects content and unknown fields', () => {
+  assert.deepEqual(
+    validateCollectionPayload('tiktok.customer_service.conversations', {
+      participant_count: 2,
+      can_send_message: false,
+      unread_count: 1,
+      current_session_phase: 'OPEN',
+      latest_message_id: '123',
+      latest_message_type: 'TEXT',
+      latest_message_at: '2026-12-28T00:00:00Z',
+      platform_created_at: '2026-12-27T00:00:00Z',
+    }),
+    { ok: true, codes: [] },
+  );
+  assert.deepEqual(
+    validateCollectionPayload('tiktok.customer_service.conversations', {
+      content: 'must-not-persist',
+    }),
+    {
+      ok: false,
+      codes: ['collection_metadata_field_forbidden'],
+    },
+  );
+  assert.deepEqual(
+    validateCollectionPayload('tiktok.customer_service.messages', {
+      message_type: 'TEXT',
+      direction: 'buyer',
+      content: 'must-not-persist',
+    }),
+    {
+      ok: false,
+      codes: ['collection_message_content_forbidden'],
+    },
+  );
+});
+
+test('every collection page for one object is metadata-checked', () => {
+  const object = { sha256: HASH_A, byte_size: 100 };
+  const base = {
+    run_id: 'run-1',
+    source_system: 'tiktok_shop',
+    source_account_ref: stream.accountRef,
+    dataset: 'tiktok.customer_service.conversations',
+    status: 'accepted',
+    raw_sha256: HASH_A,
+    raw_byte_length: 100,
+    payload_id: 'payload-1',
+    encrypted_payload_id: 'payload-1',
+    raw_object_sha256: HASH_A,
+    encrypted_byte_size: 100,
+  };
+  const result = classifyCollectionObjectPages({
+    object,
+    pages: [
+      { ...base, envelope_id: 'page-valid' },
+      {
+        ...base,
+        envelope_id: 'page-wrong-scope',
+        source_account_ref: '999',
+      },
+    ],
+    accountRef: stream.accountRef,
+    dataset: 'tiktok.customer_service.conversations',
+  });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.codes, ['collection_source_scope_mismatch']);
+  assert.equal(result.pages.length, 2);
+  assert.equal(
+    result.pages.every(({ metadata }) =>
+      metadata.payloadId === 'payload-1'
+    ),
+    true,
+  );
+});
+
+test('A1 maintenance uses two distinct ordered advisory lock keys', () => {
+  const keys = getMaintenanceAdvisoryLockKeys();
+  assert.equal(keys.length, 2);
+  assert.equal(new Set(keys).size, 2);
+  assert.equal(keys.every((key) => Number.isSafeInteger(key)), true);
+});
+
+test('A1 maintenance acquires both advisory locks in order', async () => {
+  const keys = getMaintenanceAdvisoryLockKeys();
+  const client = fakeLockClient({ acquire: [true, true] });
+  const result = await tryAcquireMaintenanceLocks(client);
+  assert.equal(result.acquired, true);
+  assert.deepEqual(result.held, keys);
+  assert.equal(result.error, null);
+  assert.deepEqual(
+    client.queries.map(({ params }) => params[0]),
+    keys,
+  );
+});
+
+test('A1 maintenance skips contention and releases a partially held lock', async () => {
+  const [first] = getMaintenanceAdvisoryLockKeys();
+  const client = fakeLockClient({
+    acquire: [true, false],
+    unlock: [true],
+  });
+  const result = await tryAcquireMaintenanceLocks(client);
+  assert.equal(result.acquired, false);
+  assert.deepEqual(result.held, []);
+  assert.equal(result.error, null);
+  assert.deepEqual(result.cleanupErrors, []);
+  assert.deepEqual(
+    client.queries
+      .filter(({ sql }) => sql.includes('pg_advisory_unlock'))
+      .map(({ params }) => params[0]),
+    [first],
+  );
+});
+
+test('A1 maintenance releases acquired locks when a later lock query fails', async () => {
+  const [first] = getMaintenanceAdvisoryLockKeys();
+  const failure = new Error('advisory lock query failed');
+  const client = fakeLockClient({
+    acquire: [true, failure],
+    unlock: [true],
+  });
+  const result = await tryAcquireMaintenanceLocks(client);
+  assert.equal(result.acquired, false);
+  assert.equal(result.error, failure);
+  assert.deepEqual(result.cleanupErrors, []);
+  assert.deepEqual(
+    client.queries
+      .filter(({ sql }) => sql.includes('pg_advisory_unlock'))
+      .map(({ params }) => params[0]),
+    [first],
+  );
+});
+
+test('A1 maintenance confirms every unlock and destroys an unsafe client', async () => {
+  const keys = getMaintenanceAdvisoryLockKeys();
+  const unlockFailure = new Error('unlock query failed');
+  const client = fakeLockClient({
+    unlock: [false, unlockFailure],
+  });
+  const result = await releaseMaintenanceClient(client, keys);
+  assert.equal(result.destroyed, true);
+  assert.equal(result.errors.length, 2);
+  assert.deepEqual(
+    client.queries.map(({ params }) => params[0]),
+    [...keys].reverse(),
+  );
+  assert.equal(client.releaseArgs.length, 1);
+  assert.equal(client.releaseArgs[0][0], result.errors[0]);
+});
+
+test('A1 maintenance returns a clean client to the pool after normal unlock', async () => {
+  const client = fakeLockClient({
+    unlock: [true, true],
+  });
+  const result = await releaseMaintenanceClient(
+    client,
+    getMaintenanceAdvisoryLockKeys(),
+  );
+  assert.deepEqual(result, { errors: [], destroyed: false });
+  assert.deepEqual(client.releaseArgs, [[undefined]]);
+});
+
+test('runMaintenance skips with a recorded reason and does not scan on contention', async () => {
+  const poolQueries = [];
+  const client = fakeLockClient({
+    acquire: [false],
+    query(sql) {
+      if (
+        sql.includes('UPDATE ops.maintenance_run')
+        && sql.includes("status = 'skipped'")
+      ) {
+        return { rows: [], rowCount: 1 };
+      }
+      throw new Error(`Unexpected client query: ${sql}`);
+    },
+  });
+  const pool = {
+    async connect() {
+      return client;
+    },
+    async query(sql, params) {
+      poolQueries.push({ sql, params });
+      if (sql.includes('INSERT INTO ops.maintenance_run')) {
+        return { rows: [], rowCount: 1 };
+      }
+      throw new Error(`Unexpected pool query: ${sql}`);
+    },
+  };
+  const result = await runMaintenance({ pool, skipChangeDetection: true });
+  assert.equal(result.skipped, true);
+  assert.equal(result.reason, 'skipped_lock_contention');
+  assert.equal(poolQueries.length, 1);
+  assert.equal(client.releaseArgs.length, 1);
+  assert.equal(client.queries.length, 2);
+  assert.equal(client.queries[0].sql.includes('pg_try_advisory_lock'), true);
+  assert.equal(client.queries[1].sql.includes("status = 'skipped'"), true);
+});
+
+test('runMaintenance releases locks and client when a locked scan throws', async () => {
+  const keys = getMaintenanceAdvisoryLockKeys();
+  const failure = new Error('synthetic maintenance scan failure');
+  const client = fakeLockClient({
+    acquire: [true, true],
+    unlock: [true, true],
+    query(sql) {
+      if (sql.includes('ops.stream') || sql.includes('INSERT INTO ops.stream')) {
+        throw failure;
+      }
+      throw new Error(`Unexpected client query: ${sql}`);
+    },
+  });
+  const poolQueries = [];
+  const pool = {
+    async connect() {
+      return client;
+    },
+    async query(sql, params) {
+      poolQueries.push({ sql, params });
+      if (
+        sql.includes('INSERT INTO ops.maintenance_run')
+        || sql.includes('UPDATE ops.maintenance_run')
+      ) {
+        return { rows: [], rowCount: 1 };
+      }
+      throw new Error(`Unexpected pool query: ${sql}`);
+    },
+  };
+  await assert.rejects(
+    () => runMaintenance({ pool, skipChangeDetection: true }),
+    /synthetic maintenance scan failure/,
+  );
+  assert.deepEqual(
+    client.queries
+      .filter(({ sql }) => sql.includes('pg_advisory_unlock'))
+      .map(({ params }) => params[0]),
+    [...keys].reverse(),
+  );
+  assert.equal(client.releaseArgs.length, 1);
+  assert.equal(client.releaseArgs[0][0], undefined);
+  assert.equal(poolQueries.at(-1).sql.includes("status = 'failed'"), true);
+  assert.match(
+    poolQueries.at(-1).params[3],
+    /^MAINTENANCE_OPERATION_FAILED; fingerprint=[0-9a-f]{16}$/,
+  );
+  assert.equal(
+    poolQueries.at(-1).params[3].includes('synthetic maintenance scan failure'),
+    false,
   );
 });
 
@@ -105,6 +393,59 @@ test('stale-run recovery closes a dead PID and handles legacy runs conservativel
   );
 });
 
+test('stale-run recovery fails in-progress full snapshots without completing them', async () => {
+  const now = new Date('2026-12-28T09:00:00.000Z');
+  const queries = [];
+  const client = {
+    async query(sql, params = []) {
+      queries.push({ sql, params });
+      if (sql.includes('FROM meta.ingestion_run')) {
+        return {
+          rows: [
+            {
+              run_id: '11111111-1111-4111-8111-111111111111',
+              command: 'collect/products',
+              started_at: '2026-12-28T07:30:00.000Z',
+              pid: null,
+              last_heartbeat_at: '2026-12-28T07:30:00.000Z',
+            },
+          ],
+          rowCount: 1,
+        };
+      }
+      if (sql.includes('UPDATE meta.ingestion_run')) {
+        return {
+          rows: [
+            {
+              run_id: '11111111-1111-4111-8111-111111111111',
+              command: 'collect/products',
+              started_at: '2026-12-28T07:30:00.000Z',
+              completed_at: '2026-12-28T09:00:00.000Z',
+              last_heartbeat_at: '2026-12-28T07:30:00.000Z',
+            },
+          ],
+          rowCount: 1,
+        };
+      }
+      if (sql.includes('UPDATE ops.full_snapshot_run')) {
+        return { rows: [], rowCount: 2 };
+      }
+      throw new Error(`Unexpected recovery query: ${sql}`);
+    },
+  };
+
+  const result = await recoverStaleRunningRuns(client, now);
+  assert.equal(result.runs.length, 1);
+  assert.equal(result.failedFullSnapshotRuns, 2);
+  const snapshotQuery = queries.find(({ sql }) =>
+    sql.includes('UPDATE ops.full_snapshot_run'),
+  );
+  assert.match(snapshotQuery.sql, /SET status = 'failed'/);
+  assert.match(snapshotQuery.sql, /AND snapshot\.status = 'in_progress'/);
+  assert.doesNotMatch(snapshotQuery.sql, /SET status = 'completed'/);
+  assert.match(snapshotQuery.sql, /interrupted_heartbeat_timeout/);
+});
+
 test('first observation establishes state without a false change event', () => {
   const row = observedVersion({
     hash: HASH_A,
@@ -151,6 +492,36 @@ test('same hash updates nothing and a new hash emits one transition', () => {
   assert.equal(changed.events[0].previous_hash, HASH_A);
   assert.equal(changed.events[0].current_hash, HASH_B);
   assert.equal(changed.states.length, 1);
+});
+
+test('same hash from an absent state emits one reappearance and marks current state present', () => {
+  const firstSeenAt = new Date('2026-12-25T01:00:00Z');
+  const reappeared = applyIncrementalVersions(stream, [
+    observedVersion({
+      hash: HASH_A,
+      firstSeenAt: new Date('2026-12-28T01:00:00Z'),
+      runId: 'run-4',
+    }),
+  ], [{
+    record_key: `${stream.accountRef}|order-1`,
+    entity: {
+      shop_id: stream.accountRef,
+      order_id: 'order-1',
+    },
+    record_hash: HASH_A,
+    first_seen_at: firstSeenAt,
+    last_run_id: 'run-1',
+    source_object_sha256: 'c'.repeat(64),
+    entity_present: false,
+  }]);
+  assert.equal(reappeared.events.length, 1);
+  assert.equal(reappeared.events[0].classification, 'entity_reappeared');
+  assert.equal(
+    reappeared.events[0].details.recovered_via,
+    'incremental_collection_version',
+  );
+  assert.equal(reappeared.states.length, 1);
+  assert.equal(reappeared.states[0].entityPresent, true);
 });
 
 test('repeated transitions at different times have distinct event keys', () => {
@@ -474,4 +845,19 @@ test('no records and no successful collector run stays never fresh', () => {
     classifyFreshness(observation.lastObserved, new Date('2026-12-28T08:00:00Z'), 180).status,
     'never',
   );
+});
+
+test('maintenance error evidence excludes raw exception text from persisted fields', () => {
+  const error = Object.assign(
+    new Error('postgres://secret-value@example.invalid/runtime-detail'),
+    { code: 'ECONNREFUSED' },
+  );
+  const evidence = maintenanceErrorEvidence(error);
+  const formatted = formatMaintenanceError(evidence);
+
+  assert.equal(evidence.code, 'ECONNREFUSED');
+  assert.match(evidence.fingerprint, /^[0-9a-f]{16}$/);
+  assert.equal(formatted, `ECONNREFUSED; fingerprint=${evidence.fingerprint}`);
+  assert.equal(formatted.includes('secret-value'), false);
+  assert.equal(formatted.includes('runtime-detail'), false);
 });
