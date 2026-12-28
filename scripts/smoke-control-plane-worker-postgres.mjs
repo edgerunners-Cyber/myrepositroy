@@ -192,6 +192,7 @@ async function main() {
         status: 'failed',
         command: 'control-plane-smoke',
         completedAt: '2026-12-28T00:03:00.000Z',
+        shopId: seeded.shopId,
       })],
     );
 
@@ -231,7 +232,8 @@ async function main() {
     assert.equal(processed.delivery.delivered, 0);
 
     const cases = await pool.query(
-      `SELECT s.category, c.status, c.resolution_code
+      `SELECT s.category, s.shop_id AS signal_shop_id,
+              c.shop_id AS case_shop_id, c.status, c.resolution_code
          FROM operations.case_file c
          JOIN operations.signal s ON s.signal_id = c.signal_id
         ORDER BY s.category`,
@@ -243,6 +245,14 @@ async function main() {
     assert.equal(byCategory.readback_failed.status, 'awaiting_human');
     assert.equal(byCategory.collection_anomaly.status, 'awaiting_human');
     assert.equal(byCategory.outcome_unknown.resolution_code, null);
+    assert.equal(
+      byCategory.outcome_unknown.signal_shop_id,
+      '8647084055408379024',
+    );
+    assert.equal(
+      byCategory.outcome_unknown.case_shop_id,
+      '8647084055408379024',
+    );
 
     const counts = await pool.query(
       `SELECT
@@ -250,7 +260,9 @@ async function main() {
          (SELECT count(*)::int FROM operations.case_file) AS cases,
          (SELECT count(*)::int FROM operations.action_log) AS actions,
          (SELECT count(*)::int FROM tool_factory.execution_ledger
-           WHERE outcome IN ('outcome_unknown', 'failed_readback')) AS failed_executions`,
+           WHERE outcome IN ('outcome_unknown', 'failed_readback')) AS failed_executions,
+          (SELECT count(*)::int FROM tool_factory.execution_ledger
+           WHERE shop_id = '8647084055408379024') AS shop_scoped_executions`,
     );
     summary = {
       ok: true,
@@ -259,6 +271,7 @@ async function main() {
         failed_executions_escalated_to_human: true,
         collection_anomaly_escalated_to_human: true,
         external_writes_performed: 0,
+        shop_scope_propagated: true,
       },
       counts: counts.rows[0],
       temporary_database_removed: true,

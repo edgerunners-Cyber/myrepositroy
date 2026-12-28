@@ -21,7 +21,7 @@ import {
 import {
   IDENTITY_VIDEO_PAGE_SIZE,
   classifyOfficialCursorFailure,
-  evaluateCursorPage,
+  paginateOfficialCursor,
   parseOfficialMcpText,
   retryDelayMs,
 } from '../lib/tiktok-ads-cursor.mjs';
@@ -34,7 +34,7 @@ const ADVERTISER_ID = SG_ADS_ADVERTISER_ID;
 const ACCOUNT_TIME_ZONE = SG_ADS_ACCOUNT_TIME_ZONE;
 const DEFAULT_MAX_PAGES = 200;
 const IDENTITY_MAX_PAGES = 500;
-const CURSOR_MAX_RETRIES_PER_SCOPE = 4;
+const IDENTITY_ITEM_TYPES = ['VIDEO', 'CAROUSEL'];
 const baseCommand =
   'node scripts/collect-tiktok-ads-official-incremental.mjs';
 const runId = crypto.randomUUID();
@@ -402,7 +402,7 @@ async function callAndStore({
       ok: false,
       rows: [],
       error: message,
-      failure: classifyOfficialCursorFailure({ error: message }),
+      failure: classifyOfficialCursorFailure({ error: message, toolName }),
     };
   }
 
@@ -475,6 +475,7 @@ async function callAndStore({
           apiCode,
           apiMessage,
           parseError,
+          toolName,
         }),
   };
 }
@@ -550,138 +551,35 @@ async function cursorPaginate({
   rowNames,
   count = 100,
   maxPages = IDENTITY_MAX_PAGES,
+  identityType = null,
+  checkpoint = null,
+  onCheckpoint = async () => {},
 }) {
-  const rows = [];
-  let cursor = null;
-  const seenCursors = new Set();
-  let pagesFetched = 0;
-  let retryCount = 0;
-  let consecutiveEmptyPages = 0;
-  let maxConsecutiveEmptyPagesSeen = 0;
-  let hasRequestedPage = false;
-  const pagination = {
-    firstRequestedCursor: null,
-    lastRequestedCursor: null,
-    firstReturnedCursor: null,
-    lastReturnedCursor: null,
-    retryCount: 0,
-    consecutiveEmptyPages: 0,
-    maxConsecutiveEmptyPages: 0,
-    maxAllowedConsecutiveEmptyPages: 5,
-  };
-  const snapshotPagination = (kind = null) => ({
-    ...pagination,
-    retryCount,
-    consecutiveEmptyPages,
-    maxConsecutiveEmptyPages: maxConsecutiveEmptyPagesSeen,
-    failureKind: kind,
-  });
-  for (let page = 0; page < maxPages; page += 1) {
-    const args = { ...baseArgs, count };
-    if (cursor) {
-      args.cursor = cursor;
-    }
-    if (!hasRequestedPage) {
-      pagination.firstRequestedCursor = cursor;
-      hasRequestedPage = true;
-    }
-    pagination.lastRequestedCursor = cursor;
-
-    let response;
-    let attempt = 1;
-    while (true) {
-      response = await callAndStore({
+  return paginateOfficialCursor({
+    fetchPage: ({ args, attempt }) =>
+      callAndStore({
         client,
         toolName,
         args,
         rowNames,
         attempt,
-      });
-      pagesFetched += 1;
-      if (response.ok) {
-        break;
-      }
-      const failure = response.failure ?? classifyOfficialCursorFailure({
-        error: response.error,
-      });
-      const canRetry =
-        failure.retryable === true &&
-        attempt <= failure.maxRetries &&
-        retryCount < CURSOR_MAX_RETRIES_PER_SCOPE;
-      if (!canRetry) {
-        return {
-          ok: false,
-          complete: false,
-          truncated: false,
-          rows,
-          pagesFetched,
-          pagination: snapshotPagination(failure.kind),
-          error: response.error,
-        };
-      }
-      retryCount += 1;
-      await sleep(retryDelayMs(attempt));
-      attempt += 1;
-    }
-
-    rows.push(...response.rows);
-    const decision = evaluateCursorPage({
-      data: response.data,
-      rowCount: response.rows.length,
-      seenCursors,
-      consecutiveEmptyPages,
-      toolName,
-    });
-    consecutiveEmptyPages = decision.consecutiveEmptyPages;
-    maxConsecutiveEmptyPagesSeen = Math.max(
-      maxConsecutiveEmptyPagesSeen,
-      consecutiveEmptyPages,
-    );
-    if (decision.nextCursor !== null && decision.nextCursor !== undefined) {
-      if (pagination.firstReturnedCursor === null) {
-        pagination.firstReturnedCursor = decision.nextCursor;
-      }
-      pagination.lastReturnedCursor = decision.nextCursor;
-    }
-    if (decision.action === 'complete') {
-      return {
-        ok: true,
-        complete: true,
-        truncated: false,
-        rows,
-        pagesFetched,
-        pagination: snapshotPagination(),
-      };
-    }
-    if (decision.action === 'fail') {
-      return {
-        ok: false,
-        complete: false,
-        truncated: false,
-        rows,
-        pagesFetched,
-        pagination: snapshotPagination(decision.kind),
-        error: decision.error,
-      };
-    }
-    seenCursors.add(decision.nextCursor);
-    cursor = decision.nextCursor;
-  }
-  return {
-    ok: true,
-    complete: false,
-    truncated: true,
-    rows,
-    pagesFetched,
-    pagination: snapshotPagination('max_pages_reached'),
-    error: `${toolName} reached cursor maxPages=${maxPages}; success watermark stays unchanged`,
-  };
+      }),
+    toolName,
+    baseArgs,
+    count,
+    maxPages,
+    identityType,
+    checkpoint,
+    onCheckpoint,
+    retryDelay: retryDelayMs,
+    sleep,
+  });
 }
 
 async function loadPreviousStates() {
   const result = await getPool().query(
     `SELECT scope_key, scope, last_attempt_at, last_success_at,
-            last_reconcile_success_at, consecutive_failures
+            last_reconcile_success_at, consecutive_failures, metadata
        FROM ads.incremental_collection_state`,
   );
   return new Map(
@@ -693,6 +591,7 @@ async function loadPreviousStates() {
         lastSuccessAt: row.last_success_at,
         lastReconcileSuccessAt: row.last_reconcile_success_at,
         consecutiveFailures: row.consecutive_failures,
+        metadata: row.metadata ?? {},
       },
     ]),
   );
@@ -750,8 +649,41 @@ async function markAttempt(scope, plan) {
   );
 }
 
+async function markCheckpoint(scope, checkpoint) {
+  await getPool().query(
+    `UPDATE ads.incremental_collection_state
+        SET metadata = CASE
+              WHEN $2::jsonb IS NULL THEN metadata - 'cursor_checkpoint'
+              ELSE metadata || jsonb_build_object(
+                'cursor_checkpoint', $2::jsonb
+              )
+            END,
+            updated_at = now()
+      WHERE scope_key = $1`,
+    [scope.scopeKey, checkpoint ? JSON.stringify(checkpoint) : null],
+  );
+}
+
 async function markSuccess(scope, plan, result) {
   const reconcileSuccessAt = plan.reconcileDue ? new Date() : null;
+  const resultMetadata = {
+    lastResult: {
+      pagesFetched: result.pagesFetched ?? 1,
+      rows: result.rows?.length ?? result.rowCount ?? 0,
+      complete: true,
+      truncated: false,
+      pagination: result.pagination ?? null,
+    },
+    ...(scope.toolName === 'identity_video_get'
+      ? {
+          identityAvailability: {
+            status: 'available',
+            itemType: scope.scope.itemType ?? 'VIDEO',
+            checkedAt: fetchedAt(),
+          },
+        }
+      : {}),
+  };
   await getPool().query(
     `INSERT INTO ads.incremental_collection_state (
        scope_key, advertiser_id, tool_name, scope, last_attempt_at,
@@ -777,8 +709,13 @@ async function markSuccess(scope, plan, result) {
          consecutive_failures = 0,
          last_error = NULL,
          scope = EXCLUDED.scope,
-         metadata = ads.incremental_collection_state.metadata ||
-                    EXCLUDED.metadata,
+         metadata = (
+           ads.incremental_collection_state.metadata -
+           'cursor_checkpoint' -
+           'lastFailedPlan' -
+           'lastFailedPagination' -
+           'lastFailureKind'
+         ) || EXCLUDED.metadata,
          updated_at = now()`,
     [
       scope.scopeKey,
@@ -790,20 +727,41 @@ async function markSuccess(scope, plan, result) {
       plan.startDate,
       plan.endDate,
       runId,
-      JSON.stringify({
-        lastResult: {
-          pagesFetched: result.pagesFetched ?? 1,
-          rows: result.rows?.length ?? result.rowCount ?? 0,
-          complete: true,
-          truncated: false,
-          pagination: result.pagination ?? null,
-        },
-      }),
+      JSON.stringify(resultMetadata),
     ],
   );
 }
 
-async function markFailure(scope, plan, errorMessage, pagination = null) {
+async function markFailure(
+  scope,
+  plan,
+  errorMessage,
+  pagination = null,
+  failureKind = null,
+) {
+  const identityFailureStatus =
+    failureKind === 'identity_unavailable'
+      ? 'unavailable'
+      : failureKind === 'empty_page_without_item_time_cursor'
+        ? 'contract_anomaly'
+        : null;
+  const failureMetadata = {
+    lastFailedPlan: plan,
+    lastFailedPagination: pagination,
+    lastFailureKind: failureKind,
+    ...(scope.toolName === 'identity_video_get' && identityFailureStatus
+      ? {
+          identityAvailability: {
+            status: identityFailureStatus,
+            source: 'official_api',
+            itemType: scope.scope.itemType ?? 'VIDEO',
+            failureKind,
+            lastError: String(errorMessage).slice(0, 1000),
+            checkedAt: fetchedAt(),
+          },
+        }
+      : {}),
+  };
   await getPool().query(
     `INSERT INTO ads.incremental_collection_state (
        scope_key, advertiser_id, tool_name, scope, last_attempt_at,
@@ -827,10 +785,7 @@ async function markFailure(scope, plan, errorMessage, pagination = null) {
       JSON.stringify(scope.scope ?? {}),
       runId,
       String(errorMessage).slice(0, 4000),
-      JSON.stringify({
-        lastFailedPlan: plan,
-        lastFailedPagination: pagination,
-      }),
+      JSON.stringify(failureMetadata),
     ],
   );
 }
@@ -1202,68 +1157,93 @@ async function executeIdentity({
   }
   const pendingScopes = [];
   for (const identity of identities.values()) {
-    const scope = {
-      scopeKey:
+    for (const itemType of IDENTITY_ITEM_TYPES) {
+      const scopeKey =
         `identity:identity_video_get:${ADVERTISER_ID}:` +
-        `${identity.identityId}:${identity.identityType}`,
-      toolName: 'identity_video_get',
-      scope: {
-        advertiserId: ADVERTISER_ID,
-        identityId: identity.identityId,
-        identityType: identity.identityType,
-        identityAuthorizedBcId: identity.authorizedBcId,
-      },
-      baseArgs: {
-        advertiser_id: ADVERTISER_ID,
-        identity_id: identity.identityId,
-        identity_type: identity.identityType,
-        ...(identity.authorizedBcId
-          ? { identity_authorized_bc_id: identity.authorizedBcId }
-          : {}),
-      },
-    };
-    const previous = previousStates.get(scope.scopeKey);
-    const lastSuccess = previous?.lastSuccessAt
-      ? new Date(previous.lastSuccessAt).getTime()
-      : 0;
-    const weeklyFresh =
-      lastSuccess > 0 &&
-      Date.now() - lastSuccess < 7 * 24 * 60 * 60 * 1000 &&
-      !forceIdentity;
-    if (weeklyFresh) {
-      results.push({
-        scopeKey: scope.scopeKey,
-        toolName: scope.toolName,
-        ok: true,
-        complete: true,
-        truncated: false,
-        advanced: false,
-        skipped: true,
-        reason: 'successful_within_7_days',
-        window: null,
-        pagesFetched: 0,
-        rows: 0,
-        pagination: null,
-        error: null,
-      });
-      continue;
+        `${identity.identityId}:${identity.identityType}` +
+        (itemType === 'VIDEO' ? '' : `:${itemType}`);
+      const scope = {
+        scopeKey,
+        toolName: 'identity_video_get',
+        scope: {
+          advertiserId: ADVERTISER_ID,
+          identityId: identity.identityId,
+          identityType: identity.identityType,
+          identityAuthorizedBcId: identity.authorizedBcId,
+          itemType,
+        },
+        baseArgs: {
+          advertiser_id: ADVERTISER_ID,
+          identity_id: identity.identityId,
+          identity_type: identity.identityType,
+          item_type: itemType,
+          ...(identity.authorizedBcId
+            ? { identity_authorized_bc_id: identity.authorizedBcId }
+            : {}),
+        },
+      };
+      const previous = previousStates.get(scope.scopeKey);
+      const lastSuccess = previous?.lastSuccessAt
+        ? new Date(previous.lastSuccessAt).getTime()
+        : 0;
+      const weeklyFresh =
+        lastSuccess > 0 &&
+        Date.now() - lastSuccess < 7 * 24 * 60 * 60 * 1000 &&
+        !forceIdentity;
+      if (weeklyFresh) {
+        results.push({
+          scopeKey: scope.scopeKey,
+          toolName: scope.toolName,
+          ok: true,
+          complete: true,
+          truncated: false,
+          advanced: false,
+          skipped: true,
+          reason: 'successful_within_7_days',
+          window: null,
+          pagesFetched: 0,
+          rows: 0,
+          pagination: null,
+          error: null,
+        });
+        continue;
+      }
+      pendingScopes.push(scope);
     }
-    pendingScopes.push(scope);
   }
 
   const queuedResults = new Array(pendingScopes.length);
   let nextScopeIndex = 0;
   const collectIdentityScope = async (index) => {
     const scope = pendingScopes[index];
+    const previous = previousStates.get(scope.scopeKey);
     const plan = planFor(scope, previousStates);
+    const previousPagination = previous?.metadata?.lastFailedPagination ?? null;
+    const resumeCheckpoint =
+      previous?.metadata?.cursor_checkpoint ??
+      (previousPagination?.lastReturnedCursor
+        ? {
+            next_cursor: previousPagination.lastReturnedCursor,
+            pages_processed: 0,
+            consecutive_empty_pages:
+              previousPagination.consecutiveEmptyPages ?? 0,
+            seen_cursors: previousPagination.lastReturnedCursor
+              ? [previousPagination.lastReturnedCursor]
+              : [],
+            last_success_at: previous?.lastAttemptAt ?? null,
+          }
+        : null);
     await markAttempt(scope, plan);
     const result = await cursorPaginate({
       client,
       toolName: 'identity_video_get',
       baseArgs: scope.baseArgs,
-      rowNames: ['video_list', 'list'],
+      rowNames: ['video_list', 'item_list', 'list'],
       count: IDENTITY_VIDEO_PAGE_SIZE,
       maxPages: maxPagesOverride ?? IDENTITY_MAX_PAGES,
+      identityType: scope.scope.identityType,
+      checkpoint: resumeCheckpoint,
+      onCheckpoint: (checkpoint) => markCheckpoint(scope, checkpoint),
     });
     const advance = shouldAdvanceSuccessWatermark({
       success: result.ok,
@@ -1274,11 +1254,15 @@ async function executeIdentity({
     if (advance) {
       await markSuccess(scope, plan, result);
     } else {
+      if (result.checkpoint) {
+        await markCheckpoint(scope, result.checkpoint);
+      }
       await markFailure(
         scope,
         plan,
         result.error ?? 'identity_video_get returned an incomplete result',
         result.pagination ?? null,
+        result.pagination?.failureKind ?? null,
       );
     }
     const item = {

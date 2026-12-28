@@ -73,6 +73,7 @@
     "a1:evidence:write": "node scripts/build-a1-maintenance-evidence.mjs --write",
     "ads:collect:official": "node scripts/collect-tiktok-ads-official.mjs",
     "ads:audit:official": "node scripts/audit-tiktok-ads-official.mjs",
+    "ads:pagination:audit": "node scripts/audit-tiktok-ads-identity-pagination.mjs",
     "ads:shop-binding": "node scripts/build-sg-ad-shop-binding.mjs",
     "ads:verify:recovery": "node scripts/verify-tiktok-ads-official-recovery.mjs --run",
     "ads:verify:recovery:plan": "node scripts/verify-tiktok-ads-official-recovery.mjs",

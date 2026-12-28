@@ -284,7 +284,10 @@ test('control-plane integration acceptance', { skip: !enabled }, async (t) => {
     assert.equal(readback.calls.length, 1);
     assert.equal(sender.calls[0].toolName, TOOL);
     const job = (await pool.query(
-      `SELECT j.status, l.outcome, l.dispatch_attempt
+      `SELECT j.status, l.outcome, l.dispatch_attempt,
+              i.shop_id AS inbox_shop_id,
+              j.shop_id AS job_shop_id,
+              l.shop_id AS ledger_shop_id
          FROM tool_factory.dispatch_inbox i
          JOIN tool_factory.execution_job j ON j.inbox_id = i.inbox_id
          JOIN tool_factory.execution_ledger l ON l.job_id = j.job_id
@@ -295,6 +298,9 @@ test('control-plane integration acceptance', { skip: !enabled }, async (t) => {
       status: 'succeeded',
       outcome: 'succeeded',
       dispatch_attempt: 1,
+      inbox_shop_id: SHOP_ID,
+      job_shop_id: SHOP_ID,
+      ledger_shop_id: SHOP_ID,
     });
     const card = (await pool.query(
       `SELECT c.status AS card_status, d.status AS dispatch_status,
@@ -730,7 +736,8 @@ test('control-plane integration acceptance', { skip: !enabled }, async (t) => {
       dispatch_status: 'failed',
     });
     const caseRow = (await pool.query(
-      `SELECT c.status, s.category, s.severity
+      `SELECT c.status, s.category, s.severity,
+              c.shop_id AS case_shop_id
          FROM operations.signal s
          JOIN operations.case_file c ON c.signal_id = s.signal_id
         WHERE s.idempotency_key LIKE 'execution:%'
@@ -742,6 +749,7 @@ test('control-plane integration acceptance', { skip: !enabled }, async (t) => {
       status: 'awaiting_human',
       category: 'outcome_unknown',
       severity: 'critical',
+      case_shop_id: SHOP_ID,
     });
     const second = await runtime.worker.runOnce();
     assert.equal(second.execution, null);

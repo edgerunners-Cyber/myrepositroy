@@ -22,9 +22,12 @@ import {
   evaluateAdGuardrails,
   executeApprovedPlan,
   isCreativeBoostOperation,
+  isMaxDeliveryOperation,
+  isSessionOperation,
   sha256Canonical,
   validatePlan,
   verifyCampaignReadback,
+  verifySessionReadback,
 } from '../lib/tiktok-ads-workflow.mjs';
 import {
   PostgresAdsWorkflowRepository,
@@ -36,7 +39,7 @@ function parseOptions(argv) {
   const [command, ...rest] = argv;
   if (!command || command.startsWith('--')) {
     throw new Error(
-      'Use plan, preflight, approve, execute, readback, status, monitor, monitor-cycle, cash-evidence, daily-report, weekly-report, control-request, control-review, preview, update, heat, heat-update, heat-stop or stop',
+      'Use plan, preflight, approve, execute, readback, status, monitor, monitor-cycle, cash-evidence, daily-report, weekly-report, control-request, control-review, preview, stop, enable, delete, update, heat, heat-update, heat-stop, max-delivery, max-delivery-update or max-delivery-delete',
     );
   }
   const options = {};
@@ -109,6 +112,13 @@ function requirePositiveIntegerOption(options, name) {
     throw new Error(`--${name} must be a positive safe integer in USD cents`);
   }
   return value;
+}
+
+function optionalPositiveIntegerOption(options, name) {
+  if (options[name] === undefined) {
+    return undefined;
+  }
+  return requirePositiveIntegerOption(options, name);
 }
 
 function parseBusinessDate(value, label) {
@@ -270,7 +280,11 @@ async function runPreflight(repository, options) {
     cash_cap_minor: plan.cash_cap_minor,
     planned_days: plan.planned_days,
     daily_budget_minor:
-      plan.operation === 'gmv_max_create'
+      [
+        'gmv_max_create',
+        'gmv_max_creative_boost_create',
+        'gmv_max_max_delivery_create',
+      ].includes(plan.operation)
         ? Math.round(plan.parameters.budget * 100)
         : null,
     plan_sha256: checked.plan_sha256,
@@ -322,13 +336,52 @@ async function runStatus(repository, options) {
   };
 }
 
-async function runReadback(repository, options) {
+async function runReadback(repository, options, { callOfficialTool }) {
   const planId = requireOption(options, 'plan');
   const { plan } = await loadPlan(repository, planId);
   const checked = validatePlan(plan);
   const execution = await repository.getExecutionByPlan(planId);
   if (!execution) {
     throw new Error('Cannot read back a plan that has no execution ledger');
+  }
+  if (isSessionOperation(plan.operation)) {
+    const actual = await officialSessionReadback({
+      plan,
+      response: execution.response ?? null,
+      callOfficialTool,
+    });
+    const now = new Date();
+    try {
+      const verified = verifySessionReadback(plan, actual);
+      await repository.markVerified(
+        execution.execution_id,
+        verified,
+        actual,
+        now,
+      );
+      return {
+        command: 'readback',
+        state: 'verified',
+        plan_id: plan.plan_id,
+        execution_id: execution.execution_id,
+        campaign_id: verified.campaign_id,
+        session_id: verified.session_id,
+        deleted: verified.deleted === true,
+        invocation_sha256: checked.invocation_sha256,
+      };
+    } catch (error) {
+      await repository.markUnknown(
+        execution.execution_id,
+        {
+          name: error.name,
+          message: error.message,
+          code: error.code ?? null,
+        },
+        actual,
+        now,
+      );
+      throw error;
+    }
   }
   const campaignId =
     options['campaign-id'] ??
@@ -345,6 +398,9 @@ async function runReadback(repository, options) {
       ? {
           campaign_ids: [campaignId],
           gmv_max_promotion_types: [promotionType],
+          campaign_statuses: [
+            plan.operation === 'gmv_max_delete' ? 'STATUS_DELETE' : 'STATUS_ALL',
+          ],
         }
       : {
           campaign_name:
@@ -357,14 +413,12 @@ async function runReadback(repository, options) {
     throw new Error('Readback requires a campaign ID or approved campaign name');
   }
 
-  const raw = await withTikTokAdsMcp((client) =>
-    client.callTool('gmv_max_campaign_get', {
-      advertiser_id: SG_ADS_BINDING.advertiser_id,
-      filtering,
-      page: 1,
-      page_size: 100,
-    }),
-  );
+  const raw = await callOfficialTool('gmv_max_campaign_get', {
+    advertiser_id: SG_ADS_BINDING.advertiser_id,
+    filtering,
+    page: 1,
+    page_size: 100,
+  });
   const payload = decodeMcpPayload(raw);
   const campaigns = [...collectCampaignRecords(payload).values()];
   let actual;
@@ -665,6 +719,72 @@ async function runStopPrepare(repository, options) {
   };
 }
 
+async function runEnablePrepare(repository, options) {
+  if (!options.prepare) {
+    throw new Error(
+      'Direct enable execution requires an approved plan. Use enable --prepare, approve the exact plan, then execute --confirm-plan-sha256',
+    );
+  }
+  const campaignId = requireOption(options, 'campaign-id');
+  const plan = createPlanDraft({
+    plan_id: options['plan-id'] ?? crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+    created_by: requireOption(options, 'created-by'),
+    operation: 'gmv_max_enable',
+    request_id: options['request-id'] ?? generateGmvMaxRequestId(),
+    target_campaign_id: campaignId,
+    cash_cap_minor: requirePositiveIntegerOption(options, 'cash-cap-minor'),
+    parameters: {},
+  });
+  const checked = validatePlan(plan);
+  const saved = await repository.savePlan(plan);
+  return {
+    command: 'enable',
+    mode: 'prepare_only',
+    plan_id: plan.plan_id,
+    state: saved.state ?? 'draft',
+    plan_sha256: checked.plan_sha256,
+    target_campaign_id: campaignId,
+    cash_cap_minor: plan.cash_cap_minor,
+    planned_operation_status: 'ENABLE',
+    planned_official_tool: checked.invocation.toolName,
+    external_side_effect: false,
+  };
+}
+
+async function runDeletePrepare(repository, options) {
+  if (!options.prepare) {
+    throw new Error(
+      'Direct delete execution requires an approved plan and is irreversible. Use delete --prepare, approve the exact plan, then execute --confirm-plan-sha256',
+    );
+  }
+  const campaignId = requireOption(options, 'campaign-id');
+  const plan = createPlanDraft({
+    plan_id: options['plan-id'] ?? crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+    created_by: requireOption(options, 'created-by'),
+    operation: 'gmv_max_delete',
+    request_id: options['request-id'] ?? generateGmvMaxRequestId(),
+    target_campaign_id: campaignId,
+    cash_cap_minor: requirePositiveIntegerOption(options, 'cash-cap-minor'),
+    parameters: {},
+  });
+  const checked = validatePlan(plan);
+  const saved = await repository.savePlan(plan);
+  return {
+    command: 'delete',
+    mode: 'prepare_only',
+    plan_id: plan.plan_id,
+    state: saved.state ?? 'draft',
+    plan_sha256: checked.plan_sha256,
+    target_campaign_id: campaignId,
+    cash_cap_minor: plan.cash_cap_minor,
+    planned_operation_status: 'DELETE',
+    planned_official_tool: checked.invocation.toolName,
+    external_side_effect: false,
+  };
+}
+
 async function runUpdatePrepare(repository, options) {
   if (!options.prepare) {
     throw new Error(
@@ -822,6 +942,142 @@ async function runHeatStopPrepare(repository, options) {
   const saved = await repository.savePlan(plan);
   return {
     command: 'heat-stop',
+    mode: 'prepare_only',
+    plan_id: plan.plan_id,
+    state: saved.state ?? 'draft',
+    plan_sha256: checked.plan_sha256,
+    target_campaign_id: plan.target_campaign_id,
+    cash_cap_minor: plan.cash_cap_minor,
+    parameters: plan.parameters,
+    planned_operation_status: plan.expected_operation_status,
+    planned_official_tool: checked.invocation.toolName,
+    external_side_effect: false,
+  };
+}
+
+async function runMaxDeliveryPrepare(repository, options) {
+  if (!options.prepare) {
+    throw new Error(
+      'Live Max Delivery is executed only by execute --confirm-plan-sha256 after a separate approval; use max-delivery --prepare first',
+    );
+  }
+  const parameters = {
+    bid_type: 'NO_BID',
+    product_list: [{ spu_id: requireOption(options, 'spu-id') }],
+    budget: optionalNumberOption(options, 'budget'),
+  };
+  if (options['schedule-type'] !== undefined) {
+    parameters.schedule_type = requireOption(options, 'schedule-type');
+  }
+  if (options['schedule-start-time'] !== undefined) {
+    parameters.schedule_start_time = requireOption(
+      options,
+      'schedule-start-time',
+    );
+  }
+  if (options['schedule-end-time'] !== undefined) {
+    parameters.schedule_end_time = requireOption(options, 'schedule-end-time');
+  }
+  const plan = createPlanDraft({
+    plan_id: options['plan-id'] ?? crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+    created_by: requireOption(options, 'created-by'),
+    operation: 'gmv_max_max_delivery_create',
+    request_id: options['request-id'] ?? generateGmvMaxRequestId(),
+    target_campaign_id: requireOption(options, 'campaign-id'),
+    cash_cap_minor: requirePositiveIntegerOption(options, 'cash-cap-minor'),
+    planned_days:
+      optionalPositiveIntegerOption(options, 'planned-days') ?? 1,
+    parameters,
+  });
+  const checked = validatePlan(plan);
+  const saved = await repository.savePlan(plan);
+  return {
+    command: 'max-delivery',
+    mode: 'prepare_only',
+    plan_id: plan.plan_id,
+    state: saved.state ?? 'draft',
+    plan_sha256: checked.plan_sha256,
+    target_campaign_id: plan.target_campaign_id,
+    cash_cap_minor: plan.cash_cap_minor,
+    planned_days: plan.planned_days,
+    parameters: plan.parameters,
+    planned_operation_status: plan.expected_operation_status,
+    planned_official_tool: checked.invocation.toolName,
+    external_side_effect: false,
+  };
+}
+
+async function runMaxDeliveryUpdatePrepare(repository, options) {
+  if (!options.prepare) {
+    throw new Error(
+      'Live Max Delivery updates are executed only by execute --confirm-plan-sha256 after a separate approval; use max-delivery-update --prepare first',
+    );
+  }
+  const parameters = { session_id: requireOption(options, 'session-id') };
+  const budget = optionalNumberOption(options, 'budget');
+  if (budget !== undefined) {
+    parameters.budget = budget;
+  }
+  if (options['schedule-type'] !== undefined) {
+    parameters.schedule_type = requireOption(options, 'schedule-type');
+  }
+  if (options['schedule-start-time'] !== undefined) {
+    parameters.schedule_start_time = requireOption(
+      options,
+      'schedule-start-time',
+    );
+  }
+  if (options['schedule-end-time'] !== undefined) {
+    parameters.schedule_end_time = requireOption(options, 'schedule-end-time');
+  }
+  const plan = createPlanDraft({
+    plan_id: options['plan-id'] ?? crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+    created_by: requireOption(options, 'created-by'),
+    operation: 'gmv_max_max_delivery_update',
+    request_id: options['request-id'] ?? generateGmvMaxRequestId(),
+    target_campaign_id: requireOption(options, 'campaign-id'),
+    cash_cap_minor: requirePositiveIntegerOption(options, 'cash-cap-minor'),
+    parameters,
+  });
+  const checked = validatePlan(plan);
+  const saved = await repository.savePlan(plan);
+  return {
+    command: 'max-delivery-update',
+    mode: 'prepare_only',
+    plan_id: plan.plan_id,
+    state: saved.state ?? 'draft',
+    plan_sha256: checked.plan_sha256,
+    target_campaign_id: plan.target_campaign_id,
+    cash_cap_minor: plan.cash_cap_minor,
+    parameters: plan.parameters,
+    planned_operation_status: plan.expected_operation_status,
+    planned_official_tool: checked.invocation.toolName,
+    external_side_effect: false,
+  };
+}
+
+async function runMaxDeliveryDeletePrepare(repository, options) {
+  if (!options.prepare) {
+    throw new Error(
+      'Live Max Delivery stops are executed only by execute --confirm-plan-sha256 after a separate approval; use max-delivery-delete --prepare first',
+    );
+  }
+  const plan = createPlanDraft({
+    plan_id: options['plan-id'] ?? crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+    created_by: requireOption(options, 'created-by'),
+    operation: 'gmv_max_max_delivery_delete',
+    request_id: options['request-id'] ?? generateGmvMaxRequestId(),
+    target_campaign_id: requireOption(options, 'campaign-id'),
+    cash_cap_minor: requirePositiveIntegerOption(options, 'cash-cap-minor'),
+    parameters: { session_id: requireOption(options, 'session-id') },
+  });
+  const checked = validatePlan(plan);
+  const saved = await repository.savePlan(plan);
+  return {
+    command: 'max-delivery-delete',
     mode: 'prepare_only',
     plan_id: plan.plan_id,
     state: saved.state ?? 'draft',

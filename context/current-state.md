@@ -1,6 +1,6 @@
 # 当前状态
 
-更新时间：2026-12-28T07:56:28Z
+更新时间：2026-12-28T08:42:29.887Z
 
 ## 阶段与门禁
 
@@ -33,6 +33,9 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
 - `reports/SG-ads-shop-binding-v1.json`：`binding_status=passed`、
   `s7_blocked=false`、`block_reasons=[]`。
 - 活跃采集、绑定器、运维台投影锁定 `7528350747533623314`；旧账户仅历史证据。
+- Identity item-time 游标只恢复经过至少一个 item 页的 checkpoint；`pages_processed=0`
+  的历史空页时间戳会被忽略。空页且 `has_more=true` 立即标记官方契约异常，不再盲翻。
+  真实增量已验证 `a57...` 快速稳定失败、`739...` 保持 `identity_unavailable`。
 
 ## 仓库域（多服务商 WMS）
 
@@ -88,9 +91,16 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
 
 ## 最近验证
 
+- `2026-12-28` 官方身份素材分页验收：144 个 `VIDEO`/`CAROUSEL` 范围中 138 个成功；
+  剩余 6 个为官方 `40002` 身份不可用 2 个、官方空页 `has_more=true` 契约异常 4 个。
+  `npm run test:ads` 23/23、`npm run test:ads-workflow` 47/47、
+  `npm run test:control-plane` 54/54、`npm run test:context` 9/9 通过。
+  18/18 数据流为 `fresh`，完整性 0 问题；未手工关闭工单 `8`。证据
+  `EV-SG-AD-IDENTITY-PAGINATION-001`。
 - `2026-12-28` 控制面真实数据库烟测通过：外部写入 `0`，失败执行和采集异常均升级
-  为人工处理。控制面测试 53/53、运维测试 16/16、广告工作流测试 47/47、
-  上下文审计 0 错。
+  为人工处理。控制面测试 54/54、运维测试 18/18、广告游标测试 22/22、
+  广告工作流测试 47/47、WMS 52/52、A1 10/10、试投门禁 10/10、上下文 9/9；
+  上下文审计 0 错，作用域一致性审计 `mismatches=[]`。
 - 当前 18/18 数据流为 `fresh`，`late=0`、`stale=0`、`never=0`；P0/P1 为 0。
   仅剩 1 条旧 `ads.account.identity_videos` P2 采集任务部分完成工单。
 - 最终验收通过；证据 `EV-PLATFORM-FINAL-VERIFICATION-001`。

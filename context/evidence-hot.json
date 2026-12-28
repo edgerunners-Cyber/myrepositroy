@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-28T07:23:10.346Z",
+  "index_updated_at": "2026-12-28T08:42:29.887Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 30,
+    "total": 31,
     "by_status": {
-      "active": 28,
+      "active": 29,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 29
+      "report": 30
     }
   },
   "ids": {
@@ -26,6 +26,7 @@
       "EV-SG-AD-CANDIDATES-001",
       "EV-SG-AD-EXPORT-CREATIVE-SAMPLE-001",
       "EV-SG-AD-EXPORT-PRODUCT-SAMPLE-001",
+      "EV-SG-AD-IDENTITY-PAGINATION-001",
       "EV-SG-AD-OFFICIAL-GAPS-001",
       "EV-SG-AD-OFFICIAL-GAPS-002",
       "EV-SG-AD-OFFICIAL-GAPS-003",
@@ -56,6 +57,15 @@
     "other": []
   },
   "recent_active": [
+    {
+      "id": "EV-SG-AD-IDENTITY-PAGINATION-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/tiktok-ads-identity-pagination-verification-20261228.json",
+      "generated_at": "2026-12-28T08:42:29.887Z",
+      "validation_status": "passed_with_official_gaps",
+      "summary": "官方身份素材分页：144 个 VIDEO/CAROUSEL 范围中 138 个成功；6 个剩余范围为官方 40002 身份不可用 2 个、官方空页 has_more=true 契约异常 4 个；18/18 数据流 fresh，完整性 0 问题；广告 23/23、工作流 47/47、控制面 54/54、上下文 9/9 通过，真实外部写入 0"
+    },
     {
       "id": "EV-PLATFORM-FINAL-VERIFICATION-001",
       "kind": "report",
@@ -118,15 +128,6 @@
       "generated_at": "2026-12-25T08:54:39.162Z",
       "validation_status": "passed",
       "summary": "官方第 7 个 Ads 账户 metadata 只读采集：advertiser_info_get、store_list_get、gmv_max_store_list_get 共 3 作用域全部成功，失败 0"
-    },
-    {
-      "id": "EV-SG-PRODUCT-HISTORY-GAP-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/SG-product-history-gap-resolution.json",
-      "generated_at": "2026-12-25T07:22:29.517Z",
-      "validation_status": "passed",
-      "summary": "101 个历史-only SKU 已由官方订单身份和已观察商品快照解释；未解决 SKU 0，零 API 请求，补洞策略通过"
     }
   ],
   "query": {

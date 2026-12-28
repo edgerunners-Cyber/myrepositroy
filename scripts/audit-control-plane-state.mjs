@@ -3,7 +3,7 @@ import { closePool, getPool } from '../lib/postgres.mjs';
 let exitCode = 0;
 try {
   const pool = getPool();
-  const [runGroups, recentRuns, scopedRunHealth, workOrders, openCases] = await Promise.all([
+  const [runGroups, runningRuns, recentRuns, scopedRunHealth, workOrders, openCases] = await Promise.all([
     pool.query(
       `SELECT command, status, count(*)::int AS runs,
               min(started_at) AS first_started_at,
@@ -12,6 +12,18 @@ try {
         WHERE started_at > now() - interval '14 days'
         GROUP BY command, status
         ORDER BY last_completed_at DESC NULLS LAST, command`,
+    ),
+    pool.query(
+      `SELECT run_id, region, command, status, started_at,
+              metadata->>'profile' AS profile,
+              metadata->>'shopId' AS shop_id,
+              coalesce(
+                metadata->>'advertiser_id',
+                metadata#>>'{account,advertiser_id}'
+              ) AS advertiser_id
+         FROM meta.ingestion_run
+        WHERE status = 'running'
+        ORDER BY started_at`,
     ),
     pool.query(
       `SELECT run_id, region, command, status, started_at, completed_at,
@@ -79,6 +91,7 @@ try {
   ]);
   process.stdout.write(`${JSON.stringify({
     runGroups: runGroups.rows,
+    runningRuns: runningRuns.rows,
     recentRuns: recentRuns.rows,
     scopedRunHealth: scopedRunHealth.rows,
     workOrders: workOrders.rows,

@@ -14,6 +14,7 @@ import {
   resolveFreshnessObservation,
   selectObjectsToVerify,
   shouldRunFullIntegrity,
+  shouldRecoverStaleRun,
 } from '../lib/ops-maintenance.mjs';
 import { COMMERCE_MODULE_NAMES } from '../lib/commerce-module-projection.mjs';
 
@@ -49,6 +50,57 @@ test('A1 registry excludes finance and warehouse streams', () => {
   );
   assert.equal(
     STREAM_DEFINITIONS.every((item) => item.ingestWatermarkColumn),
+    true,
+  );
+});
+
+test('stale-run recovery never closes a live process on heartbeat age alone', () => {
+  const now = new Date('2026-12-28T09:00:00.000Z');
+  assert.equal(
+    shouldRecoverStaleRun({
+      pid: 1234,
+      pidAlive: true,
+      lastHeartbeatAt: '2026-12-28T08:40:00.000Z',
+      now,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldRecoverStaleRun({
+      pid: 1234,
+      pidAlive: true,
+      lastHeartbeatAt: '2026-12-28T08:59:00.000Z',
+      now,
+    }),
+    false,
+  );
+});
+
+test('stale-run recovery closes a dead PID and handles legacy runs conservatively', () => {
+  const now = new Date('2026-12-28T09:00:00.000Z');
+  assert.equal(
+    shouldRecoverStaleRun({
+      pid: 1234,
+      pidAlive: false,
+      lastHeartbeatAt: '2026-12-28T08:45:00.000Z',
+      now,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldRecoverStaleRun({
+      pid: null,
+      lastHeartbeatAt: '2026-12-28T08:45:00.000Z',
+      now,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldRecoverStaleRun({
+      pid: null,
+      lastHeartbeatAt: '2026-12-28T07:59:59.000Z',
+      now,
+    }),
     true,
   );
 });

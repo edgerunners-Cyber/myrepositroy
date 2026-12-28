@@ -2,10 +2,50 @@ import { closePool, getPool } from '../lib/postgres.mjs';
 import { finishRun } from '../lib/manifest-registry.mjs';
 
 const runId = process.argv[2];
+const reasonArg = process.argv.find((argument) =>
+  argument.startsWith('--reason='),
+);
+const reason = reasonArg ? reasonArg.slice('--reason='.length) : null;
+const interruptions = new Map([
+  [
+    'identity_cursor_no_progress',
+    {
+      errorMessage:
+        'Collector interrupted after non-progressing identity pagination run',
+      metadata: {
+        interrupted_by_operator: true,
+        reason: 'non_progressing_identity_cursor',
+      },
+    },
+  ],
+  [
+    'process_missing_after_restart',
+    {
+      errorMessage:
+        'Collector marked interrupted: no local process remains after restart',
+      metadata: {
+        interrupted_by_operator: true,
+        reason: 'process_missing_after_restart',
+      },
+    },
+  ],
+  [
+    'duplicate_run_cancelled',
+    {
+      errorMessage:
+        'Collector cancelled after a duplicate concurrent identity run completed',
+      metadata: {
+        interrupted_by_operator: true,
+        reason: 'duplicate_concurrent_run_cancelled',
+      },
+    },
+  ],
+]);
 
-if (!runId) {
+if (!runId || !interruptions.has(reason)) {
   process.stderr.write(
-    'Usage: node scripts/mark-ingestion-run-interrupted.mjs <run-id>\n',
+    'Usage: node scripts/mark-ingestion-run-interrupted.mjs <run-id> ' +
+      `--reason=<${[...interruptions.keys()].join('|')}>\n`,
   );
   process.exitCode = 2;
 } else {
@@ -21,15 +61,12 @@ if (!runId) {
     }
 
     if (before.rows[0].status === 'running') {
+      const interruption = interruptions.get(reason);
       await finishRun({
         runId,
         status: 'failed',
-        errorMessage:
-          'Collector interrupted after non-progressing identity pagination run',
-        metadata: {
-          interrupted_by_operator: true,
-          reason: 'non_progressing_identity_cursor',
-        },
+        errorMessage: interruption.errorMessage,
+        metadata: interruption.metadata,
       });
     }
 

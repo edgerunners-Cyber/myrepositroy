@@ -252,6 +252,7 @@ test('blocked admin client cannot execute and native or DELETE bypass is rejecte
   await assert.rejects(
     client.execute(
       {
+        operation: 'gmv_max_stop',
         toolName: 'campaign_gmv_max_status_update',
         parameters: {
           advertiser_id: plan.advertiser_id,
@@ -261,10 +262,17 @@ test('blocked admin client cannot execute and native or DELETE bypass is rejecte
       },
       {},
     ),
-    /Only DISABLE is allowed/,
+    /must send exactly DISABLE/,
   );
   await assert.rejects(
-    client.execute({ toolName: 'tool_execute', parameters: {} }, {}),
+    client.execute(
+      {
+        operation: 'tool_execute',
+        toolName: 'tool_execute',
+        parameters: {},
+      },
+      {},
+    ),
     /not allowlisted/,
   );
 });
@@ -2063,6 +2071,7 @@ test('Creative Boost update changes only the session budget and verifies persist
 
   assert.equal(result.state, 'verified');
   assert.deepEqual(adminInvocation, {
+    operation: 'gmv_max_creative_boost_update',
     toolName: 'campaign_gmv_max_session_update',
     parameters: {
       advertiser_id: SG_ADS_BINDING.advertiser_id,
@@ -2152,6 +2161,7 @@ test('Creative Boost stop deletes only by session ID and confirms ended official
   assert.equal(result.state, 'verified');
   assert.equal(result.deleted, true);
   assert.deepEqual(adminInvocation, {
+    operation: 'gmv_max_creative_boost_delete',
     toolName: 'campaign_gmv_max_session_delete',
     parameters: {
       advertiser_id: SG_ADS_BINDING.advertiser_id,

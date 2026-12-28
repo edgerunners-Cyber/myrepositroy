@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T07:23:10.346Z",
+  "updated_at": "2026-12-28T08:42:29.887Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -656,6 +656,28 @@
         "verified_at": "2026-12-28T07:24:26.808Z"
       },
       "summary": "正式库写入前备份 SHA-256 校验通过，53 份迁移幂等重放通过；核心数据量稳定，未解决质量问题 0，控制面队列全空，4 个精确识别的临时测试库已删除，真实外部写入 0"
+    },
+    {
+      "id": "EV-SG-AD-IDENTITY-PAGINATION-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/tiktok-ads-identity-pagination-verification-20261228.json",
+      "sha256": "69900c70946c7b308d37559812e1949004cff33690dcd0e6caef599579b2768e",
+      "size_bytes": 2704,
+      "report_version": "tiktok-ads-identity-pagination-verification-v1",
+      "generated_at": "2026-12-28T08:42:29.887Z",
+      "data_as_of": {
+        "advertiser_id": "7528350747533623314",
+        "collector_finished_at": "2026-12-28T08:41:35.649Z",
+        "maintenance_checked_at": "2026-12-28T08:41:28.137Z"
+      },
+      "validation": {
+        "status": "passed_with_official_gaps",
+        "assertion_count": 4,
+        "command": "node scripts/collect-tiktok-ads-official-incremental.mjs --profile=identity --identity-concurrency=2 --progress; node scripts/audit-tiktok-ads-identity-pagination.mjs; npm run test:ads; npm run test:ads-workflow; npm run test:control-plane; npm run test:context; node scripts/ops-maintenance.mjs --status",
+        "verified_at": "2026-12-28T08:42:29.887Z"
+      },
+      "summary": "官方身份素材分页：144 个 VIDEO/CAROUSEL 范围中 138 个成功；6 个剩余范围为官方 40002 身份不可用 2 个、官方空页 has_more=true 契约异常 4 个；18/18 数据流 fresh，完整性 0 问题；广告 23/23、工作流 47/47、控制面 54/54、上下文 9/9 通过，真实外部写入 0"
     }
   ]
 }

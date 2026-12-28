@@ -4,6 +4,8 @@ import {
   IDENTITY_VIDEO_PAGE_SIZE,
   classifyOfficialCursorFailure,
   evaluateCursorPage,
+  normalizeCursorCheckpoint,
+  paginateOfficialCursor,
   parseOfficialMcpText,
 } from '../lib/tiktok-ads-cursor.mjs';
 
@@ -47,6 +49,17 @@ test('transient official cursor failures receive bounded retry policies', () => 
     }).kind,
     'invalid_json_response',
   );
+  assert.deepEqual(
+    classifyOfficialCursorFailure({
+      parseError: 'Unexpected token \'r\', "rate limit exceeded" is not valid JSON',
+    }),
+    {
+      kind: 'official_rate_limited',
+      retryable: true,
+      maxRetries: 6,
+      minimumDelayMs: 10_000,
+    },
+  );
   assert.equal(
     classifyOfficialCursorFailure({
       apiCode: 40002,
@@ -69,6 +82,181 @@ test('permission and user errors are not retried', () => {
       maxRetries: 0,
     },
   );
+});
+
+test('identity video user-info failures are classified separately', () => {
+  assert.deepEqual(
+    classifyOfficialCursorFailure({
+      apiCode: 40002,
+      apiMessage: 'Failed to get user info.',
+      toolName: 'identity_video_get',
+    }),
+    {
+      kind: 'identity_unavailable',
+      retryable: false,
+      maxRetries: 0,
+    },
+  );
+});
+
+test('cursor checkpoints normalize persisted fields safely', () => {
+  const checkpoint = normalizeCursorCheckpoint({
+    next_cursor: 'cursor-2',
+    pages_processed: 3,
+    consecutive_empty_pages: 1,
+    seen_cursors: ['cursor-1', 'cursor-2', '', 42],
+    last_success_at: '2026-12-28T08:00:00.000Z',
+  });
+  assert.equal(checkpoint.nextCursor, 'cursor-2');
+  assert.equal(checkpoint.pagesProcessed, 3);
+  assert.equal(checkpoint.consecutiveEmptyPages, 1);
+  assert.deepEqual([...checkpoint.seenCursors], ['cursor-1', 'cursor-2']);
+  assert.equal(checkpoint.lastSuccessAt, '2026-12-28T08:00:00.000Z');
+
+  assert.deepEqual(normalizeCursorCheckpoint(null), {
+    nextCursor: null,
+    pagesProcessed: 0,
+    consecutiveEmptyPages: 0,
+    seenCursors: new Set(),
+    lastSuccessAt: null,
+  });
+});
+
+test('cursor pagination resumes, checkpoints each page, and clears on completion', async () => {
+  const requestedCursors = [];
+  const checkpoints = [];
+  const responses = [
+    {
+      ok: true,
+      rows: [{ id: 1 }],
+      data: { has_more: true, cursor: 'cursor-3' },
+    },
+    {
+      ok: true,
+      rows: [{ id: 2 }],
+      data: { has_more: false, cursor: null },
+    },
+  ];
+  const result = await paginateOfficialCursor({
+    fetchPage: async ({ args }) => {
+      requestedCursors.push(args.cursor);
+      return responses.shift();
+    },
+    toolName: 'identity_video_get',
+    baseArgs: { advertiser_id: '1' },
+    count: 20,
+    maxPages: 10,
+    identityType: 'BC_AUTH_TT',
+    checkpoint: {
+      next_cursor: 'cursor-2',
+      pages_processed: 3,
+      consecutive_empty_pages: 0,
+      seen_cursors: ['cursor-1', 'cursor-2'],
+      last_success_at: '2026-12-28T08:00:00.000Z',
+    },
+    onCheckpoint: async (value) => checkpoints.push(value),
+    now: () => '2026-12-28T08:01:00.000Z',
+  });
+
+  assert.deepEqual(requestedCursors, ['cursor-2', 'cursor-3']);
+  assert.equal(result.ok, true);
+  assert.equal(result.complete, true);
+  assert.equal(result.checkpoint, null);
+  assert.deepEqual(result.rows, [{ id: 1 }, { id: 2 }]);
+  assert.equal(result.pagination.resumedFromCursor, 'cursor-2');
+  assert.equal(result.pagination.pagesProcessedBeforeResume, 3);
+  assert.equal(result.pagination.cursorMode, 'last_returned_item_time');
+  assert.equal(checkpoints.length, 2);
+  assert.deepEqual(checkpoints[0], {
+    next_cursor: 'cursor-3',
+    pages_processed: 4,
+    consecutive_empty_pages: 0,
+    seen_cursors: ['cursor-1', 'cursor-2', 'cursor-3'],
+    last_success_at: '2026-12-28T08:01:00.000Z',
+  });
+  assert.equal(checkpoints[1], null);
+});
+
+test('cursor truncation and terminal failure keep the last usable checkpoint', async () => {
+  const truncated = await paginateOfficialCursor({
+    fetchPage: async () => ({
+      ok: true,
+      rows: [{ id: 1 }],
+      data: { has_more: true, cursor: 'cursor-2' },
+    }),
+    toolName: 'identity_video_get',
+    baseArgs: { advertiser_id: '1' },
+    count: 20,
+    maxPages: 1,
+  });
+  assert.equal(truncated.ok, true);
+  assert.equal(truncated.complete, false);
+  assert.equal(truncated.truncated, true);
+  assert.equal(truncated.checkpoint.next_cursor, 'cursor-2');
+  assert.equal(truncated.pagination.failureKind, 'max_pages_reached');
+
+  const failed = await paginateOfficialCursor({
+    fetchPage: async () => ({
+      ok: false,
+      rows: [],
+      error: 'identity_video_get failed: code=40002 message=Failed to get user info.',
+      failure: {
+        kind: 'identity_unavailable',
+        retryable: false,
+        maxRetries: 0,
+      },
+    }),
+    toolName: 'identity_video_get',
+    baseArgs: { advertiser_id: '1' },
+    count: 20,
+    maxPages: 10,
+    checkpoint: {
+      next_cursor: 'cursor-2',
+      pages_processed: 3,
+      consecutive_empty_pages: 0,
+      seen_cursors: ['cursor-1', 'cursor-2'],
+      last_success_at: '2026-12-28T08:00:00.000Z',
+    },
+  });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.complete, false);
+  assert.equal(failed.pagination.failureKind, 'identity_unavailable');
+  assert.equal(failed.checkpoint.next_cursor, 'cursor-2');
+  assert.equal(failed.checkpoint.pages_processed, 3);
+});
+
+test('rate-limited pages honor the official retry floor', async () => {
+  const sleeps = [];
+  const responses = [
+    {
+      ok: false,
+      rows: [],
+      error: 'rate limit exceeded',
+      failure: {
+        kind: 'official_rate_limited',
+        retryable: true,
+        maxRetries: 6,
+        minimumDelayMs: 10_000,
+      },
+    },
+    {
+      ok: true,
+      rows: [{ id: 1 }],
+      data: { has_more: false, cursor: null },
+    },
+  ];
+  const result = await paginateOfficialCursor({
+    fetchPage: async () => responses.shift(),
+    toolName: 'identity_video_get',
+    baseArgs: { advertiser_id: '1' },
+    count: 20,
+    maxPages: 2,
+    retryDelay: () => 500,
+    sleep: async (milliseconds) => sleeps.push(milliseconds),
+  });
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(sleeps, [10_000]);
 });
 
 test('has_more=false completes even when the final page is empty', () => {
@@ -94,6 +282,7 @@ test('empty page with a new cursor continues within the finite threshold', () =>
       consecutiveEmptyPages: 0,
       maxConsecutiveEmptyPages: 2,
       toolName: 'identity_video_get',
+      identityType: 'AUTH_CODE',
     }),
     {
       action: 'continue',
@@ -111,6 +300,7 @@ test('repeated empty pages continue through the configured threshold', () => {
       consecutiveEmptyPages: 1,
       maxConsecutiveEmptyPages: 2,
       toolName: 'identity_video_get',
+      identityType: 'AUTH_CODE',
     }),
     {
       action: 'continue',
@@ -128,6 +318,7 @@ test('repeated empty pages fail only after exceeding the threshold', () => {
       consecutiveEmptyPages: 2,
       maxConsecutiveEmptyPages: 2,
       toolName: 'identity_video_get',
+      identityType: 'AUTH_CODE',
     }),
     {
       action: 'fail',
@@ -148,6 +339,7 @@ test('a non-empty page resets the consecutive empty-page count', () => {
       rowCount: 3,
       consecutiveEmptyPages: 2,
       toolName: 'identity_video_get',
+      identityType: 'AUTH_CODE',
     }),
     {
       action: 'continue',
@@ -155,6 +347,115 @@ test('a non-empty page resets the consecutive empty-page count', () => {
       consecutiveEmptyPages: 0,
     },
   );
+});
+
+test('item-time identities never treat an empty page timestamp as a next cursor', () => {
+  for (const identityType of ['BC_AUTH_TT', 'TT_USER']) {
+    assert.deepEqual(
+      evaluateCursorPage({
+        data: {
+          has_more: true,
+          cursor: '1797568094223',
+          video_list: [],
+        },
+        rowCount: 0,
+        toolName: 'identity_video_get',
+        identityType,
+      }),
+      {
+        action: 'fail',
+        kind: 'empty_page_without_item_time_cursor',
+        nextCursor: '1797568094223',
+        consecutiveEmptyPages: 1,
+        error:
+          `identity_video_get identity_type=${identityType} returned an ` +
+          'empty page with has_more=true; item-time cursor mode requires a ' +
+          'cursor from the last returned item',
+      },
+    );
+  }
+});
+
+test('item-time identity pagination stops immediately on an empty page', async () => {
+  const requestedCursors = [];
+  const responses = [
+    {
+      ok: true,
+      rows: [{ video_id: 'video-1' }],
+      data: { has_more: true, cursor: '1797568094223' },
+    },
+    {
+      ok: true,
+      rows: [],
+      data: { has_more: true, cursor: '1796879596738' },
+    },
+  ];
+  const result = await paginateOfficialCursor({
+    fetchPage: async ({ args }) => {
+      requestedCursors.push(args.cursor);
+      return responses.shift();
+    },
+    toolName: 'identity_video_get',
+    identityType: 'BC_AUTH_TT',
+    baseArgs: { advertiser_id: '1', identity_id: 'a57b' },
+    count: 20,
+    maxPages: 10,
+  });
+  assert.deepEqual(requestedCursors, [undefined, '1797568094223']);
+  assert.equal(result.ok, false);
+  assert.equal(result.complete, false);
+  assert.equal(result.pagesFetched, 2);
+  assert.deepEqual(result.rows, [{ video_id: 'video-1' }]);
+  assert.equal(
+    result.pagination.failureKind,
+    'empty_page_without_item_time_cursor',
+  );
+  assert.equal(result.pagination.lastRequestedCursor, '1797568094223');
+  assert.equal(result.pagination.lastReturnedCursor, '1796879596738');
+  assert.equal(result.checkpoint.next_cursor, '1797568094223');
+  assert.equal(result.checkpoint.pages_processed, 1);
+});
+
+test('item-time identity ignores a legacy empty-page checkpoint without progress', async () => {
+  const requestedCursors = [];
+  const result = await paginateOfficialCursor({
+    fetchPage: async ({ args }) => {
+      requestedCursors.push(args.cursor);
+      return {
+        ok: true,
+        rows: [],
+        data: {
+          has_more: true,
+          cursor: '1794749271775',
+          video_list: [],
+        },
+      };
+    },
+    toolName: 'identity_video_get',
+    identityType: 'BC_AUTH_TT',
+    baseArgs: { advertiser_id: '1', identity_id: 'a57b' },
+    count: 20,
+    maxPages: 10,
+    checkpoint: {
+      next_cursor: '1794749271775',
+      pages_processed: 0,
+      consecutive_empty_pages: 6,
+      seen_cursors: ['1794749271775'],
+      last_success_at: '2026-12-28T06:00:00.000Z',
+    },
+  });
+
+  assert.deepEqual(requestedCursors, [undefined]);
+  assert.equal(result.ok, false);
+  assert.equal(
+    result.pagination.failureKind,
+    'empty_page_without_item_time_cursor',
+  );
+  assert.equal(result.pagination.resumedFromCursor, null);
+  assert.equal(result.pagination.pagesProcessedBeforeResume, 0);
+  assert.equal(result.checkpoint.next_cursor, null);
+  assert.equal(result.checkpoint.pages_processed, 0);
+  assert.equal(result.checkpoint.consecutive_empty_pages, 0);
 });
 
 test('missing or repeated cursors fail instead of guessing progress', () => {
