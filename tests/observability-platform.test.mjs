@@ -34,6 +34,7 @@ function healthyObservationRow() {
     ingestion_running_runs: 0,
     ingestion_stuck_runs: 0,
     ingestion_failed_runs_24h: 0,
+    ingestion_unrecovered_failed_runs: 0,
     api_latest_fetched_at: '2026-12-27T23:05:00.000Z',
     api_error_responses_24h: 0,
     collection_cursor_latest_at: '2026-12-27T23:05:00.000Z',
@@ -90,6 +91,7 @@ function healthyObservationRow() {
     worker_latest_status: 'succeeded',
     worker_running_runs: 0,
     worker_failed_runs_24h: 0,
+    worker_unrecovered_failed_runs: 0,
     worker_stuck_runs: 0,
     agent_latest_catalog_at: '2026-12-27T23:00:00.000Z',
     agent_active_catalogs: 1,
@@ -439,6 +441,18 @@ test('snapshot requires the active catalog hash and compute the expected digest'
   assert.match(CAPTURE_HEALTH_SQL, /WHERE region = \$2/);
   assert.match(CAPTURE_HEALTH_SQL, /WHERE shop_id = \$3/);
   assert.match(CAPTURE_HEALTH_SQL, /scope_shop_id = \$3/);
+  assert.match(
+    CAPTURE_HEALTH_SQL,
+    /AS ingestion_unrecovered_failed_runs/,
+  );
+  assert.match(
+    CAPTURE_HEALTH_SQL,
+    /AS worker_unrecovered_failed_runs/,
+  );
+  assert.match(
+    CAPTURE_HEALTH_SQL,
+    /success\.command = run\.command/,
+  );
   assert.equal(fake.snapshots.length, 1);
   assert.equal(fake.queries.includes(CAPTURE_HEALTH_SQL.trim()), false);
   assert.equal(
@@ -534,6 +548,11 @@ test('health metrics count failures, backlog and zero external writes', () => {
     2,
   );
   assert.equal(
+    metricByStatus(result, 'data_ingestion_freshness')
+      .measurements.unrecoveredFailedRuns,
+    0,
+  );
+  assert.equal(
     metricByStatus(result, 'data_open_quality_issues').value,
     3,
   );
@@ -555,7 +574,12 @@ test('health metrics count failures, backlog and zero external writes', () => {
   );
   assert.equal(
     metricByStatus(result, 'control_plane_worker_health').status,
-    'critical',
+    'degraded',
+  );
+  assert.equal(
+    metricByStatus(result, 'control_plane_worker_health')
+      .measurements.unrecoveredFailedRuns,
+    0,
   );
   assert.equal(
     metricByStatus(result, 'agent_workforce_health').status,
@@ -567,6 +591,92 @@ test('health metrics count failures, backlog and zero external writes', () => {
   );
   assert.equal(result.metrics.scope.region, 'SG');
   assert.equal(result.metrics.scope.shopIds.length, 1);
+});
+
+test('recovered failures stay diagnostic while current worker failures stay critical', () => {
+  const recoveredWorker = healthyObservationRow();
+  recoveredWorker.worker_failed_runs_24h = 3;
+  recoveredWorker.worker_latest_status = 'succeeded';
+  recoveredWorker.worker_unrecovered_failed_runs = 0;
+  const recoveredWorkerResult = calculateObservationMetrics(recoveredWorker, {
+    capturedAt: FIXED_TIME,
+  });
+  const recoveredWorkerMetric = metricByStatus(
+    recoveredWorkerResult,
+    'control_plane_worker_health',
+  );
+  assert.equal(recoveredWorkerMetric.status, 'degraded');
+  assert.equal(recoveredWorkerMetric.measurements.failedRuns24h, 3);
+  assert.equal(recoveredWorkerMetric.measurements.unrecoveredFailedRuns, 0);
+
+  const unrecoveredWorker = healthyObservationRow();
+  unrecoveredWorker.worker_failed_runs_24h = 1;
+  unrecoveredWorker.worker_latest_status = 'running';
+  unrecoveredWorker.worker_unrecovered_failed_runs = 1;
+  const unrecoveredWorkerResult = calculateObservationMetrics(
+    unrecoveredWorker,
+    { capturedAt: FIXED_TIME },
+  );
+  const unrecoveredWorkerMetric = metricByStatus(
+    unrecoveredWorkerResult,
+    'control_plane_worker_health',
+  );
+  assert.equal(unrecoveredWorkerMetric.status, 'critical');
+  assert.equal(unrecoveredWorkerMetric.value, 1);
+
+  const latestFailed = healthyObservationRow();
+  latestFailed.worker_latest_status = 'failed';
+  latestFailed.worker_unrecovered_failed_runs = 1;
+  const latestFailedResult = calculateObservationMetrics(latestFailed, {
+    capturedAt: FIXED_TIME,
+  });
+  assert.equal(
+    metricByStatus(latestFailedResult, 'control_plane_worker_health').status,
+    'critical',
+  );
+
+  const stuckWorker = healthyObservationRow();
+  stuckWorker.worker_latest_status = 'running';
+  stuckWorker.worker_stuck_runs = 1;
+  const stuckWorkerResult = calculateObservationMetrics(stuckWorker, {
+    capturedAt: FIXED_TIME,
+  });
+  assert.equal(
+    metricByStatus(stuckWorkerResult, 'control_plane_worker_health').status,
+    'critical',
+  );
+});
+
+test('ingestion failures distinguish recovered history from current failures', () => {
+  const recovered = healthyObservationRow();
+  recovered.ingestion_failed_runs_24h = 7;
+  recovered.ingestion_unrecovered_failed_runs = 0;
+  const recoveredMetric = metricByStatus(
+    calculateObservationMetrics(recovered, { capturedAt: FIXED_TIME }),
+    'data_ingestion_freshness',
+  );
+  assert.equal(recoveredMetric.status, 'degraded');
+  assert.equal(recoveredMetric.measurements.failedRuns24h, 7);
+  assert.equal(recoveredMetric.measurements.unrecoveredFailedRuns, 0);
+
+  const unrecovered = healthyObservationRow();
+  unrecovered.ingestion_failed_runs_24h = 0;
+  unrecovered.ingestion_unrecovered_failed_runs = 1;
+  const unrecoveredMetric = metricByStatus(
+    calculateObservationMetrics(unrecovered, { capturedAt: FIXED_TIME }),
+    'data_ingestion_freshness',
+  );
+  assert.equal(unrecoveredMetric.status, 'degraded');
+  assert.equal(unrecoveredMetric.measurements.failedRuns24h, 0);
+  assert.equal(unrecoveredMetric.measurements.unrecoveredFailedRuns, 1);
+
+  const cleared = healthyObservationRow();
+  const clearedMetric = metricByStatus(
+    calculateObservationMetrics(cleared, { capturedAt: FIXED_TIME }),
+    'data_ingestion_freshness',
+  );
+  assert.equal(clearedMetric.status, 'healthy');
+  assert.equal(clearedMetric.measurements.unrecoveredFailedRuns, 0);
 });
 
 test('migration enforces immutable catalog, snapshot hash and append-only zero writes', async () => {

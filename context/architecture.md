@@ -30,9 +30,9 @@ TikTok API
 - 运维平台：只读恢复、case、动作日志和人工升级。
 - 来源平台：登记官方连接器、只读能力、阻塞原因和运行记录。
 - 调度平台：已实现目录发布、PostgreSQL 租约、心跳续租、有限退避、重叠记录、
-  依赖门禁和受控只读执行器；`TikTokControlPlaneWorker1m` 已显式启用
-  `--runtime-collectors`，9 个 Shop/Ads 任务由统一运行时执行，Boostware 4 个
-  任务由 `TikTokWmsMaintain15m` 整组独占，旧直接采集任务保持停用。
+  依赖门禁和受控只读执行器；10 个物理任务由统一运行时执行，包括 9 个
+  Shop/Ads 任务和 1 个 Boostware 整组维护任务。5 个 WMS 读取项是派生目录项，
+  不进入执行器注册表；旧 `TikTokWmsMaintain15m` 只保留为禁用回退入口。
 - Agent 平台：登记受治理角色和运行记录，只允许产出证据绑定提案。
 - 人工协作平台：投影内部待办和内部拉取路由，不拥有审批或派单权，不外部通知。
 - 可观测平台：只读采集 12 项内部指标并追加不可变健康快照。
@@ -75,10 +75,19 @@ sourceRegistry
 一个调度所有者；派生任务不独立执行，禁止旧 Windows 任务与统一运行时并行
 采集。详细边界见 `docs/scheduling-platform-architecture.md` 和 `DEC-0015`。
 
+快速控制面与长调度运行时分属两个计划任务：`TikTokControlPlaneWorker1m`
+每分钟运行 `control-plane-worker.mjs --once`，不执行长采集；
+`TikTokSchedulingRuntime1m` 每分钟运行 `scheduling-runtime-worker.mjs --once`，
+由统一运行时按租约领取到期只读任务。后者执行时间上限为 30 分钟，避免
+Boostware 整组维护被 55 秒超时终止。WMS 所有权收敛见 `DEC-0016`。
+
 ## 目标数据中台
 
 `DEC-0005` 将目标架构调整为“全业务域一次设计，先实施广告切片 A1–A8”。
-设计目标见 `docs/data-platform-target-architecture.md`。目标架构尚未部署。
+设计目标见 `docs/data-platform-target-architecture.md`。当前已部署 SG 单店
+官方只读采集、PostgreSQL、Parquet、调度、业务中台、工具工厂、协作、Agent、
+智能复核与可观测底座；下列 Airbyte、dlt、dbt、DuckDB 和 Metabase 仍是候选
+目标态，不能视为已部署。
 
 ```text
 Shop API ───────────────────────────────┐
@@ -102,6 +111,7 @@ GMV Max API -> dlt custom source ───────┘
 - 现有 Shop API 提供商品池和 SPU 到 SKU 映射。
 - 成本、利润、保本 ROAS、预算、止损和其他业务域采集本轮不启用。
 - A4 只保留接口边界，不创建、上传、启用广告或产生花费。
+- 仓库写入、面单下载、批量批准保持禁用；真实成本与利润继续为 `NULL`。
 
 ## 当前 Shop 链路分层职责
 

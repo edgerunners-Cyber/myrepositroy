@@ -193,7 +193,15 @@ function memoryPool() {
       if (
         query.startsWith('INSERT INTO intelligence.knowledge_review_action')
       ) {
-        if (parameters.length === 1) {
+        if (query.includes("'proposal_dismissed'")) {
+          actions.push({
+            proposalId: parameters[0],
+            actionCode: 'proposal_dismissed',
+            actorRole: parameters[1],
+            status: 'dismissed',
+            reasonSha256: parameters[2],
+          });
+        } else if (parameters.length === 1) {
           actions.push({
             proposalId: parameters[0],
             actionCode: 'proposal_created',
@@ -211,6 +219,22 @@ function memoryPool() {
           });
         }
         return { rows: [] };
+      }
+      if (
+        query.startsWith('SELECT proposal_id, dedupe_key')
+        && query.includes('FROM intelligence.knowledge_review_proposal')
+        && query.includes("WHERE status IN ('open', 'acknowledged')")
+      ) {
+        return {
+          rows: proposals
+            .filter(
+              (value) => ['open', 'acknowledged'].includes(value.status),
+            )
+            .map((value) => ({
+              proposal_id: value.proposalId,
+              dedupe_key: value.dedupeKey,
+            })),
+        };
       }
       if (
         query.startsWith('SELECT proposal_id, knowledge_id, knowledge_path')
@@ -233,6 +257,14 @@ function memoryPool() {
           (candidate) => candidate.proposalId === parameters[0],
         );
         assert.notEqual(value, undefined);
+        if (query.includes("SET status = 'dismissed'")) {
+          value.status = 'dismissed';
+          value.updatedAt = FIXED_TIME;
+          value.decidedAt = FIXED_TIME;
+          value.decidedByRole = parameters[1];
+          value.decisionReasonSha256 = parameters[2];
+          return { rows: [proposalRow(value)] };
+        }
         value.status = parameters[1];
         value.updatedAt = FIXED_TIME;
         value.decidedAt = ['completed', 'dismissed'].includes(parameters[1])
@@ -467,6 +499,78 @@ test('knowledge scan accepts CRLF front matter', async (t) => {
   assert.deepEqual(result.proposals, []);
 });
 
+test('knowledge scan accepts official URL arrays, MCP tool evidence and declared conflicts', async (t) => {
+  const common = [
+    'source_type: official-help-and-mcp',
+    'verified_at: 2026-12-28',
+    'review_by: 2027-02-01',
+  ];
+  const root = await knowledgeFixture(t, {
+    'official/url-array.md': [
+      '---',
+      'id: KB-OFF-101',
+      'title: URL array',
+      ...common,
+      'source_url:',
+      '  - https://example.test/one',
+      '  - https://example.test/two',
+      'status: active',
+      '---',
+      '',
+    ].join('\n'),
+    'official/mcp-tool.md': [
+      '---',
+      'id: KB-OFF-102',
+      'title: MCP tool',
+      ...common,
+      'source_tool: campaign_gmv_max_create',
+      'status: active',
+      '---',
+      '',
+    ].join('\n'),
+    'official/conflict.md': [
+      '---',
+      'id: KB-OFF-103',
+      'title: Declared conflict',
+      ...common,
+      'source_url: https://example.test/conflict',
+      'source_tools:',
+      '  - campaign_gmv_max_session_create',
+      '  - campaign_gmv_max_session_update',
+      'status: active-with-conflict',
+      '---',
+      '',
+    ].join('\n'),
+    'official/invalid-url.md': [
+      '---',
+      'id: KB-OFF-104',
+      'title: Invalid URL',
+      ...common,
+      'source_url:',
+      '  - https://example.test/valid',
+      '  - http://example.test/insecure',
+      'source_tool: campaign_gmv_max_create',
+      'status: active',
+      '---',
+      '',
+    ].join('\n'),
+  });
+  const result = await scanKnowledgeRegistry({
+    projectRoot: root,
+    asOf: '2026-12-28T00:00:00.000Z',
+  });
+  const byPath = new Map(
+    result.proposals.map((candidate) => [candidate.path, candidate]),
+  );
+  assert.equal(byPath.has('knowledge/official/url-array.md'), false);
+  assert.equal(byPath.has('knowledge/official/mcp-tool.md'), false);
+  assert.equal(byPath.has('knowledge/official/conflict.md'), false);
+  assert.equal(
+    byPath.get('knowledge/official/invalid-url.md').reasonCode,
+    'KNOWLEDGE_SOURCE_EVIDENCE_MISSING',
+  );
+});
+
 test('intelligence worker creates idempotent proposals without modification', async (t) => {
   const dueContent = knowledgeDocument({
     id: 'KB-LOC-001',
@@ -520,6 +624,44 @@ test('knowledge review idempotency preserves PostgreSQL date semantics', async (
   assert.equal(duplicate.created, false);
   assert.equal(duplicate.proposalId, created.proposalId);
   assert.equal(duplicate.reviewBy, '2027-01-24');
+});
+
+test('knowledge worker dismisses proposals that the current deterministic scan no longer detects', async (t) => {
+  const root = await knowledgeFixture(t, {
+    'local/due.md': knowledgeDocument({
+      id: 'KB-LOC-001',
+      review_by: '2027-01-05',
+    }),
+  });
+  const memory = memoryPool();
+  const service = new IntelligenceService({
+    pool: memory.pool,
+    id: memory.id,
+  });
+  const worker = new IntelligenceWorker({
+    service,
+    projectRoot: root,
+    now: () => new Date('2026-12-28T00:00:00.000Z'),
+  });
+  await worker.runOnce();
+  assert.equal(memory.proposals[0].status, 'open');
+
+  await fs.writeFile(
+    path.join(root, 'knowledge/local/due.md'),
+    knowledgeDocument({
+      id: 'KB-LOC-001',
+      review_by: '2027-03-01',
+    }),
+    'utf8',
+  );
+  const reconciled = await worker.runOnce();
+  assert.equal(reconciled.knowledge.reconciled.dismissed, 1);
+  assert.equal(memory.proposals[0].status, 'dismissed');
+  assert.equal(memory.proposals[0].decidedByRole, 'intelligence_worker');
+  assert.equal(
+    memory.actions.at(-1).actionCode,
+    'proposal_dismissed',
+  );
 });
 
 test('policy publication is idempotent, immutable and leaves one active release', async () => {

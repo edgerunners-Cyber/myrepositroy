@@ -365,6 +365,72 @@ export class IntelligenceService {
     });
   }
 
+  async reconcileKnowledgeReviews({
+    activeDedupeKeys,
+    actorRole = 'intelligence_worker',
+    reason = 'KNOWLEDGE_RULE_NO_LONGER_APPLIES',
+  }) {
+    if (
+      !Array.isArray(activeDedupeKeys)
+      || activeDedupeKeys.length > 5000
+      || activeDedupeKeys.some(
+        (value) => typeof value !== 'string' || !SHA256.test(value),
+      )
+    ) {
+      throw new Error('Knowledge review active dedupe keys invalid');
+    }
+    if (typeof actorRole !== 'string' || !ACTOR_ROLE.test(actorRole)) {
+      throw new Error('Knowledge review actor role invalid');
+    }
+    const reasonSha256 = sha256Bytes(
+      Buffer.from(requireText(reason, 'Knowledge review reason', 2000)),
+    );
+    const active = new Set(activeDedupeKeys);
+    return transaction(this.pool, async (client) => {
+      const current = (await client.query(
+        `SELECT proposal_id, dedupe_key
+           FROM intelligence.knowledge_review_proposal
+          WHERE status IN ('open', 'acknowledged')
+          ORDER BY proposal_id
+          FOR UPDATE`,
+      )).rows;
+      const dismissedProposalIds = [];
+      for (const row of current) {
+        if (active.has(row.dedupe_key)) continue;
+        const updated = (await client.query(
+          `UPDATE intelligence.knowledge_review_proposal
+              SET status = 'dismissed',
+                  updated_at = now(),
+                  decided_at = now(),
+                  decided_by_role = $2,
+                  decision_reason_sha256 = $3
+            WHERE proposal_id = $1
+              AND status IN ('open', 'acknowledged')
+            RETURNING proposal_id`,
+          [row.proposal_id, actorRole, reasonSha256],
+        )).rows[0];
+        if (!updated) {
+          throw new Error('Knowledge review automatic dismissal failed');
+        }
+        await client.query(
+          `INSERT INTO intelligence.knowledge_review_action (
+               proposal_id, action_code, actor_role,
+               result_status, reason_sha256
+           )
+           VALUES ($1, 'proposal_dismissed', $2, 'dismissed', $3)`,
+          [row.proposal_id, actorRole, reasonSha256],
+        );
+        dismissedProposalIds.push(String(row.proposal_id));
+      }
+      return {
+        inspected: current.length,
+        dismissed: dismissedProposalIds.length,
+        dismissedProposalIds,
+        externalWrites: 0,
+      };
+    });
+  }
+
   async listProposals({ status = 'open', limit = 50 } = {}) {
     if (
       !['all', 'open', 'acknowledged', 'completed', 'dismissed'].includes(status)

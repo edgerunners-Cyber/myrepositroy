@@ -1,7 +1,10 @@
 import crypto from 'node:crypto';
 import { sha256Json } from '../lib/domain-crypto.mjs';
 import { assertNoCredentialFields } from '../lib/control-plane-contracts.mjs';
-import { operationPolicy } from './policies.mjs';
+import {
+  operationPolicy,
+  READ_ONLY_RECHECK_CATEGORIES,
+} from './policies.mjs';
 
 const SOURCE_SYSTEMS = new Set([
   'tiktok',
@@ -303,16 +306,16 @@ export class OperationsPlatformService {
       });
       return { caseId, status: 'awaiting_human', automaticExternalWrite: false };
     }
-    const collectionRecheck = (
+    const readOnlyRecheck = (
       row.automatic_attempts >= 1
-      && row.category === 'collection_anomaly'
+      && READ_ONLY_RECHECK_CATEGORIES.includes(row.category)
       && row.status === 'awaiting_human'
     );
-    if (row.automatic_attempts >= 1 && !collectionRecheck) {
+    if (row.automatic_attempts >= 1 && !readOnlyRecheck) {
       await this.escalate(caseId, 'automatic_recovery_already_attempted');
       return { caseId, status: 'awaiting_human', automaticExternalWrite: false };
     }
-    if (!collectionRecheck) {
+    if (!readOnlyRecheck) {
       await this.pool.query(
         `UPDATE operations.case_file
             SET status = 'recovering', automatic_attempts = automatic_attempts + 1,
@@ -366,7 +369,7 @@ export class OperationsPlatformService {
         });
         return { caseId, status: 'resolved', externalWritePerformed: false };
       }
-      if (collectionRecheck) {
+      if (readOnlyRecheck) {
         return {
           caseId,
           status: 'awaiting_human',

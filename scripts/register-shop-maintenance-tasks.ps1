@@ -28,6 +28,7 @@ $scripts = @(
     'ops-maintenance.mjs',
     'maintain-wms.mjs',
     'control-plane-worker.mjs',
+    'scheduling-runtime-worker.mjs',
     'operator-api.mjs',
     'export-parquet.mjs',
     'publish-system-update.mjs'
@@ -131,19 +132,31 @@ $specifications = @(
             -RepetitionInterval (New-TimeSpan -Minutes 15) `
             -ErrorAction Stop
         Limit = New-TimeSpan -Minutes 30
-        Description = 'Run read-only WMS snapshot, detail, reconciliation, freshness, integrity and work-order maintenance every 15 minutes.'
+        Description = 'Retained disabled as an audited WMS rollback entry; the unified scheduler is the only WMS maintenance owner.'
     },
     [pscustomobject]@{
         Name = 'TikTokControlPlaneWorker1m'
         Script = 'scripts\control-plane-worker.mjs'
-        Arguments = '--once --runtime-collectors'
+        Arguments = '--once'
         Trigger = New-ScheduledTaskTrigger `
             -Once `
             -At $controlPlaneStart `
             -RepetitionInterval (New-TimeSpan -Minutes 1) `
             -ErrorAction Stop
         Limit = New-TimeSpan -Seconds 55
-        Description = 'Run the unified read-only scheduler runtime and governed control plane once a minute.'
+        Description = 'Run the fast governed control plane once a minute without long collectors.'
+    },
+    [pscustomobject]@{
+        Name = 'TikTokSchedulingRuntime1m'
+        Script = 'scripts\scheduling-runtime-worker.mjs'
+        Arguments = '--once'
+        Trigger = New-ScheduledTaskTrigger `
+            -Once `
+            -At $controlPlaneStart `
+            -RepetitionInterval (New-TimeSpan -Minutes 1) `
+            -ErrorAction Stop
+        Limit = New-TimeSpan -Minutes 30
+        Description = 'Run due read-only collectors through the unified leased scheduler.'
     },
     [pscustomobject]@{
         Name = 'TikTokControlPlaneOperatorApi'
@@ -201,7 +214,37 @@ foreach ($specification in $specifications) {
         -ErrorAction Stop | Out-Null
 }
 
-$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
+$singleOwnerRetiredTaskNames = @(
+    'TikTokWmsMaintain15m'
+)
+foreach ($retiredTaskName in $singleOwnerRetiredTaskNames) {
+    $retiredTask = Get-ScheduledTask `
+        -TaskName $retiredTaskName `
+        -ErrorAction Stop
+    if ($retiredTask.State -ne 'Disabled') {
+        Disable-ScheduledTask `
+            -TaskName $retiredTaskName `
+            -ErrorAction Stop | Out-Null
+    }
+}
+
+$continuouslyEnabledTaskNames = @(
+    'TikTokControlPlaneWorker1m',
+    'TikTokSchedulingRuntime1m',
+    'TikTokSystemAutoPublish15m'
+)
+foreach ($enabledTaskName in $continuouslyEnabledTaskNames) {
+    $enabledTask = Get-ScheduledTask `
+        -TaskName $enabledTaskName `
+        -ErrorAction Stop
+    if ($enabledTask.State -eq 'Disabled') {
+        Enable-ScheduledTask `
+            -TaskName $enabledTaskName `
+            -ErrorAction Stop | Out-Null
+    }
+}
+
+$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokSchedulingRuntime1m','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
 
 $operatorTask = Get-ScheduledTask -TaskName 'TikTokControlPlaneOperatorApi' -ErrorAction Stop
 if ($operatorTask.State -ne 'Running') {

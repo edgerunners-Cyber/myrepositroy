@@ -410,3 +410,24 @@ test('Boostware readback failure or non-confirmation is explicit', async () => {
   });
   assert.equal(checked.confirmed, false);
 });
+
+test('official readback rejects unregistered tool names without network', async () => {
+  let calls = 0;
+  const readback = new OfficialToolReadback({
+    fetchImpl: async () => {
+      calls += 1;
+      throw new Error('network must not run');
+    },
+    prepareTikTok: async () => tiktokCredentials(),
+    prepareBoostwareToken: async () => 'test-boostware-token',
+  });
+  await assert.rejects(
+    () => readback.read({
+      toolName: 'boostware.admin.delete_everything',
+      plan: {},
+      sent: { kind: 'accepted' },
+    }),
+    (error) => error.code === 'OFFICIAL_READBACK_TOOL_NOT_REGISTERED',
+  );
+  assert.equal(calls, 0);
+});

@@ -593,11 +593,24 @@ const connectors = [
     },
     capabilities: [
       {
+        id: 'wms.maintenance.read',
+        dataset: 'wms.maintenance',
+        accessMode: 'read_only',
+        executionOwner: 'data_platform',
+        state: 'enabled',
+        maximumExternalAttempts: 0,
+        requiresExactPlan: false,
+        requiresApproval: false,
+        requiresOfficialReadback: false,
+        schedule: { intervalMinutes: 15, maximumAgeMinutes: 60 },
+      },
+      {
         id: 'wms.warehouses.read',
         dataset: 'wms.warehouses',
         accessMode: 'read_only',
         executionOwner: 'data_platform',
         state: 'enabled',
+        derivedFromCapability: 'wms.maintenance.read',
         maximumExternalAttempts: 0,
         requiresExactPlan: false,
         requiresApproval: false,
@@ -610,6 +623,7 @@ const connectors = [
         accessMode: 'read_only',
         executionOwner: 'data_platform',
         state: 'enabled',
+        derivedFromCapability: 'wms.maintenance.read',
         maximumExternalAttempts: 0,
         requiresExactPlan: false,
         requiresApproval: false,
@@ -622,7 +636,7 @@ const connectors = [
         accessMode: 'read_only',
         executionOwner: 'data_platform',
         state: 'enabled',
-        derivedFromCapability: 'wms.orders.read',
+        derivedFromCapability: 'wms.maintenance.read',
         maximumExternalAttempts: 0,
         requiresExactPlan: false,
         requiresApproval: false,
@@ -635,6 +649,7 @@ const connectors = [
         accessMode: 'read_only',
         executionOwner: 'data_platform',
         state: 'enabled',
+        derivedFromCapability: 'wms.maintenance.read',
         maximumExternalAttempts: 0,
         requiresExactPlan: false,
         requiresApproval: false,
@@ -647,6 +662,7 @@ const connectors = [
         accessMode: 'read_only',
         executionOwner: 'data_platform',
         state: 'enabled',
+        derivedFromCapability: 'wms.maintenance.read',
         maximumExternalAttempts: 0,
         requiresExactPlan: false,
         requiresApproval: false,
@@ -671,7 +687,7 @@ const connectors = [
 
 export const SOURCE_CONNECTOR_CATALOG = deepFreeze({
   schemaVersion: 'source-connector-catalog.v1',
-  catalogVersion: '2026-12-28.2',
+  catalogVersion: '2026-12-28.3',
   connectors,
 });
 

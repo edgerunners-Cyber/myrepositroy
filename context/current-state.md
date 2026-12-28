@@ -1,6 +1,6 @@
 # 当前状态
 
-更新时间：2026-12-28T11:24:00Z
+更新时间：2026-12-28T11:53:00Z
 
 ## 阶段与门禁
 
@@ -17,21 +17,27 @@
 商品、SKU、库存、包裹每日；Ads reports 30 分钟，metadata/entities 每日，
 identity 每周；Parquet 每日 `02:05 +08:00` 发布。
 统一调度运行时已具备原子 claim、租约互斥、心跳续租、60/120 秒退避、三次耗尽
-阻塞、`outcome_unknown` 禁自动重试、重叠/依赖门禁和人工重排审计。13 个物理
-采集中 9 个 Shop/Ads 任务绑定固定只读脚本；Boostware 4 项仍由旧维护任务整组
-独占；2 个派生任务不重复调用 API。`external_writes = 0`。
-2026-12-28T11:17Z 已完成首次统一接管。`TikTokControlPlaneWorker1m` 显式运行
-`--runtime-collectors`，9 个 Shop/Ads 任务由统一运行时执行成功；Boostware
-4 项继续由 `TikTokWmsMaintain15m` 整组独占；11 个旧直接采集任务保持
-`Disabled`。当前 19 个调度项为 9 个 `scheduled`、10 个 `blocked`、0 个运行中、
-0 个退避、0 个 `outcome_unknown`，`external_writes = 0`。目录版本
-`2026-12-28.2`，SHA-256
-`67e3e9f95af58464bad0ed89e88eb1c2cf0216d779136b08a9d0ecd4d21f97ae`。
+阻塞、`outcome_unknown` 禁自动重试、重叠/依赖门禁和人工重排审计。运行时固定
+绑定 10 个只读物理任务：9 个 Shop/Ads 任务和 1 个 Boostware 整组生命周期
+任务；6 个派生任务不重复调用 API，`external_writes = 0`。
+2026-12-28T11:17Z 完成首次 Shop/Ads 统一接管；11:49–11:52Z 完成 Boostware
+整组生命周期生产切换。`TikTokWmsMaintain15m` 保持 `Disabled`，WMS 只有统一
+运行时一个所有者。WMS 调度运行
+`37792d15-f685-4a34-89d2-dfa21faf7b46` 成功，维护运行
+`e6988fc8-74d2-4246-854d-e0bda07dfed7` 成功；采集快照 6、明细刷新 76、
+对账 5 类、失败 0、健康发现 0、外部写入 0。空闲时 20 个调度项为
+10 个 `scheduled`、10 个 `blocked`、0 个运行中、0 个退避、0 个
+`outcome_unknown`。活动目录版本 `2026-12-28.3`：源目录 SHA-256
+`0ff0d03e6f4272a404f49e2af1495cb585cab0ef7098fab447aab94c24c65fab`，
+调度目录 SHA-256
+`31723848080784dc9054458f0cf329af867e1e61c802ec4f3f39b05fff4b1dcc`。
 
 ## 控制面与自动更新
 
 - Worker 每 1 分钟，审批 API 仅监听 `127.0.0.1:3210`，自动发布每 15 分钟；
-  `TikTokSystemAutoPublish15m` 只在验证与推送完成后恢复；本次已完成恢复。
+  `TikTokSystemAutoPublish15m` 在切换期间保持 `Disabled`，仅在最终验证通过、
+  无重叠、无 `outcome_unknown`、外部写入为 0 且推送完成后恢复；
+  `TikTokWmsMaintain15m` 切换后持续保持 `Disabled`。
 - 控制面固定执行 `sourceRegistry -> scheduleRegistry -> agentRegistry ->
   intelligenceReview -> collaborationSync -> observabilityCapture ->
   healthSnapshot`；非核心阶段失败只降级当轮。健康快照为
@@ -78,10 +84,10 @@ identity 每周；Parquet 每日 `02:05 +08:00` 发布。
   `wms_raw.object`，业务层保留版本与 `_current_v1`。
 - TikTok 与 WMS 库存分开；缺失写 `NULL`；PII、地址、面单、签名 URL 不进入
   普通表、日志或审批台；仓库写入、面单下载、批量批准禁用。
-- approved 映射与库存权威均为 0；跨来源只认
-  `wms.external_record_link.status='approved'`。未匹配 6,353 保持 `unmapped_*`，
-  出库历史版本差不表示缺单。真实只读基线：详情待办 0、根集合差异 0、
-  5 类对账成功。
+- 业务记录映射 approved 为 0；库存权威已批准 1 个仓库作用域，覆盖 1/1 个仓库。
+  跨来源只认 `wms.external_record_link.status='approved'`。未匹配记录保持
+  `unmapped_*`，出库历史版本差不表示缺单。真实只读基线：详情待办 0、根集合
+  差异 0、5 类对账成功。
 
 ## 已验证能力
 
@@ -102,13 +108,14 @@ identity 每周；Parquet 每日 `02:05 +08:00` 发布。
 ## 当前缺口
 
 - 客服会话与消息两条 A1 流为 `never`：官方 `TIKTOK_API_105005`，Token/应用缺少
-  endpoint scope；必须补齐 scope 并重新授权，本地不能绕过。其余 18 条流
-  `fresh`，完整性和变更扫描正常。
+  endpoint scope；必须补齐 scope 并重新授权，本地不能绕过。该问题已从历史 P1
+  运行失败收敛为 1 张 P2 `decision` / `waiting_decision` 工单，重复维护不再累加；
+  两条流成功采集后阻塞工单自动解决。其余 18 条流 `fresh`，完整性和变更扫描正常。
 - 未开放 Campaign `ENABLE`、`DELETE`、Max Delivery，及名称、排期、商品、视频
   更新；禁止任意工具透传或 `tool_execute`。尚无内部阈值触达后的无审批自动停投。
-- 统一运行时已接管 9 个 Shop/Ads 只读任务。Boostware 4 项仍由
-  `TikTokWmsMaintain15m` 整组独占；在完整生命周期迁移前不进入运行时，禁止
-  把同一物理采集交给两个所有者。
+- 统一运行时已接管 9 个 Shop/Ads 和 1 个 Boostware 整组维护只读任务。
+  `TikTokWmsMaintain15m` 保持 `Disabled`；WMS 物理所有权唯一，禁止恢复新旧
+  双所有者。
 
 ## 知识库与上下文
 
@@ -118,9 +125,15 @@ identity 每周；Parquet 每日 `02:05 +08:00` 发布。
 
 ## 最近验证
 
+- `2026-12-28` 客服 `105005` 工单收敛验收：正式维护后 18 条流 `fresh`、2 条
+  `never`、0 条 `failed`，未关闭工单 P1=0、P2=1；运维、客服和控制面测试
+  46/14/69 项全部通过。权限阻塞未绕过，也未伪造客服数据新鲜度。
 - `2026-12-28` 调度运行时验收：临时 PostgreSQL 迁移 69、临时库已清理、外部写
   0；正式库 69 迁移与控制面验收通过，`invalid_running_schedules = 0`。全量
-  测试 409 项：408 通过、0 失败、1 跳过；`context:audit` 0 错误 0 告警。
+  测试 423 项：422 通过、0 失败、1 跳过；`context:audit` 0 错误 0 告警。
+- `2026-12-28` Boostware 生命周期切换验收：WMS 调度运行与维护运行均
+  `succeeded`，无重复 `maintain-wms` 进程、无重叠、无 `outcome_unknown`、
+  外部写入 0；源/调度目录版本与 SHA-256 均匹配 `2026-12-28.3`。
 - 历史分层与身份分页验收保持通过；A1 为 18 `fresh`、2 `never`、0 `stale`、
   0 `failed`。Parquet 权威版本 12 表、150,642 行、60,499,021 字节，`fresh`。
   真实广告写入、预算调整、投放与花费均为 0。

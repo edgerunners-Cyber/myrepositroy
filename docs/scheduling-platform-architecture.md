@@ -9,17 +9,22 @@
 2026-12-28T11:17Z 已完成 SG 单店首次统一调度接管。
 `TikTokControlPlaneWorker1m` 显式使用 `--once --runtime-collectors`，由统一
 运行时执行 9 个 Shop/Ads 只读任务。11 个旧直接采集任务保持 `Disabled`，
-不再与运行时形成双所有者。Boostware 的 4 个只读任务继续由
-`TikTokWmsMaintain15m` 整组独占。
+不再与运行时形成双所有者。
+
+Boostware 的采集、映射、对账、健康检查和工单同步已按 `DEC-0016` 建模为
+一个受控生命周期任务 `boostware-sg.wms.maintenance.read`。目录与执行器
+迁移与生产切换均已完成；2026-12-28T11:49–11:52Z 的维护运行成功，
+`TikTokWmsMaintain15m` 保持 `Disabled`，统一运行时是 WMS 唯一所有者。
 
 ## 任务目录
 
 目录从 `source_platform.connector_catalog_release` 的只读 capability 派生。
-当前目录版本为 `2026-12-28.2`，共 19 个任务：
+当前目录版本为 `2026-12-28.3`，共 20 个任务：
 
-- 13 个 `enabled` 物理采集任务。
+- 10 个 `enabled` 物理采集任务：9 个 Shop/Ads 任务和 1 个 Boostware 整组
+  维护任务。
 - 2 个 `blocked` 任务：TikTok 客服会话和消息，官方接口返回权限阻塞。
-- 4 个 `planned` 任务：2 个派生任务、合规读取和 Marketing API 读取。
+- 8 个 `planned` 任务：6 个派生任务、合规读取和 Marketing API 读取。
 
 每个任务绑定 `connectorId`、`capabilityId`、`dataset`、UTC 周期、最大数据
 年龄、`singleton` 重叠策略、指数退避和依赖关系。错过运行只记录缺口，不追赶；
@@ -31,29 +36,33 @@
 
 - `tiktok-shop-sg.shop.returns.read` 派生自
   `tiktok-shop-sg.shop.after_sales.read`。
-- `boostware-sg.wms.packages.read` 派生自
-  `boostware-sg.wms.orders.read`。
+- `boostware-sg.wms.warehouses.read`、`boostware-sg.wms.orders.read`、
+  `boostware-sg.wms.packages.read`、`boostware-sg.wms.inventory.read` 和
+  `boostware-sg.wms.returns.read` 全部派生自
+  `boostware-sg.wms.maintenance.read`。
 
 派生任务在目录中为 `executionMode = "derived"`、`state = "planned"`，并通过
-`dependsOn` 指向唯一物理采集任务。执行器注册表不包含两个派生任务，因此不会
-发生双 API 调用或并发写同一业务表。
+`dependsOn` 指向唯一物理采集任务。执行器注册表不包含任何派生任务，因此不会
+发生双 API 调用或并发写同一业务表。6 个派生任务均不能独立执行；WMS 只通过
+一个物理任务持有完整生命周期。
 
 `tiktok-shop-sg.shop.compliance.read` 在取得官方数据源、字段契约和可靠采集
 脚本前保持 `planned`，不会在运行时反复登记执行器缺失。
 
-当前受控运行时执行器只绑定 9 个 Shop/Ads 只读任务，固定脚本、固定参数。
-Boostware 的 4 个只读任务暂不进入运行时执行器：其采集、映射、对账和工单
-生命周期仍由旧维护任务作为一个完整单元持有，单独绑定其中几个读取器会形成
-第二条并发采集路径。待整组生命周期迁移完成后再加入统一运行时。
+当前受控运行时执行器绑定 10 个物理只读任务，固定脚本、固定参数。
+`boostware-sg.wms.maintenance.read` 固定执行
+`scripts/maintain-wms.mjs --trigger=scheduled-runtime`。它按顺序完成仓库 API
+采集、SKU/订单/包裹精确映射提案、连接覆盖、对账、健康检查和工单同步，不能
+拆成 4 个独立采集器。
 
 当前执行所有权固定为：
 
 | 所有者 | 范围 | 约束 |
 | --- | --- | --- |
-| 统一调度运行时 | Ads account、entities、identity、report；Shop after_sales、orders、packages、products、tracking | 9 个固定只读执行器；禁止外部写入 |
-| `TikTokWmsMaintain15m` | Boostware warehouses、inventory、orders、returns | 整组生命周期唯一所有者；运行时不得领取 |
-| 物理任务派生层 | Shop returns、WMS packages | 不独立调用 API，不进入执行器注册表 |
-| 目录阻塞项 | 客服会话、客服消息、合规读取、Marketing API 读取 | 未达到数据源、权限或字段契约门禁 |
+| 统一调度运行时 | Ads account、entities、identity、report；Shop after_sales、orders、packages、products、tracking；Boostware 整组维护 | 10 个固定只读执行器；禁止外部写入 |
+| `TikTokWmsMaintain15m` | Boostware 旧入口 | 切换前保持独占；切换后保持 `Disabled`，不得与运行时并行 |
+| 物理任务派生层 | Shop returns；WMS warehouses、orders、packages、inventory、returns | 不独立调用 API，不进入执行器注册表 |
+| 目录门禁项 | 客服会话、客服消息、合规读取、Marketing API 读取 | 未达到数据源、权限或字段契约门禁 |
 
 ## 数据库边界
 
@@ -143,12 +152,29 @@ invalid_running_schedules = 0
 
 任何时刻都不得同时让旧计划任务和统一运行时执行同一个物理采集。
 
-本次接管目录版本为 `2026-12-28.2`，SHA-256 为
-`67e3e9f95af58464bad0ed89e88eb1c2cf0216d779136b08a9d0ecd4d21f97ae`。
-接管快照为 19 个调度项：9 个 `scheduled`、10 个 `blocked`、0 个运行中、
+历史首次接管快照（目录版本 `2026-12-28.2`，SHA-256 为
+`67e3e9f95af58464bad0ed89e88eb1c2cf0216d779136b08a9d0ecd4d21f97ae`）
+为 19 个调度项：9 个 `scheduled`、10 个 `blocked`、0 个运行中、
 0 个退避、0 个 `outcome_unknown`。9 个绑定任务均执行成功，外部写入为 0。
-4 个 WMS 项不进入运行时执行器，其维护新鲜度由唯一所有者
-`TikTokWmsMaintain15m` 保持。
+
+Boostware 生命周期迁移目录版本为 `2026-12-28.3`，SHA-256 为
+`31723848080784dc9054458f0cf329af867e1e61c802ec4f3f39b05fff4b1dcc`。
+切换验收已满足：
+
+```text
+TikTokWmsMaintain15m = Disabled
+boostware-sg.wms.maintenance.read = enabled
+WMS 物理任务 owner = 1
+maintenance run = succeeded
+schedule overlap = 0
+schedule outcome_unknown = 0
+schedule external_write_runs = 0
+```
+
+调度运行 `37792d15-f685-4a34-89d2-dfa21faf7b46` 与 WMS 维护运行
+`e6988fc8-74d2-4246-854d-e0bda07dfed7` 均 `succeeded`；空闲态 20 个
+调度项为 10 个 `scheduled`、10 个 `blocked`、0 个运行中、0 个退避、
+0 个 `outcome_unknown`。切换步骤、回退顺序和禁止并发约束见 `DEC-0016`。
 
 ## 命令
 

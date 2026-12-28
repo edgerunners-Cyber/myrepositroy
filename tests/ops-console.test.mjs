@@ -571,6 +571,8 @@ test('ops console is read-only, escapes text and preserves currency conflict', (
   assert.equal(html.includes('<form'), false);
   assert.equal(html.includes('<button'), false);
   assert.equal(html.includes('不支持批准、修改预算、创建、启用、暂停或停投广告'), true);
+  assert.equal(html.includes('http://127.0.0.1:3210/'), true);
+  assert.equal(html.includes('受控操作台'), true);
 });
 
 function renderStatusModel({

@@ -51,7 +51,10 @@ function collaborationPool() {
     if (query === 'BEGIN' || query === 'COMMIT' || query === 'ROLLBACK') {
       return { rows: [] };
     }
-    if (query.startsWith("SELECT set_config('collaboration.")) {
+    if (
+      query.startsWith('SELECT set_config(')
+      && query.includes("'collaboration.")
+    ) {
       return { rows: [] };
     }
     if (
@@ -121,6 +124,25 @@ function collaborationPool() {
             (row) => row.scope_shop_id === null || row.scope_shop_id === shopId,
           )
           .slice(0, limit),
+      };
+    }
+    if (
+      query.startsWith('SELECT todo_id, dedupe_key')
+      && query.includes('FROM collaboration_platform.todo')
+      && query.includes("WHERE status IN ('open', 'acknowledged')")
+    ) {
+      return {
+        rows: todos
+          .filter(
+            (todo) => (
+              ['open', 'acknowledged'].includes(todo.status)
+              && (
+                todo.scope_shop_id === parameters[0]
+                || todo.scope_shop_id === null
+              )
+            ),
+          )
+          .sort((left, right) => left.todo_id.localeCompare(right.todo_id)),
       };
     }
     if (query.startsWith('INSERT INTO collaboration_platform.todo')) {
@@ -215,6 +237,12 @@ function collaborationPool() {
         && !['completed', 'dismissed'].includes(candidate.status)
       ));
       if (!todo) return { rows: [] };
+      if (query.includes("SET status = 'dismissed'")) {
+        todo.status = 'dismissed';
+        todo.updated_at = parameters[1];
+        todo.resolved_at = parameters[1];
+        return { rows: [todo] };
+      }
       todo.status = parameters[1];
       todo.updated_at = parameters[2];
       todo.resolved_at = parameters[3];
@@ -443,6 +471,7 @@ test('collaboration sync projects restricted evidence hashes and is idempotent',
   assert.equal(first.externalWrites, 0);
   assert.equal(first.approvalAuthority, false);
   assert.equal(first.dispatchAuthority, false);
+  assert.equal(first.autoResolved, 0);
 
   const second = await service.syncTodos();
   assert.equal(second.created, 0);
@@ -468,6 +497,27 @@ test('collaboration sync projects restricted evidence hashes and is idempotent',
   ]);
   assert.deepEqual(listed[0].evidenceSha256s, [HASH_A]);
   assert.equal(listed[0].externalWrites, 0);
+});
+
+test('collaboration sync automatically resolves todos whose source is no longer active', async () => {
+  const fake = collaborationPool();
+  fake.sourceRows.push(sourceCandidate(19));
+  const service = serviceFor(fake, [
+    '00000000-0000-4000-8000-000000000199',
+    '00000000-0000-4000-8000-000000000209',
+  ]);
+  await service.publishCatalog();
+  await service.syncTodos();
+  assert.equal(fake.todos[0].status, 'open');
+
+  fake.sourceRows.length = 0;
+  const reconciled = await service.syncTodos();
+  assert.equal(reconciled.projected, 0);
+  assert.equal(reconciled.autoResolved, 1);
+  assert.deepEqual(reconciled.autoResolvedTodoIds, [fake.todos[0].todo_id]);
+  assert.equal(reconciled.externalWrites, 0);
+  assert.equal(fake.todos[0].status, 'dismissed');
+  assert.notEqual(fake.todos[0].resolved_at, null);
 });
 
 test('collaboration routing stays internal, category-bound and idempotent', async () => {

@@ -18,6 +18,12 @@ const KNOWLEDGE_SUBDIRECTORIES = Object.freeze([
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KNOWLEDGE_ID = /^KB-[A-Z]+-\d{3}$/;
 const REVIEW_REASON = /^[A-Z][A-Z0-9_.:-]{2,79}$/;
+const OFFICIAL_TOOL = /^[a-z][a-z0-9_.-]{2,119}$/;
+const ACTIVE_STATUSES = Object.freeze([
+  'active',
+  'verified',
+  'active-with-conflict',
+]);
 
 function checkedDate(value) {
   if (typeof value !== 'string' || !DATE.test(value)) return null;
@@ -28,6 +34,57 @@ function checkedDate(value) {
 
 function dayNumber(value) {
   return Math.floor(Date.parse(`${value}T00:00:00.000Z`) / 86_400_000);
+}
+
+function valueList(value) {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value) && value.length > 0) return value;
+  return null;
+}
+
+function validHttpsUrl(value) {
+  if (typeof value !== 'string' || /\s/.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function validOfficialSource(metadata) {
+  if (typeof metadata.source_type !== 'string') return false;
+  const urls = metadata.source_url === undefined
+    ? null
+    : valueList(metadata.source_url);
+  const sourceTool = metadata.source_tool === undefined
+    ? null
+    : valueList(metadata.source_tool);
+  const sourceTools = metadata.source_tools === undefined
+    ? null
+    : valueList(metadata.source_tools);
+  const providedToolField = metadata.source_tool !== undefined
+    || metadata.source_tools !== undefined;
+  const validUrls = urls !== null && urls.every(validHttpsUrl);
+  const validTool = sourceTool !== null
+    && sourceTool.every(
+      (value) => typeof value === 'string' && OFFICIAL_TOOL.test(value),
+    );
+  const validTools = sourceTools !== null
+    && sourceTools.every(
+      (value) => typeof value === 'string' && OFFICIAL_TOOL.test(value),
+    );
+  if (metadata.source_url !== undefined && !validUrls) return false;
+  if (
+    providedToolField
+    && (
+      (metadata.source_tool !== undefined && !validTool)
+      || (metadata.source_tools !== undefined && !validTools)
+    )
+  ) {
+    return false;
+  }
+  return validUrls || validTool || validTools;
 }
 
 function frontMatter(source) {
@@ -138,17 +195,13 @@ export async function scanKnowledgeRegistry({
     if (!invalid && !checkedDate(metadata.review_by)) {
       invalid = 'KNOWLEDGE_INVALID_REVIEW_BY';
     }
-    if (!invalid && !['active', 'verified'].includes(metadata.status)) {
+    if (!invalid && !ACTIVE_STATUSES.includes(metadata.status)) {
       invalid = 'KNOWLEDGE_TERMINAL_STATUS';
     }
     if (
       !invalid
       && relativePath.startsWith('knowledge/official/')
-      && (
-        typeof metadata.source_url !== 'string'
-        || !/^https:\/\//.test(metadata.source_url)
-        || typeof metadata.source_type !== 'string'
-      )
+      && !validOfficialSource(metadata)
     ) {
       invalid = 'KNOWLEDGE_SOURCE_EVIDENCE_MISSING';
     }

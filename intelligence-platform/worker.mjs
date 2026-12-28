@@ -10,6 +10,7 @@ export class IntelligenceWorker {
       !service
       || typeof service.publishPolicyCatalog !== 'function'
       || typeof service.proposeKnowledgeReview !== 'function'
+      || typeof service.reconcileKnowledgeReviews !== 'function'
     ) {
       throw new Error('Intelligence worker requires intelligence service');
     }
@@ -47,6 +48,11 @@ export class IntelligenceWorker {
         created: result.created,
       });
     }
+    const reconciliation = await this.service.reconcileKnowledgeReviews({
+      activeDedupeKeys: registry.proposals.map(
+        (candidate) => candidate.dedupeKey,
+      ),
+    });
     return {
       schemaVersion: 'intelligence-worker-result.v1',
       asOfDate: registry.asOfDate,
@@ -64,6 +70,7 @@ export class IntelligenceWorker {
         created,
         existing,
         proposals,
+        reconciled: reconciliation,
       },
       externalWrites: 0,
       knowledgeFilesModified: 0,

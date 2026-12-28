@@ -8,6 +8,7 @@ import {
 } from '../scheduling-platform/executors.mjs';
 
 const EXPECTED_TASKS = [
+  'boostware-sg.wms.maintenance.read',
   'tiktok-ads-sg.ads.account.read',
   'tiktok-ads-sg.ads.entities.read',
   'tiktok-ads-sg.ads.identity.read',
@@ -34,11 +35,19 @@ test('controlled collector allowlist maps only implemented read tasks', () => {
     false,
   );
   assert.equal(
+    CONTROLLED_COLLECTOR_TASKS.includes('boostware-sg.wms.warehouses.read'),
+    false,
+  );
+  assert.equal(
     CONTROLLED_COLLECTOR_TASKS.includes('boostware-sg.wms.inventory.read'),
     false,
   );
   assert.equal(
     CONTROLLED_COLLECTOR_TASKS.includes('boostware-sg.wms.orders.read'),
+    false,
+  );
+  assert.equal(
+    CONTROLLED_COLLECTOR_TASKS.includes('boostware-sg.wms.returns.read'),
     false,
   );
   assert.equal(
@@ -76,6 +85,28 @@ test('collector registry uses fixed scripts, fixed arguments and no shell', asyn
   assert.equal(calls[0].timeoutMs, 120000);
   assert.equal('shell' in calls[0], false);
   assert.equal(calls[0].args.some((argument) => argument.includes('&')), false);
+});
+
+test('Boostware maintenance is bound as one fixed read-only lifecycle task', async () => {
+  const calls = [];
+  const registry = createControlledCollectorRegistry({
+    projectRoot: 'C:\\fixed\\project',
+    nodePath: 'C:\\fixed\\node.exe',
+    runner: async (request) => {
+      calls.push(request);
+      return { status: 'succeeded', errorCode: null };
+    },
+  });
+
+  await registry['boostware-sg.wms.maintenance.read']({
+    taskId: 'boostware-sg.wms.maintenance.read',
+  });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].args, [
+    path.resolve('C:\\fixed\\project', 'scripts', 'maintain-wms.mjs'),
+    '--trigger=scheduled-runtime',
+  ]);
+  assert.equal('shell' in calls[0], false);
 });
 
 test('collector binding rejects a mismatched task identity', async () => {

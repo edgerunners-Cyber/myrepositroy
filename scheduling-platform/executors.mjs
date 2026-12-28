@@ -7,11 +7,11 @@ const PROJECT_ROOT = path.resolve(
   '..',
 );
 
-// BoostWare remains owned by the legacy maintenance task until that task's
-// collection, mapping, reconciliation and work-order lifecycle moves as one
-// controlled scheduler unit. Binding individual WMS readers here would create
-// a second collection path alongside that maintenance task.
 const BINDINGS = Object.freeze({
+  'boostware-sg.wms.maintenance.read': {
+    script: 'scripts/maintain-wms.mjs',
+    args: ['--trigger=scheduled-runtime'],
+  },
   'tiktok-ads-sg.ads.account.read': {
     script: 'scripts/collect-tiktok-ads-official-incremental.mjs',
     args: ['--profile=metadata'],

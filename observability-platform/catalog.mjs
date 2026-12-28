@@ -140,7 +140,7 @@ function metric({
 
 export const OBSERVABILITY_METRIC_CATALOG = deepFreeze({
   schemaVersion: 'observability-metric-catalog.v1',
-  catalogVersion: '2026-12-28.1',
+  catalogVersion: '2026-12-28.2',
   scope: {
     region: 'SG',
     shopIds: [...SG_SINGLE_SHOP_IDS],
@@ -277,12 +277,12 @@ export const OBSERVABILITY_METRIC_CATALOG = deepFreeze({
       domain: 'control_plane',
       title: 'Control-plane worker recent health',
       unit: 'count',
-      severityRule: 'critical_on_failed_or_stuck_worker_else_degraded_on_degraded_worker',
+      severityRule: 'critical_on_unrecovered_or_stuck_worker_else_degraded_on_historical_failures',
       sourceRefs: ['ops.control_plane_worker_run'],
       threshold: {
-        criticalFailedRuns24h: 1,
+        criticalUnrecoveredFailedRuns: 1,
         criticalStuckRuns: 1,
-        degradedTimeoutSeconds: 300,
+        degradedHistoricalFailedRuns: 1,
       },
     }),
     metric({

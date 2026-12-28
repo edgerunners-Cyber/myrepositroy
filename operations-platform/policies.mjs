@@ -46,6 +46,17 @@ const POLICIES = Object.freeze({
   }),
 });
 
+export const READ_ONLY_RECHECK_CATEGORIES = Object.freeze([
+  'mapping_blocked',
+  'dispatch_error',
+  'result_delivery_failed',
+  'collection_anomaly',
+]);
+
+export const READ_ONLY_RECHECK_POLICY_CODES = Object.freeze(
+  READ_ONLY_RECHECK_CATEGORIES.map((category) => POLICIES[category].policyCode),
+);
+
 export function operationPolicy(category) {
   if (!CATEGORIES.has(category) || !POLICIES[category]) {
     throw new Error('Operations signal category invalid');

@@ -8,6 +8,15 @@ const MAX_TEXT_LENGTH = 2_000;
 const SHOP_CIPHER = /^[A-Za-z0-9._~-]{8,500}$/;
 const PLATFORM_ID = /^\d{1,30}$/;
 const ENTITY_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/;
+const TIKTOK_TOOL_NAMES = new Set([
+  'tiktok.customer_service.reply',
+  'tiktok.customer_service.mark_read',
+]);
+const BOOSTWARE_TOOL_NAMES = new Set([
+  'boostware.order.cancel',
+  'boostware.shipment_package.update_delivery_status',
+  'boostware.return.update_tracking',
+]);
 
 function signTikTokRequest({ path, query, appSecret, body }) {
   const keys = Object.keys(query)
@@ -136,17 +145,10 @@ export class OfficialToolSender {
   }
 
   async send({ toolName, plan }) {
-    if (
-      toolName === 'tiktok.customer_service.reply'
-      || toolName === 'tiktok.customer_service.mark_read'
-    ) {
+    if (TIKTOK_TOOL_NAMES.has(toolName)) {
       return this.sendTikTok(toolName, plan);
     }
-    if (
-      toolName === 'boostware.order.cancel'
-      || toolName === 'boostware.shipment_package.update_delivery_status'
-      || toolName === 'boostware.return.update_tracking'
-    ) {
+    if (BOOSTWARE_TOOL_NAMES.has(toolName)) {
       return this.sendBoostware(toolName, plan);
     }
     throw new Error(`Official sender tool not registered: ${toolName}`);
@@ -433,13 +435,15 @@ export class OfficialToolReadback {
   }
 
   async read({ toolName, plan, sent }) {
-    if (
-      toolName === 'tiktok.customer_service.reply'
-      || toolName === 'tiktok.customer_service.mark_read'
-    ) {
+    if (TIKTOK_TOOL_NAMES.has(toolName)) {
       return this.readTikTok(toolName, plan, sent);
     }
-    return this.readBoostware(toolName, plan);
+    if (BOOSTWARE_TOOL_NAMES.has(toolName)) {
+      return this.readBoostware(toolName, plan);
+    }
+    throw Object.assign(new Error(`Official readback tool not registered: ${toolName}`), {
+      code: 'OFFICIAL_READBACK_TOOL_NOT_REGISTERED',
+    });
   }
 
   async readTikTok(toolName, plan, sent) {
@@ -561,9 +565,14 @@ export class OfficialToolReadback {
         (item) => String(item?.id ?? '') === plan.wmsPackageId,
       );
       confirmed = found?.lastMileStatus === plan.deliveryStatus;
-    } else {
+    } else if (toolName === 'boostware.return.update_tracking') {
       const tracking = String(payload.data.trackingNumber ?? '').trim();
       confirmed = tracking.toLowerCase() === plan.trackingNumber.trim().toLowerCase();
+    } else {
+      throw Object.assign(
+        new Error(`Official Boostware readback tool not registered: ${toolName}`),
+        { code: 'BOOSTWARE_READBACK_TOOL_NOT_REGISTERED' },
+      );
     }
     return {
       confirmed,

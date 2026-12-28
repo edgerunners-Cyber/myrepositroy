@@ -185,8 +185,8 @@ test('connector catalog is versioned, complete and excludes secret material', ()
   );
   assert.deepEqual(catalogSummary(), {
     connectorCount: 3,
-    capabilityCount: 30,
-    enabledReadCapabilities: 15,
+    capabilityCount: 31,
+    enabledReadCapabilities: 16,
     blockedReadCapabilities: 2,
     controlledWriteCapabilities: 7,
     disabledCapabilities: 4,
@@ -325,7 +325,7 @@ test('source platform service publishes once and records read-only runs', async 
   assert.equal(first.releaseId, ids[0]);
   assert.equal(first.catalogSha256, SOURCE_CONNECTOR_CATALOG_SHA256);
   assert.equal(first.connectorCount, 3);
-  assert.equal(first.capabilityCount, 30);
+  assert.equal(first.capabilityCount, 31);
   assert.deepEqual(events, ['BEGIN', 'COMMIT']);
   assert.equal(
     statements.some((sql) => sql.startsWith(
@@ -402,8 +402,8 @@ test('source platform service publishes once and records read-only runs', async 
   assert.equal(snapshot.activeCatalogVersion, SOURCE_CONNECTOR_CATALOG.catalogVersion);
   assert.equal(snapshot.activeCatalogSha256, SOURCE_CONNECTOR_CATALOG_SHA256);
   assert.equal(snapshot.connectorCount, 3);
-  assert.equal(snapshot.capabilityCount, 30);
-  assert.equal(snapshot.enabledReadCapabilities, 15);
+  assert.equal(snapshot.capabilityCount, 31);
+  assert.equal(snapshot.enabledReadCapabilities, 16);
   assert.equal(snapshot.blockedReadCapabilities, 2);
   assert.equal(snapshot.controlledWriteCapabilities, 7);
   assert.equal(snapshot.disabledCapabilities, 4);
@@ -440,7 +440,7 @@ test('worker publishes the catalog idempotently without external writes', async 
   assert.equal(first.catalog.created, true);
   assert.equal(second.catalog.created, false);
   assert.equal(first.catalog.connectorCount, 3);
-  assert.equal(first.catalog.capabilityCount, 30);
+  assert.equal(first.catalog.capabilityCount, 31);
   assert.equal(first.externalWrites, 0);
   assert.equal(second.externalWrites, 0);
 });
@@ -467,7 +467,7 @@ test('source platform verification requires migration, guards and one catalog', 
               active_catalog_version: SOURCE_CONNECTOR_CATALOG.catalogVersion,
               active_catalog_sha256: SOURCE_CONNECTOR_CATALOG_SHA256,
               connector_count: 3,
-              capability_count: 30,
+              capability_count: 31,
               enabled_read_capabilities: 16,
               blocked_read_capabilities: 2,
               controlled_write_capabilities: 7,

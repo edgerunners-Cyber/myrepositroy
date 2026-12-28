@@ -7,8 +7,10 @@ import {
   WMS_FRESHNESS_SLA_MINUTES,
   WMS_ROOT_DATASETS,
   WMS_MAINTENANCE_FAILURE_KEY,
+  WMS_STALE_RUN_MAX_AGE_MS,
   buildWmsFindings,
   buildWmsMaintenanceFailureFinding,
+  recoverStaleWmsMaintenanceRuns,
   syncWmsWorkOrders,
 } from '../lib/wms/maintenance.mjs';
 import {
@@ -135,6 +137,41 @@ test('WMS maintenance task failure creates one isolated P1 work order', () => {
   assert.equal(order.evidence.maintenanceDomain, 'wms');
   assert.equal(order.evidence.signal, 'maintenance_failure');
   assert.equal(order.evidence.errorCode, 'WMS_AUTH_FAILED');
+});
+
+test('stale WMS maintenance recovery closes only expired running rows', async () => {
+  const now = new Date('2026-12-28T11:30:00.000Z');
+  let captured;
+  const recovered = await recoverStaleWmsMaintenanceRuns(
+    {
+      async query(sql, params) {
+        captured = { sql, params };
+        return {
+          rows: [{
+            maintenance_run_id: 'stale-run',
+            trigger_source: 'manual',
+            started_at: '2026-12-28T10:04:02.131Z',
+            error_summary: 'WMS_MAINTENANCE_STALE_RECOVERY',
+          }],
+        };
+      },
+    },
+    now,
+  );
+  assert.equal(captured.params[0], now);
+  assert.equal(
+    captured.params[1].getTime(),
+    now.getTime() - WMS_STALE_RUN_MAX_AGE_MS,
+  );
+  assert.match(captured.sql, /WHERE status = 'running'/);
+  assert.match(captured.sql, /AND started_at < \$2/);
+  assert.match(captured.sql, /WMS_MAINTENANCE_STALE_RECOVERY/);
+  assert.deepEqual(recovered, [{
+    maintenance_run_id: 'stale-run',
+    trigger_source: 'manual',
+    started_at: '2026-12-28T10:04:02.131Z',
+    error_summary: 'WMS_MAINTENANCE_STALE_RECOVERY',
+  }]);
 });
 
 test('WMS work orders dedupe, reopen and resolve from observed health', async () => {

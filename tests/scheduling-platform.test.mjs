@@ -167,10 +167,10 @@ test('schedule catalog derives only internal read tasks from source catalog', ()
     sha256Json(SCHEDULE_TASK_CATALOG),
   );
   assert.deepEqual(scheduleCatalogSummary(), {
-    taskCount: 19,
-    enabledTaskCount: 13,
+    taskCount: 20,
+    enabledTaskCount: 10,
     blockedTaskCount: 2,
-    plannedTaskCount: 4,
+    plannedTaskCount: 8,
     externalWriteTaskCount: 0,
   });
   assert.equal(
@@ -189,8 +189,12 @@ test('schedule catalog derives only internal read tasks from source catalog', ()
     derived.map((task) => task.taskId).sort(),
     [
       'boostware-sg.wms.packages.read',
+      'boostware-sg.wms.inventory.read',
+      'boostware-sg.wms.orders.read',
+      'boostware-sg.wms.returns.read',
+      'boostware-sg.wms.warehouses.read',
       'tiktok-shop-sg.shop.returns.read',
-    ],
+    ].sort(),
   );
   assert.equal(
     derived.every(
@@ -203,6 +207,27 @@ test('schedule catalog derives only internal read tasks from source catalog', ()
   );
   assert.equal(compliance.state, 'planned');
   assert.equal(compliance.executionMode, 'collector');
+
+  const wmsMaintenance = SCHEDULE_TASK_CATALOG.tasks.find(
+    (task) => task.taskId === 'boostware-sg.wms.maintenance.read',
+  );
+  assert.equal(wmsMaintenance.state, 'enabled');
+  assert.equal(wmsMaintenance.executionMode, 'collector');
+  assert.equal(wmsMaintenance.schedule.intervalMinutes, 15);
+  assert.deepEqual(
+    SCHEDULE_TASK_CATALOG.tasks
+      .filter((task) => task.taskId.startsWith('boostware-sg.wms.'))
+      .filter((task) => task.executionMode === 'collector')
+      .map((task) => task.taskId),
+    ['boostware-sg.wms.maintenance.read'],
+  );
+  assert.equal(
+    derived
+      .filter((task) => task.taskId.startsWith('boostware-sg.wms.'))
+      .every((task) =>
+        task.dependsOn[0] === 'boostware-sg.wms.maintenance.read'),
+    true,
+  );
 });
 
 test('schedule catalog rejects writes, credentials and invalid dependencies', () => {
@@ -297,7 +322,7 @@ test('scheduling service publishes idempotently and audits run transitions', asy
 
   const first = await service.publishScheduleCatalog();
   assert.equal(first.created, true);
-  assert.equal(first.taskCount, 19);
+  assert.equal(first.taskCount, 20);
   assert.equal(first.externalWriteTaskCount, 0);
   const second = await service.publishScheduleCatalog();
   assert.equal(second.created, false);
@@ -329,8 +354,8 @@ test('scheduling service publishes idempotently and audits run transitions', asy
   );
   assert.equal((await service.listRuns()).length, 1);
   const snapshot = await service.snapshot();
-  assert.equal(snapshot.taskCount, 19);
-  assert.equal(snapshot.enabledTaskCount, 13);
+  assert.equal(snapshot.taskCount, 20);
+  assert.equal(snapshot.enabledTaskCount, 10);
   assert.equal(snapshot.externalWriteTaskCount, 0);
   assert.equal(snapshot.externalWriteTaskRuns, 0);
 });
@@ -354,7 +379,7 @@ test('scheduling worker publishes the catalog without external writes', async ()
   });
   const result = await worker.runOnce();
   assert.equal(result.schemaVersion, 'scheduling-platform-worker-result.v1');
-  assert.equal(result.catalog.taskCount, 19);
+  assert.equal(result.catalog.taskCount, 20);
   assert.equal(result.externalWrites, 0);
 });
 

@@ -1199,3 +1199,148 @@ test('read-only recovery never performs an external write and reports pending wo
     0,
   );
 });
+
+test('dispatch recovery binds the exact operator request and never retries a write', async () => {
+  const requestKey = 'operator-request-0001';
+  const signalCode = 'OPERATOR_REQUEST_NOT_ACCEPTED';
+  const signalKey =
+    `operator-api:operator.command:${requestKey}:${signalCode}`;
+  const scenarios = [
+    {
+      name: 'completed request',
+      rows: [{ request_key: requestKey, status: 'completed', error_code: null }],
+      healthy: true,
+      evidence: 'OPERATOR_REQUEST_COMPLETED',
+    },
+    {
+      name: 'terminal failed request',
+      rows: [{
+        request_key: requestKey,
+        status: 'failed',
+        error_code: signalCode,
+      }],
+      healthy: true,
+      evidence: 'OPERATOR_REQUEST_FAILED_TERMINAL',
+    },
+    {
+      name: 'abandoned request',
+      rows: [{
+        request_key: requestKey,
+        status: 'failed',
+        error_code: 'OPERATOR_REQUEST_ABANDONED',
+      }],
+      healthy: false,
+      evidence: 'OPERATOR_REQUEST_ABANDONED_REQUIRES_NEW_KEY',
+    },
+    {
+      name: 'processing request',
+      rows: [{ request_key: requestKey, status: 'processing', error_code: null }],
+      healthy: false,
+      evidence: 'OPERATOR_REQUEST_STILL_PROCESSING',
+    },
+    {
+      name: 'missing request',
+      rows: [],
+      healthy: false,
+      evidence: 'OPERATOR_REQUEST_BINDING_MISSING',
+    },
+  ];
+
+  for (const scenario of scenarios) {
+    const queries = [];
+    const handlers = new LocalReadOnlyRecoveryHandlers({
+      pool: {
+        async query(sql, params) {
+          queries.push({ sql, params });
+          if (sql.includes('JOIN operations.signal')) {
+            return { rows: [{ idempotency_key: signalKey }] };
+          }
+          if (sql.includes('business_platform.operator_request')) {
+            return { rows: scenario.rows };
+          }
+          throw new Error(`Unexpected query: ${sql}`);
+        },
+      },
+    });
+    const result = await handlers.dispatchError({ caseId: 'case-1' });
+    assert.equal(result.healthy, scenario.healthy, scenario.name);
+    assert.equal(result.externalWritePerformed, false, scenario.name);
+    assert.match(result.evidenceSha256, /^[0-9a-f]{64}$/, scenario.name);
+    assert.equal(
+      queries.filter(({ sql }) => /INSERT|UPDATE|DELETE/i.test(sql)).length,
+      0,
+      scenario.name,
+    );
+  }
+});
+
+test('dispatch recovery rejects missing and ambiguous request bindings', async () => {
+  const keys = [
+    'operator-api:operator.command:none:OPERATOR_REQUEST_NOT_ACCEPTED',
+    'operator-api:unknown-operation:request-0001:OPERATOR_REQUEST_NOT_ACCEPTED',
+    'not-an-operator-signal',
+  ];
+  for (const key of keys) {
+    const queries = [];
+    const handlers = new LocalReadOnlyRecoveryHandlers({
+      pool: {
+        async query(sql) {
+          queries.push(sql);
+          if (sql.includes('JOIN operations.signal')) {
+            return { rows: [{ idempotency_key: key }] };
+          }
+          if (sql.includes('business_platform.operator_request')) {
+            return { rows: [] };
+          }
+          throw new Error(`Unexpected query: ${sql}`);
+        },
+      },
+    });
+    const result = await handlers.dispatchError({ caseId: 'case-1' });
+    assert.equal(result.healthy, false, key);
+    assert.equal(result.externalWritePerformed, false, key);
+    assert.match(result.evidenceSha256, /^[0-9a-f]{64}$/, key);
+    assert.equal(
+      queries.filter((sql) => /INSERT|UPDATE|DELETE/i.test(sql)).length,
+      0,
+      key,
+    );
+  }
+
+  const handlers = new LocalReadOnlyRecoveryHandlers({
+    pool: {
+      async query(sql) {
+        if (sql.includes('JOIN operations.signal')) {
+          return {
+            rows: [{
+              idempotency_key:
+                'operator-api:operator.command:request-0001:OPERATOR:REQUEST:FAILED',
+            }],
+          };
+        }
+        return {
+          rows: [
+            {
+              request_key: 'request-0001',
+              status: 'completed',
+              error_code: null,
+            },
+            {
+              request_key: 'request-0001:OPERATOR',
+              status: 'completed',
+              error_code: null,
+            },
+          ],
+        };
+      },
+    },
+  });
+  const ambiguous = await handlers.dispatchError({ caseId: 'case-1' });
+  assert.equal(ambiguous.healthy, false);
+  assert.equal(ambiguous.externalWritePerformed, false);
+});
+
+test('read-only recovery registry includes dispatch errors', () => {
+  const handlers = new LocalReadOnlyRecoveryHandlers({ pool: {} });
+  assert.equal(typeof handlers.handlers().dispatch_error, 'function');
+});

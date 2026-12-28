@@ -1,7 +1,35 @@
 import { sha256Json } from '../lib/domain-crypto.mjs';
+import { READ_ONLY_RECHECK_POLICY_CODES } from './policies.mjs';
 
 function evidence(code) {
   return sha256Json({ schemaVersion: 'operations-source-evidence.v1', code });
+}
+
+const OPERATOR_API_OPERATIONS = Object.freeze([
+  'approval.decision',
+  'safety_event.action',
+  'operator.command',
+  'http',
+]);
+const OPERATOR_REQUEST_KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,199}$/;
+const OPERATOR_ERROR_CODE = /^[A-Z][A-Z0-9_.:-]{2,119}$/;
+
+function operatorErrorCode(value) {
+  const normalized = String(value ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_.:-]/g, '_')
+    .replace(/^_+/, '')
+    .slice(0, 120);
+  return OPERATOR_ERROR_CODE.test(normalized)
+    ? normalized
+    : 'OPERATOR_API_ERROR';
+}
+
+function operatorSafeRequestKey(value) {
+  return String(value ?? 'none')
+    .replace(/[^A-Za-z0-9_.:-]/g, '_')
+    .slice(0, 120);
 }
 
 export class OperationsWorker {
@@ -190,11 +218,14 @@ export class OperationsWorker {
         WHERE status IN ('open', 'recovering')
            OR (
              status = 'awaiting_human'
-             AND policy_code = 'collection.read_only.recheck'
+             AND policy_code = ANY($2::text[])
            )
         ORDER BY created_at
         LIMIT $1`,
-      [Math.max(1, Math.min(200, Number(limit) || 100))],
+      [
+        Math.max(1, Math.min(200, Number(limit) || 100)),
+        [...READ_ONLY_RECHECK_POLICY_CODES],
+      ],
     )).rows;
     const handled = [];
     for (const row of open) {
@@ -366,11 +397,93 @@ export class LocalReadOnlyRecoveryHandlers {
     };
   }
 
+  async dispatchError({ caseId }) {
+    const key = await this.keyFor(caseId);
+    if (typeof key !== 'string' || !key.startsWith('operator-api:')) {
+      return {
+        healthy: false,
+        evidenceSha256: evidence('DISPATCH_CASE_KEY_INVALID'),
+        externalWritePerformed: false,
+      };
+    }
+    const operation = OPERATOR_API_OPERATIONS.find((candidate) =>
+      key.startsWith(`operator-api:${candidate}:`));
+    if (!operation) {
+      return {
+        healthy: false,
+        evidenceSha256: evidence('DISPATCH_CASE_OPERATION_INVALID'),
+        externalWritePerformed: false,
+      };
+    }
+
+    const prefix = `operator-api:${operation}:`;
+    const candidates = (await this.pool.query(
+      `SELECT request_key, status, error_code
+         FROM business_platform.operator_request
+        WHERE operation = $1
+          AND starts_with($2, $3 || request_key || ':')`,
+      [operation, key, prefix],
+    )).rows;
+    const matches = candidates.filter((row) => {
+      if (!['processing', 'completed', 'failed'].includes(row.status)) {
+        return false;
+      }
+      if (!OPERATOR_REQUEST_KEY.test(row.request_key ?? '')) return false;
+      const safeKey = operatorSafeRequestKey(row.request_key);
+      const expectedPrefix = `${prefix}${safeKey}:`;
+      if (!key.startsWith(expectedPrefix)) return false;
+      const signalCode = key.slice(expectedPrefix.length);
+      if (!OPERATOR_ERROR_CODE.test(signalCode)) return false;
+      if (row.status === 'failed') {
+        return row.error_code === operatorErrorCode(signalCode);
+      }
+      return row.error_code === null || row.error_code === undefined;
+    });
+
+    if (matches.length !== 1) {
+      return {
+        healthy: false,
+        evidenceSha256: evidence(
+          matches.length > 1
+            ? 'DISPATCH_CASE_BINDING_AMBIGUOUS'
+            : 'OPERATOR_REQUEST_BINDING_MISSING',
+        ),
+        externalWritePerformed: false,
+      };
+    }
+    const request = matches[0];
+    if (request.status === 'completed') {
+      return {
+        healthy: true,
+        evidenceSha256: evidence('OPERATOR_REQUEST_COMPLETED'),
+        externalWritePerformed: false,
+      };
+    }
+    if (request.status === 'failed') {
+      const abandoned = request.error_code === 'OPERATOR_REQUEST_ABANDONED';
+      return {
+        healthy: !abandoned,
+        evidenceSha256: evidence(
+          abandoned
+            ? 'OPERATOR_REQUEST_ABANDONED_REQUIRES_NEW_KEY'
+            : 'OPERATOR_REQUEST_FAILED_TERMINAL',
+        ),
+        externalWritePerformed: false,
+      };
+    }
+    return {
+      healthy: false,
+      evidenceSha256: evidence('OPERATOR_REQUEST_STILL_PROCESSING'),
+      externalWritePerformed: false,
+    };
+  }
+
   handlers() {
     return {
       mapping_blocked: (input) => this.mappingBlocked(input),
       result_delivery_failed: (input) => this.resultDeliveryFailed(input),
       collection_anomaly: (input) => this.collectionAnomaly(input),
+      dispatch_error: (input) => this.dispatchError(input),
     };
   }
 }

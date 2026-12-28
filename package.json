@@ -113,6 +113,7 @@
     "source-platform:verify": "node scripts/source-platform.mjs verify",
     "test:source-platform": "node --test tests/source-platform.test.mjs",
     "scheduling-platform:run": "node scripts/scheduling-platform.mjs run",
+    "scheduling-platform:runtime": "node scripts/scheduling-runtime-worker.mjs --once",
     "scheduling-platform:requeue": "node scripts/scheduling-platform.mjs requeue",
     "scheduling-platform:status": "node scripts/scheduling-platform.mjs status",
     "scheduling-platform:verify": "node scripts/scheduling-platform.mjs verify",

@@ -87,19 +87,19 @@ async function run() {
     dependent.dependsOn = [parent.taskId];
 
     const release = await service.publishScheduleCatalog(catalog);
-    assert.equal(release.taskCount, 19);
+    assert.equal(release.taskCount, 20);
     const synced = await runtime.syncTaskSchedules({
       catalog,
       at: at(),
     });
-    assert.equal(synced.inserted, 19);
+    assert.equal(synced.inserted, 20);
     const schedules = await runtime.listSchedules({ limit: 50 });
-    assert.equal(schedules.length, 19);
+    assert.equal(schedules.length, 20);
     assert.equal(schedules.every((row) => row.runtimeState === 'blocked'), true);
     const enabledSchedules = schedules.filter(
       (row) => row.catalogState === 'enabled',
     );
-    assert.equal(enabledSchedules.length, 13);
+    assert.equal(enabledSchedules.length, 10);
     assert.equal(
       enabledSchedules.every(
         (row) => row.skipReason === 'CATALOG_REENABLED_REQUIRES_REQUEUE',
@@ -108,7 +108,7 @@ async function run() {
     );
     assert.equal(
       (await runtime.syncTaskSchedules({ catalog, at: at(1000) })).unchanged,
-      19,
+      20,
     );
     assert.equal((await service.verify()).ok, true);
 
@@ -446,6 +446,27 @@ async function run() {
       overlapRuns.filter((run) => run.status === 'skipped_overlap').length,
       1,
     );
+
+    const transitionedCatalog = structuredClone(catalog);
+    transitionedCatalog.catalogVersion = '2026-12-28.4';
+    transitionedCatalog.derivedFromSourceCatalogVersion = '2026-12-28.4';
+    const transitionedTask = transitionedCatalog.tasks.find(
+      (task) => task.taskId === parent.taskId,
+    );
+    transitionedTask.state = 'planned';
+    await service.publishScheduleCatalog(transitionedCatalog);
+    const transitioned = await runtime.syncTaskSchedules({
+      catalog: transitionedCatalog,
+      at: at(intervalMs + 3000),
+    });
+    assert.equal(transitioned.updated, 20);
+    const transitionedSchedule = (
+      await runtime.listSchedules({ taskId: parent.taskId })
+    )[0];
+    assert.equal(transitionedSchedule.catalogVersion, '2026-12-28.4');
+    assert.equal(transitionedSchedule.catalogState, 'planned');
+    assert.equal(transitionedSchedule.runtimeState, 'blocked');
+    assert.equal(transitionedSchedule.skipReason, 'CATALOG_PLANNED');
 
     const writes = (await pool.query(
       `SELECT count(*)::int AS count

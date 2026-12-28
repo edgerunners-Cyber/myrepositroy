@@ -351,8 +351,8 @@ export class SchedulingPlatformRuntimeService {
                       WHEN $9 THEN 0
                       ELSE attempt
                   END,
-                  skip_reason = $11,
-                  updated_at = $12
+                  skip_reason = $10,
+                  updated_at = $11
             WHERE task_id = $1
               AND lease_token IS NULL`,
           [
@@ -365,7 +365,6 @@ export class SchedulingPlatformRuntimeService {
             task.retry.baseSeconds,
             task.retry.maximumSeconds,
             resetRuntime,
-            null,
             nextSkipReason,
             timestamp,
           ],

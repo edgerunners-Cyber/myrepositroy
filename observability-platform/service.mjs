@@ -50,6 +50,19 @@ SELECT
       AND COALESCE(completed_at, started_at)
           > $1::timestamptz - interval '24 hours')
     AS ingestion_failed_runs_24h,
+  (SELECT count(*)
+     FROM meta.ingestion_run run
+    WHERE run.region = $2
+      AND run.status IN ('failed', 'partial')
+      AND COALESCE(run.completed_at, run.started_at)
+          > COALESCE((
+            SELECT max(COALESCE(success.completed_at, success.started_at))
+              FROM meta.ingestion_run success
+             WHERE success.region = run.region
+               AND success.command = run.command
+               AND success.status = 'succeeded'
+          ), '-infinity'::timestamptz))
+    AS ingestion_unrecovered_failed_runs,
   (SELECT max(fetched_at)
      FROM meta.api_response
     WHERE region = $2
@@ -388,6 +401,16 @@ SELECT
       AND started_at > $1::timestamptz - interval '24 hours')
     AS worker_failed_runs_24h,
   (SELECT count(*)
+     FROM ops.control_plane_worker_run run
+    WHERE run.status IN ('degraded', 'failed')
+      AND COALESCE(run.finished_at, run.started_at)
+          > COALESCE((
+            SELECT max(COALESCE(success.finished_at, success.started_at))
+              FROM ops.control_plane_worker_run success
+             WHERE success.status = 'succeeded'
+          ), '-infinity'::timestamptz))
+    AS worker_unrecovered_failed_runs,
+  (SELECT count(*)
      FROM ops.control_plane_worker_run
     WHERE status = 'running'
       AND started_at < $1::timestamptz - interval '5 minutes')
@@ -565,6 +588,10 @@ export function calculateObservationMetrics(
     source.ingestion_failed_runs_24h,
     'ingestion_failed_runs_24h',
   );
+  const ingestionUnrecoveredFailed = count(
+    source.ingestion_unrecovered_failed_runs,
+    'ingestion_unrecovered_failed_runs',
+  );
   const ingestionStuck = count(
     source.ingestion_stuck_runs,
     'ingestion_stuck_runs',
@@ -592,6 +619,7 @@ export function calculateObservationMetrics(
       ? 'critical'
       : ingestionAge > 93_600
         || ingestionFailed > 0
+        || ingestionUnrecoveredFailed > 0
         || apiErrors > 0
         || cursorFailures > 0
         ? 'degraded'
@@ -768,6 +796,10 @@ export function calculateObservationMetrics(
     source.worker_failed_runs_24h,
     'worker_failed_runs_24h',
   );
+  const workerUnrecoveredFailed = count(
+    source.worker_unrecovered_failed_runs,
+    'worker_unrecovered_failed_runs',
+  );
   const workerStuck = count(
     source.worker_stuck_runs,
     'worker_stuck_runs',
@@ -784,11 +816,12 @@ export function calculateObservationMetrics(
     ? rawWorkerStatus
     : 'unknown';
   const workerStatus = (
-    workerFailed > 0
+    workerUnrecoveredFailed > 0
     || workerStuck > 0
     || workerLatestStatus === 'failed'
       ? 'critical'
-      : workerLatestStatus === 'degraded'
+      : workerFailed > 0
+        || workerLatestStatus === 'degraded'
         || workerLatestStatus === 'unknown'
         ? 'degraded'
         : 'healthy'
@@ -850,6 +883,7 @@ export function calculateObservationMetrics(
         runningRuns: ingestionRunning,
         stuckRuns: ingestionStuck,
         failedRuns24h: ingestionFailed,
+        unrecoveredFailedRuns: ingestionUnrecoveredFailed,
         apiErrorResponses24h: apiErrors,
         cursorsWithFailures: cursorFailures,
         maxConsecutiveFailures: maxCursorFailures,
@@ -993,12 +1027,13 @@ export function calculateObservationMetrics(
       metricId: 'control_plane_worker_health',
       catalog,
       status: workerStatus,
-      value: workerFailed + workerStuck,
+      value: workerUnrecoveredFailed + workerStuck,
       observedAt: storedTimestamp(source.worker_latest_run_at),
       measurements: {
         latestStatus: workerLatestStatus,
         runningRuns: workerRunning,
         failedRuns24h: workerFailed,
+        unrecoveredFailedRuns: workerUnrecoveredFailed,
         stuckRuns: workerStuck,
       },
     }),

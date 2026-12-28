@@ -5,6 +5,7 @@ import {
   STREAM_DEFINITIONS,
   applyIncrementalVersions,
   buildChangeEventKey,
+  classifyCollectorRunBlockage,
   classifyCollectionObjectPages,
   classifySkuIdentityIntegrity,
   classifyFreshness,
@@ -22,6 +23,8 @@ import {
   selectObjectsToVerify,
   shouldRunFullIntegrity,
   shouldRecoverStaleRun,
+  syncFreshnessOrders,
+  syncRunFailureOrders,
   tryAcquireMaintenanceLocks,
   validateCollectionPayload,
 } from '../lib/ops-maintenance.mjs';
@@ -62,6 +65,142 @@ function fakeLockClient({ acquire = [], unlock = [], query = null } = {}) {
   };
 }
 
+function fakeWorkOrderClient({ runs = [], orders = {} } = {}) {
+  const terminal = new Set(['resolved', 'closed']);
+  let nextId = 1;
+  const state = new Map();
+  for (const [dedupeKey, order] of Object.entries(orders)) {
+    state.set(dedupeKey, {
+      work_order_id: String(nextId++),
+      dedupe_key: dedupeKey,
+      severity: 'P1',
+      category: 'run_failure',
+      stream_key: null,
+      title: dedupeKey,
+      summary: dedupeKey,
+      evidence: {},
+      status: 'open',
+      occurrence_count: 1,
+      resolution: null,
+      ...order,
+    });
+  }
+  let currentRuns = runs;
+  return {
+    orders: state,
+    setRuns(nextRuns) {
+      currentRuns = nextRuns;
+    },
+    async query(sql, params = []) {
+      if (sql.includes('FROM meta.ingestion_run')) {
+        return {
+          rows: currentRuns.filter((run) => params[0].includes(run.command)),
+        };
+      }
+      if (
+        sql.includes('SELECT work_order_id, status')
+        && sql.includes('FROM ops.work_order')
+      ) {
+        const current = state.get(params[0]);
+        return {
+          rowCount: current ? 1 : 0,
+          rows: current ? [{ ...current }] : [],
+        };
+      }
+      if (sql.includes('INSERT INTO ops.work_order')) {
+        const [
+          dedupeKey,
+          severity,
+          category,
+          streamKey,
+          title,
+          summary,
+          evidence,
+          status,
+        ] = params;
+        state.set(dedupeKey, {
+          work_order_id: String(nextId++),
+          dedupe_key: dedupeKey,
+          severity,
+          category,
+          stream_key: streamKey,
+          title,
+          summary,
+          evidence: JSON.parse(evidence),
+          status,
+          occurrence_count: 1,
+          resolution: null,
+        });
+        return { rowCount: 1, rows: [] };
+      }
+      if (
+        sql.includes('UPDATE ops.work_order')
+        && sql.includes('occurrence_count')
+      ) {
+        const [
+          dedupeKey,
+          severity,
+          category,
+          streamKey,
+          title,
+          summary,
+          evidence,
+          status,
+          reopening,
+        ] = params;
+        const current = state.get(dedupeKey);
+        if (!current) throw new Error(`Missing work order: ${dedupeKey}`);
+        Object.assign(current, {
+          severity,
+          category,
+          stream_key: streamKey,
+          title,
+          summary,
+          evidence: JSON.parse(evidence),
+          status,
+          occurrence_count:
+            current.occurrence_count + (reopening ? 1 : 0),
+          resolution: reopening ? null : current.resolution,
+        });
+        return { rowCount: 1, rows: [] };
+      }
+      if (
+        sql.includes("SET status = 'resolved'")
+        && sql.includes('WHERE dedupe_key = $1')
+      ) {
+        const current = state.get(params[0]);
+        if (current && !terminal.has(current.status)) {
+          current.status = 'resolved';
+          current.resolution = params[1];
+        }
+        return { rowCount: current ? 1 : 0, rows: [] };
+      }
+      if (
+        sql.includes('SELECT dedupe_key')
+        && sql.includes('FROM ops.work_order')
+        && sql.includes('evidence->>\'command\'')
+      ) {
+        const category = sql.includes("category = 'decision'")
+          ? 'decision'
+          : 'run_failure';
+        return {
+          rows: [...state.values()]
+            .filter((order) =>
+              order.category === category
+              && !terminal.has(order.status)
+              && params[0].includes(order.evidence?.command),
+            )
+            .map((order) => ({
+              dedupe_key: order.dedupe_key,
+              command: order.evidence?.command ?? null,
+            })),
+        };
+      }
+      throw new Error(`Unexpected work-order SQL in mock: ${sql}`);
+    },
+  };
+}
+
 function observedVersion({
   hash,
   firstSeenAt,
@@ -89,6 +228,172 @@ test('A1 registry excludes finance and warehouse streams', () => {
   assert.equal(
     STREAM_DEFINITIONS.every((item) => item.ingestWatermarkColumn),
     true,
+  );
+});
+
+test('collector blocker classification only trusts the safe official code', () => {
+  assert.deepEqual(
+    classifyCollectorRunBlockage({
+      command: 'customer_service.collect',
+      errorMessage: JSON.stringify({
+        code: 'TIKTOK_API_105005',
+        fingerprint: 'a'.repeat(16),
+        raw: 'must-not-be-persisted',
+      }),
+    }),
+    {
+      blockageKind: 'external_permission_blockage',
+      capability: 'customer_service_metadata',
+      officialApiCode: 'TIKTOK_API_105005',
+      requiredAction:
+        'enable_endpoint_scope_verify_granted_scopes_and_reauthorize',
+    },
+  );
+  assert.equal(
+    classifyCollectorRunBlockage({
+      command: 'customer_service.collect',
+      errorMessage: 'TIKTOK_API_105005 because of another error',
+    }),
+    null,
+  );
+  assert.equal(
+    classifyCollectorRunBlockage({
+      command: 'collect/orders',
+      errorMessage: '{"code":"TIKTOK_API_105005"}',
+    }),
+    null,
+  );
+});
+
+test('customer-service 105005 converges P1 orders into one waiting decision', async () => {
+  const customerStreams = STREAM_DEFINITIONS.filter(
+    (item) => item.collectorCommand === 'customer_service.collect',
+  );
+  const statuses = customerStreams.map((item) => ({
+    streamKey: item.streamKey,
+    status: 'never',
+    ageSeconds: null,
+    slaSeconds: item.slaMinutes * 60,
+    lastObservedAt: null,
+    rowCount: 0,
+  }));
+  const client = fakeWorkOrderClient({
+    orders: {
+      'run_failure:customer_service.collect': {
+        category: 'run_failure',
+        evidence: { command: 'customer_service.collect' },
+      },
+      'stream_freshness:shop.sg.customer_conversations': {
+        category: 'freshness',
+        stream_key: 'shop.sg.customer_conversations',
+      },
+      'stream_freshness:shop.sg.customer_messages': {
+        category: 'freshness',
+        stream_key: 'shop.sg.customer_messages',
+      },
+    },
+    runs: [{
+      run_id: '105005-run',
+      command: 'customer_service.collect',
+      status: 'failed',
+      started_at: '2026-12-28T09:49:35.870Z',
+      completed_at: '2026-12-28T09:49:40.835Z',
+      error_message: JSON.stringify({
+        code: 'TIKTOK_API_105005',
+        fingerprint: 'b'.repeat(16),
+        raw: 'must-not-be-persisted',
+      }),
+    }],
+  });
+
+  const first = await syncRunFailureOrders(client, customerStreams);
+  assert.equal(first.opened, 1);
+  assert.deepEqual(
+    [...first.blockedStreamKeys].sort(),
+    customerStreams.map((item) => item.streamKey).sort(),
+  );
+  const openedFreshness = await syncFreshnessOrders(
+    client,
+    statuses,
+    customerStreams,
+    first.blockedStreamKeys,
+  );
+  assert.equal(openedFreshness, 0);
+  assert.equal(
+    client.orders.get('run_failure:customer_service.collect').status,
+    'resolved',
+  );
+  for (const item of customerStreams) {
+    assert.equal(
+      client.orders.get(`stream_freshness:${item.streamKey}`).status,
+      'resolved',
+    );
+  }
+  const blockage = client.orders.get(
+    'capability_blockage:customer_service.collect',
+  );
+  assert.equal(blockage.status, 'waiting_decision');
+  assert.equal(blockage.severity, 'P2');
+  assert.equal(blockage.category, 'decision');
+  assert.equal(blockage.evidence.officialApiCode, 'TIKTOK_API_105005');
+  assert.equal(blockage.evidence.runId, '105005-run');
+  assert.deepEqual(
+    blockage.evidence.affectedStreams,
+    customerStreams.map((item) => item.streamKey),
+  );
+  assert.equal(
+    JSON.stringify([...client.orders.values()]).includes(
+      'must-not-be-persisted',
+    ),
+    false,
+  );
+
+  const repeated = await syncRunFailureOrders(client, customerStreams);
+  assert.equal(repeated.opened, 0);
+  assert.equal(blockage.occurrence_count, 1);
+
+  client.setRuns([{
+    run_id: 'successful-run',
+    command: 'customer_service.collect',
+    status: 'succeeded',
+    started_at: '2026-12-28T10:00:00.000Z',
+    completed_at: '2026-12-28T10:00:02.000Z',
+    error_message: null,
+  }]);
+  const recovered = await syncRunFailureOrders(client, customerStreams);
+  assert.equal(recovered.opened, 0);
+  assert.equal(recovered.blockedStreamKeys.size, 0);
+  assert.equal(blockage.status, 'resolved');
+});
+
+test('non-permission collector failures remain P1 run failures', async () => {
+  const customerStreams = STREAM_DEFINITIONS.filter(
+    (item) => item.collectorCommand === 'customer_service.collect',
+  );
+  const client = fakeWorkOrderClient({
+    runs: [{
+      run_id: 'real-failure',
+      command: 'customer_service.collect',
+      status: 'failed',
+      started_at: '2026-12-28T09:49:35.870Z',
+      completed_at: '2026-12-28T09:49:40.835Z',
+      error_message: '{"code":"TIKTOK_API_500001","fingerprint":"cccccccccccccccc"}',
+    }],
+  });
+  const result = await syncRunFailureOrders(client, customerStreams);
+  assert.equal(result.opened, 1);
+  assert.equal(result.blockedStreamKeys.size, 0);
+  assert.equal(
+    client.orders.get('run_failure:customer_service.collect').status,
+    'open',
+  );
+  assert.equal(
+    client.orders.get('run_failure:customer_service.collect').severity,
+    'P1',
+  );
+  assert.equal(
+    client.orders.has('capability_blockage:customer_service.collect'),
+    false,
   );
 });
 

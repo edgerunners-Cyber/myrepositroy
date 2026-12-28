@@ -440,8 +440,10 @@ export class CollaborationPlatformService {
       let created = 0;
       let existing = 0;
       const todoIds = [];
+      const activeDedupeKeys = new Set();
       for (const row of rows) {
         const candidate = candidateRecord(row, catalog);
+        activeDedupeKeys.add(candidate.dedupeKey);
         const todoId = this.id();
         const inserted = (await client.query(
           `INSERT INTO collaboration_platform.todo (
@@ -477,12 +479,63 @@ export class CollaborationPlatformService {
           existing += 1;
         }
       }
+      const cappedAtLimit = rows.length === validatedLimit;
+      let autoResolved = 0;
+      const autoResolvedTodoIds = [];
+      if (!cappedAtLimit) {
+        const openRows = (await client.query(
+          `SELECT todo_id, dedupe_key
+             FROM collaboration_platform.todo
+            WHERE status IN ('open', 'acknowledged')
+              AND (scope_shop_id = $1 OR scope_shop_id IS NULL)
+            ORDER BY todo_id
+            FOR UPDATE`,
+          [shopId],
+        )).rows;
+        for (const row of openRows) {
+          if (activeDedupeKeys.has(row.dedupe_key)) continue;
+          await client.query(
+            `SELECT set_config('collaboration.actor_role', 'system', true)`,
+          );
+          await client.query(
+            `SELECT set_config(
+                 'collaboration.reason_code',
+                 'SOURCE_NO_LONGER_ACTIVE',
+                 true
+             )`,
+          );
+          const updated = (await client.query(
+            `UPDATE collaboration_platform.todo
+                SET status = 'dismissed',
+                    updated_at = $2,
+                    resolved_at = $2
+              WHERE todo_id = $1
+                AND status IN ('open', 'acknowledged')
+              RETURNING todo_id`,
+            [
+              row.todo_id,
+              checkedTimestamp(
+                this.now(),
+                'Collaboration todo automatic resolution time',
+              ),
+            ],
+          )).rows[0];
+          if (!updated) {
+            throw new Error('Collaboration todo automatic resolution failed');
+          }
+          autoResolved += 1;
+          autoResolvedTodoIds.push(String(row.todo_id));
+        }
+      }
       return {
         schemaVersion: 'collaboration-platform-sync.v1',
         projected: rows.length,
         created,
         existing,
-        cappedAtLimit: rows.length === validatedLimit,
+        autoResolved,
+        autoResolvedTodoIds,
+        cappedAtLimit,
+        reconciliationSkipped: cappedAtLimit,
         todoIds,
         approvalAuthority: false,
         dispatchAuthority: false,
