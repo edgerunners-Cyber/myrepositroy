@@ -1,6 +1,6 @@
 # 当前状态
 
-更新时间：2026-12-28T11:53:00Z
+更新时间：2026-12-28T11:56:00Z
 
 ## 阶段与门禁
 
@@ -34,9 +34,11 @@ identity 每周；Parquet 每日 `02:05 +08:00` 发布。
 
 ## 控制面与自动更新
 
-- Worker 每 1 分钟，审批 API 仅监听 `127.0.0.1:3210`，自动发布每 15 分钟；
-  `TikTokSystemAutoPublish15m` 在切换期间保持 `Disabled`，仅在最终验证通过、
-  无重叠、无 `outcome_unknown`、外部写入为 0 且推送完成后恢复；
+- 双 Worker 每 1 分钟：`TikTokControlPlaneWorker1m --once` 只跑快速控制面，
+  `TikTokSchedulingRuntime1m --once` 跑统一租约调度和长采集；审批 API 仅监听
+  `127.0.0.1:3210`，自动发布每 15 分钟。
+- `TikTokSystemAutoPublish15m` 仅在最终验证通过、无重叠、无
+  `outcome_unknown`、外部写入为 0 且推送完成后恢复为 `Ready`；
   `TikTokWmsMaintain15m` 切换后持续保持 `Disabled`。
 - 控制面固定执行 `sourceRegistry -> scheduleRegistry -> agentRegistry ->
   intelligenceReview -> collaborationSync -> observabilityCapture ->
@@ -134,6 +136,10 @@ identity 每周；Parquet 每日 `02:05 +08:00` 发布。
 - `2026-12-28` Boostware 生命周期切换验收：WMS 调度运行与维护运行均
   `succeeded`，无重复 `maintain-wms` 进程、无重叠、无 `outcome_unknown`、
   外部写入 0；源/调度目录版本与 SHA-256 均匹配 `2026-12-28.3`。
+- `2026-12-28` 最终收尾：提交 `ba4a8cb` 已推送 `origin/main`；全量测试 423 项，
+  422 通过、1 跳过、0 失败；调度、控制面、可观测和上下文验收通过。控制面
+  Worker 与调度运行时为 `Ready`，旧 WMS 为 `Disabled`，自动发布在最终验证
+  和推送后恢复为 `Ready`。
 - 历史分层与身份分页验收保持通过；A1 为 18 `fresh`、2 `never`、0 `stale`、
   0 `failed`。Parquet 权威版本 12 表、150,642 行、60,499,021 字节，`fresh`。
   真实广告写入、预算调整、投放与花费均为 0。

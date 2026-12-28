@@ -84,9 +84,16 @@ schedule external_write_runs = 0
 
 任一项失败时，不恢复两个恢复项。先查明失败并保持旧任务停用，避免双写。
 
-## 生产切换结果
+## 正式切换与周期验收
 
-2026-12-28T11:49–11:52Z 已按上述门禁完成生产切换：
+首次受控切换运行完成于 2026-12-28T11:33:46–11:36:17Z：
+
+- 调度运行：`81ffa279-16a8-484c-a318-08209c5756b1`，任务
+  `boostware-sg.wms.maintenance.read`，状态 `succeeded`，外部写 0。
+- WMS 维护运行：`c235d8cf-fcca-4a94-9a76-70310fdcae1c`，状态 `succeeded`，
+  耗时 146,644 毫秒。
+
+随后 Windows 自动调度周期于 2026-12-28T11:49–11:52Z 再次执行成功：
 
 - 调度运行：`37792d15-f685-4a34-89d2-dfa21faf7b46`，任务
   `boostware-sg.wms.maintenance.read`，状态 `succeeded`，开始
@@ -98,8 +105,11 @@ schedule external_write_runs = 0
   `outcome_unknown = 0`、重叠运行 0、外部写入 0。
 - `TikTokWmsMaintain15m` 保持 `Disabled`；`2026-12-28.3` 源目录与调度目录
   均只有一个活动版本，SHA-256 与目录契约一致。
+- 最终计划任务验收：`TikTokControlPlaneWorker1m = Ready`、
+  `TikTokSchedulingRuntime1m = Ready`、`TikTokWmsMaintain15m = Disabled`。
 
-自动发布任务在最终全量验证和推送完成后恢复；WMS 旧入口不得恢复自动运行。
+`TikTokSystemAutoPublish15m` 只在最终全量验证、提交和推送完成后恢复为
+`Ready`；WMS 旧入口不得恢复自动运行。
 
 ## 回退
 

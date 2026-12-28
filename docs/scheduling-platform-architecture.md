@@ -6,10 +6,11 @@
 租约互斥、心跳续租、依赖门禁、有限重试、重叠运行记录和人工重排审计。
 运行时只执行目录白名单中的只读数据采集脚本，`external_writes` 始终为 0。
 
-2026-12-28T11:17Z 已完成 SG 单店首次统一调度接管。
-`TikTokControlPlaneWorker1m` 显式使用 `--once --runtime-collectors`，由统一
-运行时执行 9 个 Shop/Ads 只读任务。11 个旧直接采集任务保持 `Disabled`，
-不再与运行时形成双所有者。
+2026-12-28T11:17Z 已完成 SG 单店首次统一调度接管。生产执行随后拆成两个
+独立计划任务：`TikTokControlPlaneWorker1m` 只使用 `--once` 执行快速控制面；
+`TikTokSchedulingRuntime1m` 使用 `scripts/scheduling-runtime-worker.mjs --once`
+执行统一租约调度和长采集。11 个旧直接采集任务保持 `Disabled`，不再与统一
+运行时形成双所有者。
 
 Boostware 的采集、映射、对账、健康检查和工单同步已按 `DEC-0016` 建模为
 一个受控生命周期任务 `boostware-sg.wms.maintenance.read`。目录与执行器
@@ -59,8 +60,9 @@ Boostware 的采集、映射、对账、健康检查和工单同步已按 `DEC-0
 
 | 所有者 | 范围 | 约束 |
 | --- | --- | --- |
-| 统一调度运行时 | Ads account、entities、identity、report；Shop after_sales、orders、packages、products、tracking；Boostware 整组维护 | 10 个固定只读执行器；禁止外部写入 |
-| `TikTokWmsMaintain15m` | Boostware 旧入口 | 切换前保持独占；切换后保持 `Disabled`，不得与运行时并行 |
+| `TikTokSchedulingRuntime1m` | Ads account、entities、identity、report；Shop after_sales、orders、packages、products、tracking；Boostware 整组维护 | 调用统一调度运行时，持有 10 个固定只读执行器；禁止外部写入 |
+| `TikTokControlPlaneWorker1m` | 快速控制面阶段与健康快照 | 只执行 `--once`；不运行长采集，不传 `--runtime-collectors` |
+| `TikTokWmsMaintain15m` | Boostware 旧入口 | 生产切换后保持 `Disabled`，仅保留审计和受控回退定义，不得与运行时并行 |
 | 物理任务派生层 | Shop returns；WMS warehouses、orders、packages、inventory、returns | 不独立调用 API，不进入执行器注册表 |
 | 目录门禁项 | 客服会话、客服消息、合规读取、Marketing API 读取 | 未达到数据源、权限或字段契约门禁 |
 
@@ -124,10 +126,18 @@ sourceRegistry
 ```
 
 `scheduleRegistry` 的命令行默认只发布并同步任务目录。真实运行时的 Worker、
-运行时服务和执行器注册表是独立受控组件，只有显式传入
-`--runtime-collectors`（或由代码显式注入三者）时才会执行任务。生产计划任务
-`TikTokControlPlaneWorker1m` 已固定传入该参数，因此每分钟受控执行到期任务。
-不带参数的本地命令仍保持目录同步语义。
+运行时服务和执行器注册表是独立受控组件。生产使用双 Worker：
+
+- `TikTokControlPlaneWorker1m` 每分钟执行
+  `scripts/control-plane-worker.mjs --once`，55 秒上限，只跑控制面阶段，
+  不领取或执行长采集任务。
+- `TikTokSchedulingRuntime1m` 每分钟执行
+  `scripts/scheduling-runtime-worker.mjs --once`，30 分钟上限，通过原子租约
+  领取到期任务并运行固定只读执行器。
+
+`--runtime-collectors` 是接管期间的显式测试入口，不属于当前生产计划任务。
+它只能用于无双所有者的受控接管或验收，不得与 `TikTokSchedulingRuntime1m`
+并行。默认 `scheduleRegistry` 仍只发布并同步任务目录。
 
 健康快照和验收检查必须满足：
 
@@ -157,7 +167,9 @@ invalid_running_schedules = 0
 为 19 个调度项：9 个 `scheduled`、10 个 `blocked`、0 个运行中、
 0 个退避、0 个 `outcome_unknown`。9 个绑定任务均执行成功，外部写入为 0。
 
-Boostware 生命周期迁移目录版本为 `2026-12-28.3`，SHA-256 为
+正式切换使用源目录与调度目录 `2026-12-28.3`。源目录 SHA-256 为
+`0ff0d03e6f4272a404f49e2af1495cb585cab0ef7098fab447aab94c24c65fab`，
+调度目录 SHA-256 为
 `31723848080784dc9054458f0cf329af867e1e61c802ec4f3f39b05fff4b1dcc`。
 切换验收已满足：
 
@@ -171,10 +183,18 @@ schedule outcome_unknown = 0
 schedule external_write_runs = 0
 ```
 
-调度运行 `37792d15-f685-4a34-89d2-dfa21faf7b46` 与 WMS 维护运行
-`e6988fc8-74d2-4246-854d-e0bda07dfed7` 均 `succeeded`；空闲态 20 个
-调度项为 10 个 `scheduled`、10 个 `blocked`、0 个运行中、0 个退避、
-0 个 `outcome_unknown`。切换步骤、回退顺序和禁止并发约束见 `DEC-0016`。
+首次切换调度运行 `81ffa279-16a8-484c-a318-08209c5756b1` 与 WMS 维护运行
+`c235d8cf-fcca-4a94-9a76-70310fdcae1c` 均 `succeeded`，维护耗时
+146,644 毫秒。随后自动调度周期 `37792d15-f685-4a34-89d2-dfa21faf7b46`
+与 WMS 维护运行 `e6988fc8-74d2-4246-854d-e0bda07dfed7` 也均 `succeeded`，
+维护耗时 169,673 毫秒。
+
+空闲态 20 个调度项为 10 个 `scheduled`、10 个 `blocked`、0 个运行中、
+0 个退避、0 个 `outcome_unknown`、0 个活动租约；20 项中 10 个为启用物理
+任务、2 个为 blocked、8 个为 planned。Windows 计划任务验收状态为
+`TikTokControlPlaneWorker1m = Ready`、`TikTokSchedulingRuntime1m = Ready`、
+`TikTokWmsMaintain15m = Disabled`；自动发布只在最终验证、提交和推送完成后
+恢复为 `Ready`。切换步骤、回退顺序和禁止并发约束见 `DEC-0016`。
 
 ## 命令
 
@@ -185,6 +205,7 @@ npm run scheduling-platform:verify
 npm run test:scheduling-platform
 npm run scheduling-platform:integration:postgres
 npm run scheduling-platform:requeue -- --task-id=<id> --actor=<actor> --reason=<code>
+npm run scheduling-platform:runtime
 npm run control-plane:verify
 ```
 
@@ -193,6 +214,8 @@ npm run control-plane:verify
 验证会创建受控前缀的临时库、应用全部迁移、验证运行时语义并在结束后删除
 临时库，不得指向正式库。
 
-`npm run control-plane:worker:runtime` 是显式接管入口。生产入口
-`TikTokControlPlaneWorker1m` 只允许在旧计划任务持续保持停用、且所有物理采集
-只有一个所有者时启用。
+`npm run scheduling-platform:runtime` 执行一个受控长调度周期。生产中的
+`TikTokControlPlaneWorker1m` 与 `TikTokSchedulingRuntime1m` 所有权分离。
+`npm run control-plane:worker:runtime` 只保留为显式接管或验收入口；仅在旧计划
+任务持续停用、所有物理采集只有一个所有者且 `TikTokSchedulingRuntime1m`
+未并行运行时才可使用。

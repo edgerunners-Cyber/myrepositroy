@@ -21,5 +21,6 @@ status: verified
   0 个新版本不再误判为过期。
 - 真实数据库烟测通过：外部写入 `0`，失败执行和采集异常均升级为人工处理。
   控制面测试 54/54、运维测试 18/18、广告工作流测试 47/47。
-- 当前 18/18 数据流为 `fresh`，`late=0`、`stale=0`、`never=0`，P0/P1 为 0。
-  开放工单 0、开放 case 0、运行中 run 0。
+- 该验收时点 18/18 数据流为 `fresh`，`late=0`、`stale=0`、`never=0`，
+  P0/P1 为 0；开放工单 0、开放 case 0、运行中 run 0。后续客服 scope 阻塞
+  使当前统计变为 18 `fresh` + 2 `never`，见 `context/current-state.md`。
