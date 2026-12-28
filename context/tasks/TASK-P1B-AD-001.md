@@ -1,7 +1,9 @@
 ---
 id: TASK-P1B-AD-001
 title: SG 单店广告技术小周期零花费准备
-status: active
+status: superseded
+superseded_by: TASK-P1B-AD-002
+superseded_at: 2026-12-28
 started_at: 2026-12-22T11:18:00Z
 priority: P1B-prep
 decision_files:
@@ -13,6 +15,9 @@ handoff_files:
 ---
 
 # 目标
+
+> 本任务已由当前 Product GMV Max 控制任务 `TASK-P1B-AD-002` 取代，仅保留历史轨迹。
+> 其中单 SKU/Campaign/Ad 与固定 `S$50` 口径不再作为当前执行输入。
 
 完成 Beauty with you（SG）单店广告技术小周期的零花费准备，建立创建与启用
 两个独立确认门。当前只等待用户补人工事实和确认，不执行外部广告操作。

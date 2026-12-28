@@ -40,7 +40,7 @@
 - `npm run context:evidence -- --source=report --status=active`：筛选证据摘要。
 - `npm run context:heat`：从冷层重建热层。
 - `npm run context:audit`：检查链接、预算、秘密、证据哈希。
-- `npm run context:pack -- --task=TASK-P1B-AD-001`：输出当前准备任务的
+- `npm run context:pack -- --task=TASK-P1B-AD-002`：输出当前控制任务的
   上下文包。
 
 常规读取止于本页列出的短文件。只有审计失败或需要解释结论时读取全文证据。

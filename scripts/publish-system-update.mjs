@@ -1,22 +1,25 @@
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import {
   appendFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
   readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const runtimeDirectory = path.join(root, '.runtime');
-const logFile = path.join(runtimeDirectory, 'system-autopublish.log');
 const systemToolPathsFile =
   'D:\\codex\\app-data\\runtime\\system-tool-paths.json';
 const allowlist = [
   '.gitattributes',
   '.gitignore',
+  'AGENTS.md',
   'README.md',
   'package.json',
   'package-lock.json',
@@ -144,6 +147,16 @@ function resolveGit() {
 }
 
 const gitRuntime = resolveGit();
+export const systemGitExecutable = gitRuntime.executable;
+
+function runtimeDirectories(projectRoot) {
+  const runtimeDirectory = path.join(projectRoot, '.runtime');
+  return {
+    runtimeDirectory,
+    logFile: path.join(runtimeDirectory, 'system-autopublish.log'),
+    lockFile: path.join(runtimeDirectory, 'system-autopublish.lock'),
+  };
+}
 
 function gitEnvironment() {
   const environment = Object.fromEntries(
@@ -161,11 +174,14 @@ function gitEnvironment() {
   return environment;
 }
 
-function git(args, { allowStatus = false } = {}) {
+function git(
+  args,
+  { allowStatus = false, environment = gitEnvironment(), projectRoot = root } = {},
+) {
   try {
-    return execFileSync(gitRuntime.executable, ['-C', root, ...args], {
+    return execFileSync(gitRuntime.executable, ['-C', projectRoot, ...args], {
       encoding: 'utf8',
-      env: gitEnvironment(),
+      env: environment,
       stdio: ['ignore', 'pipe', 'pipe'],
     }).trim();
   } catch (error) {
@@ -181,10 +197,10 @@ function git(args, { allowStatus = false } = {}) {
   }
 }
 
-function node(args, label) {
+function node(args, label, projectRoot = root) {
   try {
     execFileSync(process.execPath, args, {
-      cwd: root,
+      cwd: projectRoot,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -194,89 +210,277 @@ function node(args, label) {
   }
 }
 
-function log(record) {
+function log(record, projectRoot = root) {
+  const { runtimeDirectory, logFile } = runtimeDirectories(projectRoot);
   mkdirSync(runtimeDirectory, { recursive: true });
   appendFileSync(logFile, `${JSON.stringify(record)}\n`, 'utf8');
 }
 
-function validate() {
-  node(
-    [
-      '--test',
-      'tests/context-system.test.mjs',
-      'tests/control-plane-contracts.test.mjs',
-      'tests/official-tool-adapters.test.mjs',
-      'tests/control-plane-worker.test.mjs',
-      'tests/business-platform-worker.test.mjs',
-      'tests/dpapi-credential-vault.test.mjs',
-      'tests/operator-api.test.mjs',
-    ],
-    'control-plane tests',
+function isAllowlistedPath(relativePath) {
+  const normalized = relativePath.replaceAll('\\', '/');
+  return allowlist.some(
+    (entry) =>
+      normalized === entry || normalized.startsWith(`${entry}/`),
   );
-  node(['--test', 'tests/tiktok-ads-workflow.test.mjs'], 'ads workflow tests');
-  node(['scripts/context-audit.mjs'], 'context audit');
 }
 
-const capturedAt = new Date().toISOString();
-let result = { ok: false, capturedAt, status: 'started' };
-try {
-  const branch = git(['branch', '--show-current']);
-  if (branch !== 'main') {
-    throw new Error(`auto-publish requires main branch, got ${branch || 'detached'}`);
+function discoverTests(projectRoot) {
+  const testsDirectory = path.join(projectRoot, 'tests');
+  if (!existsSync(testsDirectory)) {
+    throw new Error('tests directory not found');
   }
-  const existingStaged = git(['diff', '--cached', '--quiet'], { allowStatus: true });
-  if (existingStaged?.status === 1) {
-    throw new Error('existing staged changes require manual review');
+  const testFiles = readdirSync(testsDirectory, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.test.mjs'))
+    .map((entry) => `tests/${entry.name}`)
+    .sort();
+  if (testFiles.length === 0) {
+    throw new Error('no test files found');
   }
+  return testFiles;
+}
 
-  const existingPaths = allowlist.filter((entry) => existsSync(path.join(root, entry)));
-  git(['add', '--', ...existingPaths]);
-  const stagedFiles = git(['diff', '--cached', '--name-only'])
-    .split(/\r?\n/u)
-    .filter(Boolean);
-  const forbidden = stagedFiles.filter(
-    (file) => forbiddenPaths.some((pattern) => pattern.test(file)),
-  );
-  if (forbidden.length > 0) {
-    throw new Error(`forbidden path staged: ${forbidden[0]}`);
-  }
+export function validateProject(projectRoot = root) {
+  node(['--test', ...discoverTests(projectRoot)], 'system tests', projectRoot);
+  node(['scripts/context-audit.mjs'], 'context audit', projectRoot);
+}
 
-  if (stagedFiles.length > 0) {
-    const stagedDiff = git([
-      'diff',
-      '--cached',
-      '--no-color',
-      '--unified=0',
-      '--text',
-    ]);
-    if (secretPatterns.some((pattern) => pattern.test(stagedDiff))) {
-      throw new Error('credential-like content detected in staged diff');
+function processIsAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) {
+    return false;
+  }
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error?.code === 'EPERM';
+  }
+}
+
+function acquirePublishLock(projectRoot) {
+  const { runtimeDirectory, lockFile } = runtimeDirectories(projectRoot);
+  mkdirSync(runtimeDirectory, { recursive: true });
+  const token = crypto.randomUUID();
+  const payload = JSON.stringify({
+    pid: process.pid,
+    startedAt: new Date().toISOString(),
+    token,
+  });
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      writeFileSync(lockFile, `${payload}\n`, {
+        encoding: 'utf8',
+        flag: 'wx',
+      });
+      return {
+        release() {
+          let current;
+          try {
+            current = JSON.parse(readFileSync(lockFile, 'utf8'));
+          } catch (error) {
+            if (error?.code === 'ENOENT') {
+              return;
+            }
+            throw error;
+          }
+          if (current?.token === token) {
+            rmSync(lockFile, { force: true });
+          }
+        },
+      };
+    } catch (error) {
+      if (error?.code !== 'EEXIST') {
+        throw error;
+      }
+      let owner = null;
+      try {
+        owner = JSON.parse(readFileSync(lockFile, 'utf8'));
+      } catch {
+        owner = null;
+      }
+      if (processIsAlive(owner?.pid)) {
+        throw new Error(
+          `auto-publish lock is held by active process ${owner.pid}`,
+        );
+      }
+      if (!owner) {
+        const ageMs = Date.now() - statSync(lockFile).mtimeMs;
+        if (ageMs < 15 * 60 * 1000) {
+          throw new Error('auto-publish lock exists with invalid content');
+        }
+      }
+      rmSync(lockFile, { force: true });
     }
-    validate();
-    const commitMessage = `chore: auto-publish system update ${capturedAt}`;
-    git(['commit', '-m', commitMessage]);
-    result.commit = git(['rev-parse', '--short', 'HEAD']);
-  } else {
-    result.commit = null;
   }
+  throw new Error('failed to acquire auto-publish lock');
+}
 
-  const ahead = Number(git(['rev-list', '--count', '@{u}..HEAD']));
-  if (ahead > 0) {
-    git(['push', 'origin', 'main']);
-    result.pushed = true;
-  } else {
-    result.pushed = false;
+function runGit(args, options = {}) {
+  return git(args, options);
+}
+
+export function runSystemPublish({
+  projectRoot = root,
+  validate = () => validateProject(projectRoot),
+  capturedAt = new Date().toISOString(),
+} = {}) {
+  let lock = null;
+  let stagedByPublish = false;
+  let committed = false;
+  let stagedScope = [];
+  const result = { ok: false, capturedAt, status: 'started' };
+  try {
+    lock = acquirePublishLock(projectRoot);
+    const branch = runGit(['branch', '--show-current'], { projectRoot });
+    if (branch !== 'main') {
+      throw new Error(
+        `auto-publish requires main branch, got ${branch || 'detached'}`,
+      );
+    }
+    const existingStaged = runGit(
+      ['diff', '--cached', '--quiet'],
+      { allowStatus: true, projectRoot },
+    );
+    const existingStagedStatus =
+      typeof existingStaged === 'string'
+        ? 0
+        : existingStaged?.status ?? 'unknown';
+    if (existingStagedStatus === 1) {
+      throw new Error('existing staged changes require manual review');
+    }
+    if (existingStagedStatus !== 0) {
+      throw new Error(
+        `unable to inspect staged changes (status=${existingStagedStatus})`,
+      );
+    }
+
+    const initialHead = runGit(['rev-parse', 'HEAD'], { projectRoot });
+    const existingPaths = allowlist.filter((entry) =>
+      existsSync(path.join(projectRoot, entry)),
+    );
+    stagedScope = existingPaths;
+    runGit(['add', '--', ...existingPaths], { projectRoot });
+    stagedByPublish = true;
+    const stagedFiles = runGit(
+      ['diff', '--cached', '--name-only'],
+      { projectRoot },
+    )
+      .split(/\r?\n/u)
+      .filter(Boolean);
+    const disallowed = stagedFiles.filter(
+      (file) => !isAllowlistedPath(file),
+    );
+    if (disallowed.length > 0) {
+      throw new Error(`non-allowlisted path staged: ${disallowed[0]}`);
+    }
+    const forbidden = stagedFiles.filter(
+      (file) => forbiddenPaths.some((pattern) => pattern.test(file)),
+    );
+    if (forbidden.length > 0) {
+      throw new Error(`forbidden path staged: ${forbidden[0]}`);
+    }
+
+    if (stagedFiles.length > 0) {
+      const stagedDiff = runGit(
+        [
+          'diff',
+          '--cached',
+          '--no-color',
+          '--unified=0',
+          '--text',
+        ],
+        { projectRoot },
+      );
+      if (secretPatterns.some((pattern) => pattern.test(stagedDiff))) {
+        throw new Error('credential-like content detected in staged diff');
+      }
+      runGit(['diff', '--cached', '--check'], { projectRoot });
+      validate();
+      const headBeforeCommit = runGit(['rev-parse', 'HEAD'], {
+        projectRoot,
+      });
+      if (headBeforeCommit !== initialHead) {
+        throw new Error('HEAD changed during auto-publish validation');
+      }
+      const concurrentStaged = runGit(
+        ['diff', '--cached', '--name-only'],
+        { projectRoot },
+      )
+        .split(/\r?\n/u)
+        .filter(Boolean)
+        .sort();
+      const expectedStaged = [...stagedFiles].sort();
+      if (
+        concurrentStaged.length !== expectedStaged.length
+        || concurrentStaged.some(
+          (file, index) => file !== expectedStaged[index],
+        )
+      ) {
+        throw new Error('staged paths changed during auto-publish validation');
+      }
+      const commitMessage = `chore: auto-publish system update ${capturedAt}`;
+      runGit(['commit', '-m', commitMessage], { projectRoot });
+      committed = true;
+      result.commit = runGit(['rev-parse', '--short', 'HEAD'], {
+        projectRoot,
+      });
+    } else {
+      result.commit = null;
+    }
+
+    const ahead = Number(
+      runGit(['rev-list', '--count', '@{u}..HEAD'], { projectRoot }),
+    );
+    if (ahead > 0) {
+      runGit(['push', 'origin', 'main'], { projectRoot });
+      result.pushed = true;
+    } else {
+      result.pushed = false;
+    }
+    result.ok = true;
+    result.status =
+      stagedFiles.length > 0 || result.pushed ? 'published' : 'noop';
+    result.changedFiles = stagedFiles.length;
+  } catch (error) {
+    if (stagedByPublish && !committed && stagedScope.length > 0) {
+      try {
+        runGit(
+          ['reset', '--mixed', 'HEAD', '--', ...stagedScope],
+          { projectRoot },
+        );
+      } catch (cleanupError) {
+        error.message =
+          `${error.message}; failed to restore staged paths: `
+          + String(cleanupError.message ?? cleanupError);
+      }
+    }
+    result.status = 'failed';
+    result.error = String(error.message ?? error).slice(0, 500);
+  } finally {
+    if (lock) {
+      try {
+        lock.release();
+      } catch (releaseError) {
+        result.ok = false;
+        result.status = 'failed';
+        result.error =
+          `${result.error ? `${result.error}; ` : ''}`
+          + `failed to release auto-publish lock: `
+          + String(releaseError.message ?? releaseError);
+      }
+    }
+    log(result, projectRoot);
   }
-  result.ok = true;
-  result.status = stagedFiles.length > 0 || result.pushed ? 'published' : 'noop';
-  result.changedFiles = stagedFiles.length;
+  return result;
+}
+
+const isMain =
+  process.argv[1]
+  && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
+  const result = runSystemPublish();
   process.stdout.write(`${JSON.stringify(result)}\n`);
-} catch (error) {
-  result.status = 'failed';
-  result.error = String(error.message ?? error).slice(0, 500);
-  log(result);
-  process.stdout.write(`${JSON.stringify(result)}\n`);
-  process.exitCode = 1;
-} finally {
-  if (result.ok) log(result);
+  if (!result.ok) {
+    process.exitCode = 1;
+  }
 }

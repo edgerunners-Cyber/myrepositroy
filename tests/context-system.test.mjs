@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
+  buildContextPack,
   contextBudgetWarning,
   inactiveDecisionReason,
   summarizeEvidenceStatuses,
@@ -108,6 +109,57 @@ test('inactive decisions cannot return to the hot context pack', () => {
     inactiveDecisionReason({ status: 'approved', current_effective: 'false' }),
     'decision is not current: current_effective=false',
   );
+});
+
+test('task context pack keeps startup layer and task references only', () => {
+  const projectRoot = fs.mkdtempSync(
+    path.join(process.cwd(), '.context-pack-test-'),
+  );
+  try {
+    const files = {
+      'AGENTS.md': '# Rules\n',
+      'context/index.md': '# Index\n',
+      'context/current-state.md': '# State\n',
+      'context/architecture.md': '# Stable architecture\n',
+      'context/tasks/TASK-TEST-001.md': [
+        '---',
+        'id: TASK-TEST-001',
+        'status: active',
+        'decision_files:',
+        '  - context/decisions/DEC-TEST-001.md',
+        'handoff_files:',
+        '  - context/handoffs/test.md',
+        '---',
+        '# Task',
+      ].join('\n'),
+      'context/decisions/DEC-TEST-001.md': '# Decision\n',
+      'context/handoffs/test.md': '# Handoff\n',
+    };
+    for (const [relativePath, content] of Object.entries(files)) {
+      const absolutePath = path.join(projectRoot, relativePath);
+      fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+      fs.writeFileSync(absolutePath, content, 'utf8');
+    }
+
+    const pack = buildContextPack({
+      projectRoot,
+      taskId: 'TASK-TEST-001',
+    });
+    assert.deepEqual(pack.contentFiles, [
+      'AGENTS.md',
+      'context/index.md',
+      'context/current-state.md',
+      'context/tasks/TASK-TEST-001.md',
+      'context/decisions/DEC-TEST-001.md',
+      'context/handoffs/test.md',
+    ]);
+    assert.equal(
+      pack.content.includes('<!-- BEGIN FILE context/architecture.md -->'),
+      false,
+    );
+  } finally {
+    fs.rmSync(projectRoot, { recursive: true, force: true });
+  }
 });
 
 function writeFixtureProject(index = fixtureEvidenceIndex()) {
