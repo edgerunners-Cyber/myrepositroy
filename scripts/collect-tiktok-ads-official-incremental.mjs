@@ -19,6 +19,12 @@ import {
   withTikTokAdsMcp,
 } from '../lib/tiktok-ads-mcp-client.mjs';
 import {
+  classifyOfficialCursorFailure,
+  evaluateCursorPage,
+  parseOfficialMcpText,
+  retryDelayMs,
+} from '../lib/tiktok-ads-cursor.mjs';
+import {
   SG_ADS_ACCOUNT_TIME_ZONE,
   SG_ADS_ADVERTISER_ID,
 } from '../lib/tiktok-ads-target.mjs';
@@ -27,6 +33,7 @@ const ADVERTISER_ID = SG_ADS_ADVERTISER_ID;
 const ACCOUNT_TIME_ZONE = SG_ADS_ACCOUNT_TIME_ZONE;
 const DEFAULT_MAX_PAGES = 200;
 const IDENTITY_MAX_PAGES = 500;
+const CURSOR_MAX_RETRIES_PER_SCOPE = 4;
 const baseCommand =
   'node scripts/collect-tiktok-ads-official-incremental.mjs';
 const runId = crypto.randomUUID();
@@ -166,6 +173,8 @@ if (
 }
 
 const fetchedAt = () => new Date().toISOString();
+const sleep = (milliseconds) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
 const toolStats = new Map();
 const calls = [];
 const warnings = [];
@@ -190,17 +199,6 @@ function hashJson(value) {
     .createHash('sha256')
     .update(JSON.stringify(stableValue(value)))
     .digest('hex');
-}
-
-function parseTextJson(text) {
-  try {
-    return { parsed: JSON.parse(text), parseError: null };
-  } catch (error) {
-    return {
-      parsed: null,
-      parseError: error instanceof Error ? error.message : String(error),
-    };
-  }
 }
 
 function mcpText(result) {
@@ -369,6 +367,7 @@ async function callAndStore({
   toolName,
   args,
   rowNames = ['list'],
+  attempt = 1,
 }) {
   assertReadOnlyTool(toolName);
   const stats = statsFor(toolName);
@@ -384,12 +383,17 @@ async function callAndStore({
     const message = error instanceof Error ? error.message : String(error);
     stats.lastApiMessage = message;
     calls.push({ toolName, ok: false, error: message });
-    return { ok: false, rows: [], error: message };
+    return {
+      ok: false,
+      rows: [],
+      error: message,
+      failure: classifyOfficialCursorFailure({ error: message }),
+    };
   }
 
   const text = mcpText(result);
   const bytes = Buffer.from(text, 'utf8');
-  const { parsed, parseError } = parseTextJson(text);
+  const { parsed, parseError } = parseOfficialMcpText(text);
   const apiCode = parsed && Object.hasOwn(parsed, 'code') ? parsed.code : null;
   const apiMessage =
     parsed && typeof parsed.message === 'string' ? parsed.message : null;
@@ -407,7 +411,7 @@ async function callAndStore({
     requestId,
     fetchedAtUtc: fetchedAt(),
     durationMs: Date.now() - startedAt,
-    attempt: 1,
+    attempt,
     runId,
     region: null,
     shopId: null,
@@ -450,6 +454,13 @@ async function callAndStore({
       ? null
       : parseError ||
         `${toolName} failed: code=${apiCode ?? 'null'} message=${apiMessage ?? 'null'}`,
+    failure: ok
+      ? null
+      : classifyOfficialCursorFailure({
+          apiCode,
+          apiMessage,
+          parseError,
+        }),
   };
 }
 
@@ -529,56 +540,117 @@ async function cursorPaginate({
   let cursor = null;
   const seenCursors = new Set();
   let pagesFetched = 0;
+  let retryCount = 0;
+  let consecutiveEmptyPages = 0;
+  let maxConsecutiveEmptyPagesSeen = 0;
+  let hasRequestedPage = false;
+  const pagination = {
+    firstRequestedCursor: null,
+    lastRequestedCursor: null,
+    firstReturnedCursor: null,
+    lastReturnedCursor: null,
+    retryCount: 0,
+    consecutiveEmptyPages: 0,
+    maxConsecutiveEmptyPages: 0,
+    maxAllowedConsecutiveEmptyPages: 5,
+  };
+  const snapshotPagination = (kind = null) => ({
+    ...pagination,
+    retryCount,
+    consecutiveEmptyPages,
+    maxConsecutiveEmptyPages: maxConsecutiveEmptyPagesSeen,
+    failureKind: kind,
+  });
   for (let page = 0; page < maxPages; page += 1) {
     const args = { ...baseArgs, count };
     if (cursor) {
       args.cursor = cursor;
     }
-    const response = await callAndStore({
-      client,
-      toolName,
-      args,
-      rowNames,
-    });
-    pagesFetched += 1;
-    if (!response.ok) {
-      return {
-        ok: false,
-        complete: false,
-        truncated: false,
-        rows,
-        pagesFetched,
+    if (!hasRequestedPage) {
+      pagination.firstRequestedCursor = cursor;
+      hasRequestedPage = true;
+    }
+    pagination.lastRequestedCursor = cursor;
+
+    let response;
+    let attempt = 1;
+    while (true) {
+      response = await callAndStore({
+        client,
+        toolName,
+        args,
+        rowNames,
+        attempt,
+      });
+      pagesFetched += 1;
+      if (response.ok) {
+        break;
+      }
+      const failure = response.failure ?? classifyOfficialCursorFailure({
         error: response.error,
+      });
+      const canRetry =
+        failure.retryable === true &&
+        attempt <= failure.maxRetries &&
+        retryCount < CURSOR_MAX_RETRIES_PER_SCOPE;
+      if (!canRetry) {
+        return {
+          ok: false,
+          complete: false,
+          truncated: false,
+          rows,
+          pagesFetched,
+          pagination: snapshotPagination(failure.kind),
+          error: response.error,
+        };
+      }
+      retryCount += 1;
+      await sleep(retryDelayMs(attempt));
+      attempt += 1;
+    }
+
+    rows.push(...response.rows);
+    const decision = evaluateCursorPage({
+      data: response.data,
+      rowCount: response.rows.length,
+      seenCursors,
+      consecutiveEmptyPages,
+      toolName,
+    });
+    consecutiveEmptyPages = decision.consecutiveEmptyPages;
+    maxConsecutiveEmptyPagesSeen = Math.max(
+      maxConsecutiveEmptyPagesSeen,
+      consecutiveEmptyPages,
+    );
+    if (decision.nextCursor !== null && decision.nextCursor !== undefined) {
+      if (pagination.firstReturnedCursor === null) {
+        pagination.firstReturnedCursor = decision.nextCursor;
+      }
+      pagination.lastReturnedCursor = decision.nextCursor;
+    }
+    if (decision.action === 'complete') {
+      return {
+        ok: true,
+        complete: true,
+        truncated: false,
+        rows,
+        pagesFetched,
+        pagination: snapshotPagination(),
       };
     }
-    rows.push(...response.rows);
-    const nextCursor =
-      response.data?.cursor ??
-      response.data?.page_info?.cursor ??
-      response.data?.next_cursor ??
-      null;
-    const hasMore =
-      response.data?.has_more === true ||
-      response.data?.page_info?.has_more === true;
-    if (!hasMore) {
-      return { ok: true, complete: true, truncated: false, rows, pagesFetched };
-    }
-    if (
-      !nextCursor ||
-      response.rows.length === 0 ||
-      seenCursors.has(String(nextCursor))
-    ) {
+    if (decision.action === 'fail') {
       return {
         ok: false,
         complete: false,
         truncated: false,
         rows,
         pagesFetched,
-        error: `${toolName} reported has_more without a new usable cursor`,
+        pagination: snapshotPagination(decision.kind),
+        error: decision.error,
       };
     }
-    seenCursors.add(String(nextCursor));
-    cursor = String(nextCursor);
+    seenCursors.add(decision.nextCursor);
+    cursor = decision.nextCursor;
   }
   return {
     ok: true,
@@ -586,6 +658,7 @@ async function cursorPaginate({
     truncated: true,
     rows,
     pagesFetched,
+    pagination: snapshotPagination('max_pages_reached'),
     error: `${toolName} reached cursor maxPages=${maxPages}; success watermark stays unchanged`,
   };
 }
@@ -708,13 +781,14 @@ async function markSuccess(scope, plan, result) {
           rows: result.rows?.length ?? result.rowCount ?? 0,
           complete: true,
           truncated: false,
+          pagination: result.pagination ?? null,
         },
       }),
     ],
   );
 }
 
-async function markFailure(scope, plan, errorMessage) {
+async function markFailure(scope, plan, errorMessage, pagination = null) {
   await getPool().query(
     `INSERT INTO ads.incremental_collection_state (
        scope_key, advertiser_id, tool_name, scope, last_attempt_at,
@@ -738,7 +812,10 @@ async function markFailure(scope, plan, errorMessage) {
       JSON.stringify(scope.scope ?? {}),
       runId,
       String(errorMessage).slice(0, 4000),
-      JSON.stringify({ lastFailedPlan: plan }),
+      JSON.stringify({
+        lastFailedPlan: plan,
+        lastFailedPagination: pagination,
+      }),
     ],
   );
 }
@@ -929,7 +1006,7 @@ async function executeScope({ client, scope, previousStates, results }) {
     const errorMessage =
       result.error || `${scope.toolName} returned an incomplete result`;
     warnings.push(`${scope.scopeKey}: ${errorMessage}`);
-    await markFailure(scope, plan, errorMessage);
+    await markFailure(scope, plan, errorMessage, result.pagination ?? null);
   }
   const item = {
     scopeKey: scope.scopeKey,
@@ -945,6 +1022,7 @@ async function executeScope({ client, scope, previousStates, results }) {
     },
     pagesFetched: result.pagesFetched ?? 1,
     rows: result.rows?.length ?? 0,
+    pagination: result.pagination ?? null,
     error: result.error ?? null,
   };
   results.push(item);
@@ -1089,6 +1167,7 @@ async function executeIdentity({
       window: null,
       pagesFetched: discovery.pagesFetched,
       rows: discovery.rows.length,
+      pagination: discovery.pagination ?? null,
       error: discovery.error ?? null,
     });
     return;
@@ -1148,6 +1227,7 @@ async function executeIdentity({
         window: null,
         pagesFetched: 0,
         rows: 0,
+        pagination: null,
         error: null,
       });
       continue;
@@ -1175,6 +1255,7 @@ async function executeIdentity({
         scope,
         plan,
         result.error ?? 'identity_video_get returned an incomplete result',
+        result.pagination ?? null,
       );
     }
     results.push({
@@ -1187,6 +1268,7 @@ async function executeIdentity({
       window: null,
       pagesFetched: result.pagesFetched,
       rows: result.rows.length,
+      pagination: result.pagination ?? null,
       error: result.error ?? null,
     });
   }

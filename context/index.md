@@ -17,7 +17,8 @@
 - 最近交接：`handoffs/`
 - 追加事件：`history/`
 - 临时输入：`inbox/`
-- 证据清单：`evidence-index.json`
+- 证据热层（默认）：`evidence-hot.json`
+- 证据冷层（完整兼容索引）：`evidence-index.json`
 
 ## 事实优先级
 
@@ -34,6 +35,9 @@
 ## 操作
 
 - `rg -n "主题|错误原文|工具名" knowledge`：先查项目知识库。
+- `npm run context:evidence -- --id=<evidence-id> --detail`：按需查证据详情。
+- `npm run context:evidence -- --source=report --status=active`：筛选证据摘要。
+- `npm run context:heat`：从冷层重建热层。
 - `npm run context:audit`：检查链接、预算、秘密、证据哈希。
 - `npm run context:pack -- --task=TASK-P1B-AD-001`：输出当前准备任务的
   上下文包。

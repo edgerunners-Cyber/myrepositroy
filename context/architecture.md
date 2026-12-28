@@ -11,7 +11,8 @@ TikTok API
   -> core 历史快照
   -> mart 最新态和经营视图
   -> 验证与报告
-  -> evidence-index.json
+  -> evidence-index.json（冷层完整索引）
+  -> evidence-hot.json（热层摘要、统计和查询入口）
   -> 上下文摘要和任务包
 ```
 
@@ -56,6 +57,20 @@ GMV Max API -> dlt custom source ───────┘
 
 默认读取启动层和当前任务。决策、交接和历史只在需要时加载。报告只读
 相关小节；完整 JSON 仅在审计或复核时读取。
+
+## 证据冷热分层
+
+- 冷层：`context/evidence-index.json` 保留完整证据元数据、路径、哈希、
+  水位和验证状态，兼容现有审计与证据写入。
+- 热层：`context/evidence-hot.json` 只保留摘要、统计、证据 ID 和查询
+  入口，供默认展示与上下文读取。
+- 查询：`npm run context:evidence -- --id=<evidence-id> --detail`。
+  支持 `--source`、`--kind`、`--status`、`--hash`、`--since`、`--until`
+  和 `--limit`。默认返回摘要，详情显式读取。
+- 重建：`npm run context:heat`。审计会校验冷层指纹；热层缺失或漂移
+  时失败。
+- 历史证据与原文不删除，哈希校验语义不变。文件少于 500 份继续使用
+  索引加 `rg`，不引入向量库。
 
 ## 知识检索与回写
 
