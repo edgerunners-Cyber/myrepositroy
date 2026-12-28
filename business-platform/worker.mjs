@@ -291,6 +291,13 @@ export class BusinessPlatformWorker {
       }
     }
 
+    let approvalExpiry = null;
+    if (typeof this.business.expireDueApprovals === 'function') {
+      approvalExpiry = await this.business.expireDueApprovals({
+        limit: maximum,
+      });
+    }
+
     return {
       inspected: received.length,
       routed,
@@ -299,6 +306,7 @@ export class BusinessPlatformWorker {
       duplicates,
       cards,
       failures,
+      ...(approvalExpiry === null ? {} : { approvalExpiry }),
     };
   }
 }

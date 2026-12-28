@@ -306,3 +306,36 @@ test('business platform worker requires atomic routing and strict batch sizes', 
   }
   assert.equal(calls, 1);
 });
+
+test('business platform worker expires due approvals after routing', async () => {
+  const calls = [];
+  const worker = new BusinessPlatformWorker({
+    pool: {
+      async query() {
+        calls.push('signals');
+        return { rows: [] };
+      },
+    },
+    business: {
+      async routeSignal() {
+        calls.push('route');
+      },
+      async expireDueApprovals({ limit }) {
+        calls.push(`expire:${limit}`);
+        return {
+          inspected: 1,
+          expired: 1,
+          approvalIds: ['00000000-0000-4000-8000-000000000010'],
+        };
+      },
+    },
+  });
+
+  const result = await worker.runOnce({ limit: 7 });
+  assert.deepEqual(calls, ['signals', 'expire:7']);
+  assert.deepEqual(result.approvalExpiry, {
+    inspected: 1,
+    expired: 1,
+    approvalIds: ['00000000-0000-4000-8000-000000000010'],
+  });
+});

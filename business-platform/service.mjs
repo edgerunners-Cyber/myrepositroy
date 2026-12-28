@@ -13,6 +13,7 @@ import {
   validateToolName,
   validateToolPlan,
 } from '../lib/control-plane-contracts.mjs';
+import { assertSafeAuditMetadata } from '../lib/safe-audit-metadata.mjs';
 
 const TOOL_NAME = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,6}$/;
 const SOURCE_TYPES = new Set([
@@ -152,12 +153,16 @@ export class BusinessPlatformService {
     actorRole,
     metadata = {},
   }) {
+    const safeMetadata = assertSafeAuditMetadata(
+      metadata,
+      'Business audit metadata',
+    );
     await client.query(
       `INSERT INTO business_platform.audit_event (
            entity_type, entity_id, event_code, actor_role, metadata
        )
        VALUES ($1, $2, $3, $4, $5::jsonb)`,
-      [entityType, entityId, eventCode, actorRole, metadata],
+      [entityType, entityId, eventCode, actorRole, safeMetadata],
     );
   }
 
@@ -405,7 +410,7 @@ export class BusinessPlatformService {
          )
          VALUES (
              $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-             $11, $12, $13, $14, $15
+             $11, $12, $13, $14
          )`,
         [
           cardId,
@@ -778,6 +783,64 @@ export class BusinessPlatformService {
         });
       }
       return { approvalId, decision, outcome: decision, dispatchId };
+    });
+  }
+
+  async expireDueApprovals({ limit = 200 } = {}) {
+    const requested = Number(limit);
+    if (
+      !Number.isInteger(requested)
+      || requested < 1
+      || requested > 200
+    ) {
+      throw new Error('Business approval expiry limit must be 1..200');
+    }
+    return inTransaction(this.pool, async (client) => {
+      const due = (await client.query(
+        `SELECT approval_id, card_id
+           FROM business_platform.approval_request
+          WHERE status = 'pending'
+            AND expires_at IS NOT NULL
+            AND expires_at <= now()
+          ORDER BY expires_at, approval_id
+          LIMIT $1
+          FOR UPDATE SKIP LOCKED`,
+        [requested],
+      )).rows;
+      const approvalIds = [];
+      for (const row of due) {
+        const cancelled = await client.query(
+          `UPDATE business_platform.approval_request
+              SET status = 'cancelled',
+                  decided_at = now(),
+                  decided_by_role = 'system'
+            WHERE approval_id = $1
+              AND status = 'pending'
+            RETURNING approval_id`,
+          [row.approval_id],
+        );
+        if (cancelled.rowCount !== 1) continue;
+        approvalIds.push(String(row.approval_id));
+        await client.query(
+          `UPDATE business_platform.business_card
+              SET status = 'blocked', updated_at = now()
+            WHERE card_id = $1
+              AND status = 'needs_approval'`,
+          [row.card_id],
+        );
+        await this.audit(client, {
+          entityType: 'approval_request',
+          entityId: String(row.approval_id),
+          eventCode: 'approval_expired',
+          actorRole: 'system',
+          metadata: { cardId: String(row.card_id) },
+        });
+      }
+      return {
+        inspected: due.length,
+        expired: approvalIds.length,
+        approvalIds,
+      };
     });
   }
 

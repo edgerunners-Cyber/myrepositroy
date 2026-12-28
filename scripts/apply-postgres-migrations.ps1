@@ -62,6 +62,10 @@ try {
         [pscustomobject]@{
             layer = 'operations_platform'
             path = Join-Path $ProjectRoot 'operations-platform\migrations'
+        },
+        [pscustomobject]@{
+            layer = 'intelligence_platform'
+            path = Join-Path $ProjectRoot 'intelligence-platform\migrations'
         }
     )
     $migrations = @(

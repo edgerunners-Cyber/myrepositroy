@@ -198,6 +198,10 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
                 code: 'DATABASE_TIMEOUT',
               }],
             }],
+            open_knowledge_proposals: '4',
+            overdue_knowledge_proposals: '2',
+            active_policy_version: '2026-12-28.1',
+            active_policy_releases: '1',
           }],
         };
       },
@@ -210,11 +214,129 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
   assert.equal(snapshot.operationsSignals24h, 4);
   assert.equal(snapshot.oldestApprovalAgeSeconds, null);
   assert.equal(snapshot.oldestReceivedAgeSeconds >= 9, true);
-  assert.equal(snapshot.schemaVersion, 'control-plane-health.v2');
+  assert.equal(snapshot.schemaVersion, 'control-plane-health.v3');
   assert.equal(snapshot.workerFailedRuns24h, 2);
   assert.equal(snapshot.latestCompletedWorkerRun.status, 'degraded');
   assert.equal(snapshot.latestCompletedWorkerRun.stageMs.toolExecute, 12.5);
   assert.equal(snapshot.recentWorkerRuns.length, 1);
+  assert.equal(snapshot.openKnowledgeProposals, 4);
+  assert.equal(snapshot.overdueKnowledgeProposals, 2);
+  assert.equal(snapshot.activePolicyVersion, '2026-12-28.1');
+  assert.equal(snapshot.activePolicyReleases, 1);
+});
+
+test('worker runs intelligence governance before health snapshot', async () => {
+  const client = fakeClient();
+  const events = [];
+  const intelligenceWorker = {
+    async runOnce() {
+      events.push('intelligence');
+      return {
+        externalWrites: 0,
+        knowledgeFilesModified: 0,
+      };
+    },
+  };
+  const health = {
+    async snapshot() {
+      events.push('health');
+      return { receivedSignals: 0 };
+    },
+  };
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    intelligenceWorker,
+    health,
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(events, [
+    'recover',
+    'receive',
+    'execute',
+    'deliver',
+    'ingest',
+    'handle',
+    'intelligence',
+    'health',
+  ]);
+  assert.deepEqual(result.intelligence, {
+    externalWrites: 0,
+    knowledgeFilesModified: 0,
+  });
+  assert.equal(typeof result.stageMs.intelligenceReview, 'number');
+  assert.equal(result.stageFailures.length, 0);
+});
+
+test('intelligence and health still report after an earlier tool failure', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events, {
+      recoverError: new Error('synthetic recovery failure'),
+    }),
+    operationsWorker: fakeOperations(events),
+    intelligenceWorker: {
+      async runOnce() {
+        events.push('intelligence');
+        return { externalWrites: 0 };
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { openKnowledgeProposals: 0 };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, false);
+  assert.deepEqual(events, ['recover', 'intelligence', 'health']);
+  assert.deepEqual(result.intelligence, { externalWrites: 0 });
+  assert.deepEqual(result.health, { openKnowledgeProposals: 0 });
+  assert.equal(result.stageFailures.length, 1);
+  assert.equal(result.stageFailures[0].stage, 'toolRecover');
+});
+
+test('intelligence stage failure degrades the control-plane run', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    intelligenceWorker: {
+      async runOnce() {
+        events.push('intelligence');
+        throw new Error('synthetic intelligence failure');
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { openKnowledgeProposals: 0 };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'failed');
+  assert.deepEqual(events.slice(-2), ['intelligence', 'health']);
+  assert.equal(result.intelligence, null);
+  assert.deepEqual(result.health, { openKnowledgeProposals: 0 });
+  assert.deepEqual(result.stageFailures, [{
+    stage: 'intelligenceReview',
+    code: 'CONTROL_PLANE_STAGE_FAILED',
+  }]);
 });
 
 test('worker skips all work and releases client when lock is held', async () => {

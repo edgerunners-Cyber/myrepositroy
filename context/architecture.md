@@ -32,10 +32,19 @@ TikTok API
 智能编排层不能直接写外部平台，也不能静默修改知识文件。外部写继续由工具
 工厂在精确审批、计划 SHA-256、金额门禁和单次发送约束下执行。
 
+业务中台在每轮信号路由后自动扫描到期审批。系统只把超时 `pending` 审批取消、
+把对应 `needs_approval` 卡片阻断并写审计；它不会自动批准、派发或重试外部
+动作。业务审计 metadata 限定为 4 KiB 内普通 JSON，拒绝凭据字段、循环引用、
+非有限数、URL、`@`、`signature=`、`token=` 和 `Bearer` 文本。
+
 控制面按固定顺序运行。前序业务/工具链失败时，知识治理和健康快照仍运行并
 保留失败状态；`intelligenceReview` 或 `healthSnapshot` 自身失败也会使整次
 worker 运行标记为失败。详细边界见
 `docs/intelligence-orchestration-architecture.md` 和 `DEC-0014`。
+
+真实 PostgreSQL 控制面验收使用 `npm run control-plane:integration:postgres`：
+它会创建匹配受控前缀的临时库、应用全部迁移、运行集成测试，并在结束后强制
+删除临时库；该命令不得指向正式库。
 
 ## 目标数据中台
 

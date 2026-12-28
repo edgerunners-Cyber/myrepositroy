@@ -25,6 +25,7 @@
 | ID | 主题 | 记录 | 状态 |
 |---|---|---|---|
 | KB-LOCAL-001 | 当前广告工具能力矩阵与缺口 | [ad-capability-matrix.md](local/ad-capability-matrix.md) | verified |
+| KB-LOCAL-002 | 平台分层与智能编排边界 | [platform-layering-and-boundaries.md](local/platform-layering-and-boundaries.md) | verified |
 
 ## 操作手册
 

@@ -4,10 +4,14 @@ import { closePool, getPool } from '../lib/postgres.mjs';
 import { ControlPlaneWorker } from '../lib/control-plane-worker.mjs';
 import { ControlPlaneHealth } from '../lib/control-plane-health.mjs';
 import { ControlPlaneRunJournal } from '../lib/control-plane-run-journal.mjs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { createWmsRuntime } from '../lib/wms/runtime.mjs';
 import { BusinessPlatformService } from '../business-platform/service.mjs';
 import { BusinessPlatformWorker } from '../business-platform/worker.mjs';
 import { OperationsPlatformService } from '../operations-platform/service.mjs';
+import { IntelligenceService } from '../intelligence-platform/service.mjs';
+import { IntelligenceWorker } from '../intelligence-platform/worker.mjs';
 import {
   LocalReadOnlyRecoveryHandlers,
   OperationsWorker,
@@ -46,6 +50,10 @@ if (
   process.stderr.write('--interval-ms must be an integer from 1000 to 3600000\n');
   process.exit(2);
 }
+const projectRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+);
 
 function printJson(value) {
   process.stdout.write(`${JSON.stringify(value)}\n`);
@@ -129,6 +137,11 @@ function createRuntime(pool) {
     }).handlers(),
   });
   const operationsWorker = new OperationsWorker({ pool, operations });
+  const intelligence = new IntelligenceService({ pool });
+  const intelligenceWorker = new IntelligenceWorker({
+    service: intelligence,
+    projectRoot,
+  });
   const health = new ControlPlaneHealth({ pool });
   const runJournal = new ControlPlaneRunJournal({ pool });
   return new ControlPlaneWorker({
@@ -136,6 +149,7 @@ function createRuntime(pool) {
     businessWorker,
     toolFactory,
     operationsWorker,
+    intelligenceWorker,
     health,
     runJournal,
   });

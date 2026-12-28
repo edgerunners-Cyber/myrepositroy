@@ -397,11 +397,62 @@ test('control-plane integration acceptance', { skip: !enabled }, async (t) => {
     });
     assert.equal(expired.outcome, 'expired');
     assert.equal(expired.dispatchId, null);
+
+    const batchSignal = await runtime.business.receiveSignal({
+      sourceType: 'external_command',
+      idempotencyKey: `test-signal:${crypto.randomUUID()}`,
+      shopId: SHOP_ID,
+      severity: 'info',
+      payload: { test: true },
+      dataset: 'test.signal',
+      operationId: 'test.receive',
+    });
+    const batchExpiredCard = await runtime.business.createCard({
+      signalId: batchSignal.signalId,
+      cardType: 'warehouse_operation',
+      riskLevel: 'low',
+      policyCode: 'test.tool',
+      route: 'tool_factory',
+      requiresApproval: true,
+      approvalExpiresAt: new Date(Date.now() - 60_000).toISOString(),
+      payload: {
+        schemaVersion: 'business-card.v1',
+        title: 'Batch expired check',
+        toolName: TOOL,
+        plan: planFor(),
+      },
+    });
+    const swept = await runtime.business.expireDueApprovals({ limit: 200 });
+    assert.equal(swept.expired >= 1, true);
+    assert.equal(
+      swept.approvalIds.includes(batchExpiredCard.approvalId),
+      true,
+    );
+    const blocked = (await pool.query(
+      `SELECT a.status AS approval_status, c.status AS card_status
+         FROM business_platform.approval_request a
+         JOIN business_platform.business_card c ON c.card_id = a.card_id
+        WHERE a.approval_id = $1`,
+      [batchExpiredCard.approvalId],
+    )).rows[0];
+    assert.deepEqual(blocked, {
+      approval_status: 'cancelled',
+      card_status: 'blocked',
+    });
+    await assert.rejects(
+      runtime.business.decideApproval({
+        approvalId: batchExpiredCard.approvalId,
+        decision: 'approved',
+        actorRole: 'test_operator',
+        expectedCardSha256: batchExpiredCard.cardSha256,
+      }),
+      /already decided/,
+    );
     const dispatches = await pool.query(
       `SELECT count(*)::int AS total
          FROM business_platform.dispatch_outbox
         WHERE card_id = ANY($1::uuid[])`,
-      [[card.cardId, expiredCard.cardId]],
+      [[card.cardId, expiredCard.cardId, batchExpiredCard.cardId]],
     );
     assert.equal(dispatches.rows[0].total, 0);
   });

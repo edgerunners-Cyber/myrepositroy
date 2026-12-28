@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ControlPlaneWorker } from '../lib/control-plane-worker.mjs';
 import { closePool, getPool } from '../lib/postgres.mjs';
+import { IntelligenceService } from '../intelligence-platform/service.mjs';
+import { IntelligenceWorker } from '../intelligence-platform/worker.mjs';
 import { OperationsPlatformService } from '../operations-platform/service.mjs';
 import {
   LocalReadOnlyRecoveryHandlers,
@@ -20,6 +22,7 @@ function migrationFiles() {
     { directory: path.join(projectRoot, 'business-platform', 'migrations') },
     { directory: path.join(projectRoot, 'tool-factory', 'migrations') },
     { directory: path.join(projectRoot, 'operations-platform', 'migrations') },
+    { directory: path.join(projectRoot, 'intelligence-platform', 'migrations') },
   ];
   return [
     ...fs.readdirSync(databaseDirectory)
@@ -66,6 +69,16 @@ async function applyMigrations(pool) {
       const sql = fs.readFileSync(file, 'utf8');
       await client.query(sql);
     }
+    const intelligenceMigration = migrationFiles().find((file) =>
+      file.endsWith(
+        path.join('intelligence-platform', 'migrations',
+          '001_intelligence_foundation.sql'),
+      ),
+    );
+    if (!intelligenceMigration) {
+      throw new Error('Intelligence migration not found');
+    }
+    await client.query(fs.readFileSync(intelligenceMigration, 'utf8'));
   } finally {
     client.release();
   }
@@ -204,10 +217,17 @@ async function main() {
       }).handlers(),
     });
     const operationsWorker = new OperationsWorker({ pool, operations });
+    const intelligence = new IntelligenceService({ pool });
+    const intelligenceWorker = new IntelligenceWorker({
+      service: intelligence,
+      projectRoot,
+      now: () => new Date('2026-12-28T06:00:00.000Z'),
+    });
     const worker = new ControlPlaneWorker({
       pool,
       toolFactory: noOpFactory(),
       operationsWorker,
+      intelligenceWorker,
     });
 
     const lockClient = await pool.connect();
@@ -230,6 +250,26 @@ async function main() {
     assert.equal(processed.locked, true);
     assert.equal(processed.execution.outcome, null);
     assert.equal(processed.delivery.delivered, 0);
+    assert.equal(processed.intelligence.policy.active, true);
+    assert.equal(processed.intelligence.externalWrites, 0);
+    assert.equal(processed.intelligence.knowledgeFilesModified, 0);
+
+    const repeated = await worker.runOnce();
+    assert.equal(
+      repeated.ok,
+      true,
+      JSON.stringify({
+        status: repeated.status,
+        stageFailures: repeated.stageFailures,
+        skippedStages: repeated.skippedStages,
+      }),
+    );
+    assert.equal(repeated.intelligence.policy.created, false);
+    assert.equal(repeated.intelligence.knowledge.created, 0);
+    assert.equal(
+      repeated.intelligence.knowledge.existing,
+      repeated.intelligence.knowledge.inspectedProposals,
+    );
 
     const cases = await pool.query(
       `SELECT s.category, s.shop_id AS signal_shop_id,
@@ -262,7 +302,11 @@ async function main() {
          (SELECT count(*)::int FROM tool_factory.execution_ledger
            WHERE outcome IN ('outcome_unknown', 'failed_readback')) AS failed_executions,
           (SELECT count(*)::int FROM tool_factory.execution_ledger
-           WHERE shop_id = '8647084055408379024') AS shop_scoped_executions`,
+           WHERE shop_id = '8647084055408379024') AS shop_scoped_executions,
+         (SELECT count(*)::int FROM intelligence.policy_release
+           WHERE active = true) AS active_intelligence_policies,
+         (SELECT count(*)::int FROM intelligence.knowledge_review_proposal)
+           AS knowledge_review_proposals`,
     );
     summary = {
       ok: true,
@@ -272,6 +316,9 @@ async function main() {
         collection_anomaly_escalated_to_human: true,
         external_writes_performed: 0,
         shop_scope_propagated: true,
+        intelligence_worker_idempotent: true,
+        intelligence_external_writes: 0,
+        knowledge_files_modified: 0,
       },
       counts: counts.rows[0],
       temporary_database_removed: true,
@@ -296,6 +343,26 @@ try {
   const message = typeof error?.message === 'string'
     ? error.message.replace(/[\r\n]+/g, ' ').slice(0, 500)
     : 'Unknown smoke failure';
-  process.stderr.write(`${JSON.stringify({ ok: false, code, message })}\n`);
+  const stackLocation = typeof error?.stack === 'string'
+    ? error.stack.match(
+      /smoke-control-plane-worker-postgres\.mjs:(\d+):(\d+)/,
+    )
+    : null;
+  const diagnostics = error?.code === 'ERR_ASSERTION'
+    ? {
+        actual: error.actual,
+        expected: error.expected,
+        operator: error.operator,
+        location: stackLocation
+          ? `smoke-control-plane-worker-postgres.mjs:${stackLocation[1]}`
+          : null,
+      }
+    : null;
+  process.stderr.write(`${JSON.stringify({
+    ok: false,
+    code,
+    message,
+    diagnostics,
+  })}\n`);
   process.exitCode = 1;
 }
