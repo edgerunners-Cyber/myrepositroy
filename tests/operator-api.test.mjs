@@ -17,8 +17,18 @@ import { projectRoot } from '../lib/runtime.mjs';
 class OperatorRequestMemoryPool {
   constructor() {
     this.rows = new Map();
+    this.approvalShops = new Map();
+    this.safetyEventShops = new Map();
     this.failNextComplete = false;
     this.failNextFailurePersist = false;
+  }
+
+  registerApproval(approvalId, shopId) {
+    this.approvalShops.set(approvalId, shopId);
+  }
+
+  registerSafetyEvent(safetyEventId, shopId) {
+    this.safetyEventShops.set(safetyEventId, shopId);
   }
 
   async query(sql, parameters = []) {
@@ -98,6 +108,24 @@ class OperatorRequestMemoryPool {
     if (sql.includes('SELECT status, error_code, failure_http_status')) {
       const row = this.rows.get(parameters[0]);
       return { rows: row ? [{ ...row }] : [], rowCount: row ? 1 : 0 };
+    }
+    if (
+      sql.includes('FROM business_platform.approval_request a')
+      && sql.includes('COALESCE(c.shop_id, s.shop_id)')
+    ) {
+      const [approvalId, allowedShopIds] = parameters;
+      const shopId = this.approvalShops.get(approvalId);
+      const visible = typeof shopId === 'string' && allowedShopIds.includes(shopId);
+      return { rows: visible ? [{ '?column?': 1 }] : [], rowCount: visible ? 1 : 0 };
+    }
+    if (
+      sql.includes('FROM business_platform.safety_event e')
+      && sql.includes('COALESCE(c.shop_id, s.shop_id)')
+    ) {
+      const [safetyEventId, allowedShopIds] = parameters;
+      const shopId = this.safetyEventShops.get(safetyEventId);
+      const visible = typeof shopId === 'string' && allowedShopIds.includes(shopId);
+      return { rows: visible ? [{ '?column?': 1 }] : [], rowCount: visible ? 1 : 0 };
     }
     if (sql.includes('FROM business_platform.approval_request')) {
       return { rows: [], rowCount: 0 };
@@ -198,6 +226,7 @@ test('operator API exact approval is idempotent and binds every decision field',
   const server = await startServer(service);
   try {
     const { approvalId, body } = approvalRequest();
+    pool.registerApproval(approvalId, '8647084055408379024');
     const key = requestKey();
     const pathname = `/api/approvals/${approvalId}/decision`;
 
@@ -345,6 +374,7 @@ test('operator API persists only a safe failure and replays it without retrying'
   const server = await startServer(service);
   try {
     const { approvalId, body } = approvalRequest();
+    pool.registerApproval(approvalId, '8647084055408379024');
     const key = requestKey();
     const pathname = `/api/approvals/${approvalId}/decision`;
     const first = await postJson(server.port, pathname, body, {
@@ -403,6 +433,7 @@ test('operator API closes processing state when response completion fails', asyn
   try {
     pool.failNextComplete = true;
     const { approvalId, body } = approvalRequest();
+    pool.registerApproval(approvalId, '8647084055408379024');
     const key = requestKey();
     const pathname = `/api/approvals/${approvalId}/decision`;
     const first = await postJson(server.port, pathname, body, {
@@ -499,6 +530,7 @@ test('operator safety action binds reason hash and keeps automatic retry disable
   };
   const service = new OperatorApiService({ pool, business });
   const safetyEventId = crypto.randomUUID();
+  pool.registerSafetyEvent(safetyEventId, '8647084055408379024');
   const key = requestKey();
   const result = await service.actOnSafetyEvent({
     safetyEventId,
@@ -515,6 +547,170 @@ test('operator safety action binds reason hash and keeps automatic retry disable
   const stored = [...pool.rows.values()][0];
   assert.equal(stored.status, 'completed');
   assert.doesNotMatch(JSON.stringify(stored), /官方订单详情|账单/);
+});
+
+test('operator cannot decide another shop approval and gets same result as missing', async () => {
+  const pool = new OperatorRequestMemoryPool();
+  let calls = 0;
+  const business = {
+    async decideApproval() {
+      calls += 1;
+      throw new Error('must not be called for an unavailable approval');
+    },
+  };
+  const service = new OperatorApiService({
+    pool,
+    business,
+    allowedShopIds: ['8647084055408379024'],
+  });
+  const { approvalId, body } = approvalRequest();
+  const foreignApprovalId = crypto.randomUUID();
+  pool.registerApproval(foreignApprovalId, '9999999999999999999');
+
+  await assert.rejects(
+    service.decideApproval({
+      approvalId: foreignApprovalId,
+      idempotencyKey: requestKey(),
+      decision: body.decision,
+      expectedCardSha256: body.expectedCardSha256,
+      expectedExpiresAt: body.expectedExpiresAt,
+      reason: body.reason,
+    }),
+    (error) => error instanceof OperatorApiError
+      && error.code === 'OPERATOR_APPROVAL_NOT_AVAILABLE'
+      && error.httpStatus === 404,
+  );
+  await assert.rejects(
+    service.decideApproval({
+      approvalId,
+      idempotencyKey: requestKey(),
+      decision: body.decision,
+      expectedCardSha256: body.expectedCardSha256,
+      expectedExpiresAt: body.expectedExpiresAt,
+      reason: body.reason,
+    }),
+    (error) => error instanceof OperatorApiError
+      && error.code === 'OPERATOR_APPROVAL_NOT_AVAILABLE'
+      && error.httpStatus === 404,
+  );
+  assert.equal(calls, 0);
+  assert.equal(pool.rows.size, 0);
+});
+
+test('operator can decide approval for any explicitly enabled shop', async () => {
+  const pool = new OperatorRequestMemoryPool();
+  const calls = [];
+  const business = {
+    async decideApproval(input) {
+      calls.push(input);
+      return {
+        approvalId: input.approvalId,
+        decision: input.decision,
+        outcome: input.decision,
+        dispatchId: null,
+      };
+    },
+  };
+  const service = new OperatorApiService({
+    pool,
+    business,
+    allowedShopIds: ['8647084055408379024', '9999999999999999999'],
+  });
+  const { approvalId, body } = approvalRequest();
+  pool.registerApproval(approvalId, '9999999999999999999');
+  const result = await service.decideApproval({
+    approvalId,
+    idempotencyKey: requestKey(),
+    decision: body.decision,
+    expectedCardSha256: body.expectedCardSha256,
+    expectedExpiresAt: body.expectedExpiresAt,
+    reason: body.reason,
+  });
+  assert.equal(result.approvalId, approvalId);
+  assert.equal(calls.length, 1);
+});
+
+test('operator cannot act on another shop safety event and gets same result as missing', async () => {
+  const pool = new OperatorRequestMemoryPool();
+  let calls = 0;
+  const business = {
+    async decideApproval() {
+      throw new Error('unexpected approval call');
+    },
+    async updateSafetyEvent() {
+      calls += 1;
+      throw new Error('must not be called for an unavailable safety event');
+    },
+  };
+  const service = new OperatorApiService({ pool, business });
+  const foreignSafetyEventId = crypto.randomUUID();
+  pool.registerSafetyEvent(foreignSafetyEventId, '9999999999999999999');
+
+  await assert.rejects(
+    service.actOnSafetyEvent({
+      safetyEventId: foreignSafetyEventId,
+      idempotencyKey: requestKey(),
+      action: 'confirm_not_applied',
+      reason: '确认未执行',
+    }),
+    (error) => error instanceof OperatorApiError
+      && error.code === 'OPERATOR_SAFETY_EVENT_NOT_AVAILABLE'
+      && error.httpStatus === 404,
+  );
+  await assert.rejects(
+    service.actOnSafetyEvent({
+      safetyEventId: crypto.randomUUID(),
+      idempotencyKey: requestKey(),
+      action: 'confirm_not_applied',
+      reason: '确认未执行',
+    }),
+    (error) => error instanceof OperatorApiError
+      && error.code === 'OPERATOR_SAFETY_EVENT_NOT_AVAILABLE'
+      && error.httpStatus === 404,
+  );
+  assert.equal(calls, 0);
+  assert.equal(pool.rows.size, 0);
+});
+
+test('foreign shop cannot replay another shop completed operator request', async () => {
+  const pool = new OperatorRequestMemoryPool();
+  let calls = 0;
+  const business = {
+    async decideApproval(input) {
+      calls += 1;
+      return {
+        approvalId: input.approvalId,
+        decision: input.decision,
+        outcome: input.decision,
+        dispatchId: null,
+      };
+    },
+  };
+  const ownerService = new OperatorApiService({ pool, business });
+  const foreignService = new OperatorApiService({
+    pool,
+    business,
+    allowedShopIds: ['9999999999999999999'],
+  });
+  const { approvalId, body } = approvalRequest();
+  pool.registerApproval(approvalId, '8647084055408379024');
+  const key = requestKey();
+  const request = {
+    approvalId,
+    idempotencyKey: key,
+    decision: body.decision,
+    expectedCardSha256: body.expectedCardSha256,
+    expectedExpiresAt: body.expectedExpiresAt,
+    reason: body.reason,
+  };
+  await ownerService.decideApproval(request);
+  await assert.rejects(
+    foreignService.decideApproval(request),
+    (error) => error instanceof OperatorApiError
+      && error.code === 'OPERATOR_APPROVAL_NOT_AVAILABLE'
+      && error.httpStatus === 404,
+  );
+  assert.equal(calls, 1);
 });
 
 test('operator page is data-only DOM rendering and never exposes raw HTML sinks', async () => {

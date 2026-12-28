@@ -33,7 +33,10 @@ $scripts = @(
     'collect-packages.mjs',
     'collect-tiktok-ads-official-incremental.mjs',
     'verify-tiktok-ads-official-recovery.mjs',
-    'maintain-wms.mjs'
+    'maintain-wms.mjs',
+    'control-plane-worker.mjs',
+    'operator-api.mjs',
+    'publish-system-update.mjs'
 )
 foreach ($script in $scripts) {
     $scriptPath = Join-Path $projectRoot "scripts\$script"
@@ -62,6 +65,7 @@ if ($minutesUntilWmsMaintenance -eq 0) {
 $wmsMaintenanceStart = $now.Date.AddHours($now.Hour).AddMinutes(
     $now.Minute + $minutesUntilWmsMaintenance
 )
+$controlPlaneStart = $now.AddMinutes(1)
 
 $principal = New-ScheduledTaskPrincipal `
     -UserId $env:USERNAME `
@@ -193,6 +197,41 @@ $specifications = @(
             -ErrorAction Stop
         Limit = New-TimeSpan -Minutes 30
         Description = 'Run read-only WMS snapshot, detail, reconciliation, freshness, integrity and work-order maintenance every 15 minutes.'
+    },
+    [pscustomobject]@{
+        Name = 'TikTokControlPlaneWorker1m'
+        Script = 'scripts\control-plane-worker.mjs'
+        Arguments = '--once'
+        Trigger = New-ScheduledTaskTrigger `
+            -Once `
+            -At $controlPlaneStart `
+            -RepetitionInterval (New-TimeSpan -Minutes 1) `
+            -ErrorAction Stop
+        Limit = New-TimeSpan -Seconds 55
+        Description = 'Route received signals, recover and dispatch approved work, and project operations cases once a minute.'
+    },
+    [pscustomobject]@{
+        Name = 'TikTokControlPlaneOperatorApi'
+        Script = 'scripts\operator-api.mjs'
+        Arguments = '--port=3210'
+        Trigger = New-ScheduledTaskTrigger `
+            -AtLogOn `
+            -User $env:USERNAME `
+            -ErrorAction Stop
+        Limit = [TimeSpan]::Zero
+        Description = 'Run the local CSRF-protected operator approval API on 127.0.0.1:3210 for the current Windows user.'
+    },
+    [pscustomobject]@{
+        Name = 'TikTokSystemAutoPublish15m'
+        Script = 'scripts\publish-system-update.mjs'
+        Arguments = ''
+        Trigger = New-ScheduledTaskTrigger `
+            -Once `
+            -At $maintenanceStart `
+            -RepetitionInterval (New-TimeSpan -Minutes 15) `
+            -ErrorAction Stop
+        Limit = New-TimeSpan -Minutes 5
+        Description = 'Validate, secret-scan, commit and push allowlisted system source updates every 15 minutes.'
     }
 )
 
@@ -232,7 +271,13 @@ if ($null -ne $legacyOrders) {
     Disable-ScheduledTask -TaskName 'TikTokShopOrderUpdates' -ErrorAction Stop | Out-Null
 }
 
-$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokShopOrdersHourly','TikTokShopTrackingHourly','TikTokShopAfterSalesHourly','TikTokShopProductsDaily','TikTokShopPackagesDaily','TikTokAdsOfficialRecovery30m','TikTokAdsOfficialIncrementalReports30m','TikTokAdsOfficialIncrementalMetadataDaily','TikTokAdsOfficialIncrementalEntitiesDaily','TikTokAdsOfficialIncrementalIdentityWeekly','TikTokWmsMaintain15m' -ErrorAction Stop)
+$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokShopOrdersHourly','TikTokShopTrackingHourly','TikTokShopAfterSalesHourly','TikTokShopProductsDaily','TikTokShopPackagesDaily','TikTokAdsOfficialRecovery30m','TikTokAdsOfficialIncrementalReports30m','TikTokAdsOfficialIncrementalMetadataDaily','TikTokAdsOfficialIncrementalEntitiesDaily','TikTokAdsOfficialIncrementalIdentityWeekly','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
+
+$operatorTask = Get-ScheduledTask -TaskName 'TikTokControlPlaneOperatorApi' -ErrorAction Stop
+if ($operatorTask.State -ne 'Running') {
+    Start-ScheduledTask -TaskName 'TikTokControlPlaneOperatorApi' -ErrorAction Stop
+}
+
 $summary = @($registered | ForEach-Object {
     [pscustomobject]@{
         name = $_.TaskName

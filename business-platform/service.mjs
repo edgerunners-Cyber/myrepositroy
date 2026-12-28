@@ -40,6 +40,7 @@ const ROUTES = new Set([
   'data_platform_maintenance',
   'none',
 ]);
+const SIGNAL_ROUTE_ERROR_CODE = /^[A-Z][A-Z0-9_.:-]{2,79}$/;
 function plainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -133,7 +134,11 @@ export class BusinessPlatformService {
     if (!pool || typeof pool.query !== 'function') {
       throw new Error('Business platform requires PostgreSQL pool');
     }
-    if (!encryptedStore || typeof encryptedStore.save !== 'function') {
+    if (
+      !encryptedStore ||
+      typeof encryptedStore.save !== 'function' ||
+      typeof encryptedStore.read !== 'function'
+    ) {
       throw new Error('Business platform requires its encrypted payload store');
     }
     this.pool = pool;
@@ -192,15 +197,19 @@ export class BusinessPlatformService {
 
     return inTransaction(this.pool, async (client) => {
       const existing = (await client.query(
-        `SELECT signal_id, payload_sha256
+        `SELECT signal_id, source_type, shop_id, payload_sha256
            FROM business_platform.signal
           WHERE idempotency_key = $1
           FOR UPDATE`,
         [idempotencyKey],
       )).rows[0];
       if (existing) {
-        if (existing.payload_sha256 !== payloadSha) {
-          throw new Error('Business signal idempotency key payload conflict');
+        if (
+          existing.payload_sha256 !== payloadSha ||
+          existing.source_type !== sourceType ||
+          (existing.shop_id ?? null) !== shopId
+        ) {
+          throw new Error('Business signal idempotency key scope conflict');
         }
         return {
           signalId: existing.signal_id,
@@ -246,7 +255,14 @@ export class BusinessPlatformService {
     });
   }
 
-  async createCard({
+  async createCard(input) {
+    return inTransaction(
+      this.pool,
+      (client) => this.createCardWithClient(client, input),
+    );
+  }
+
+  async createCardWithClient(client, {
     signalId,
     cardType,
     riskLevel,
@@ -320,60 +336,68 @@ export class BusinessPlatformService {
     const payloadSha = payloadDigest(payload);
     const status = requiresApproval ? 'needs_approval' : 'ready';
 
-    return inTransaction(this.pool, async (client) => {
-      const signal = (await client.query(
+    const signal = (await client.query(
         `SELECT signal_id, shop_id, status
            FROM business_platform.signal
           WHERE signal_id = $1
           FOR UPDATE`,
         [signalId],
-      )).rows[0];
-      if (!signal) throw new Error('Business signal not found');
-      if (signal.status !== 'received') {
-        const existing = (await client.query(
+    )).rows[0];
+    if (!signal) throw new Error('Business signal not found');
+    if (signal.status !== 'received') {
+      const existing = (await client.query(
           `SELECT card_id, card_sha256, payload_sha256, status
              FROM business_platform.business_card
             WHERE signal_id = $1
             ORDER BY created_at
             LIMIT 1`,
           [signalId],
-        )).rows[0];
-        if (signal.status === 'carded' && existing) {
-          return {
-            cardId: existing.card_id,
-            cardSha256: existing.card_sha256,
-            payloadSha256: existing.payload_sha256,
-            status: existing.status,
-            approvalId: null,
-            duplicate: true,
-          };
-        }
-        throw new Error('Business signal is not available for card creation');
+      )).rows[0];
+      if (signal.status === 'carded' && existing) {
+        return {
+          cardId: existing.card_id,
+          cardSha256: existing.card_sha256,
+          payloadSha256: existing.payload_sha256,
+          status: existing.status,
+          approvalId: null,
+          duplicate: true,
+        };
       }
+      throw new Error('Business signal is not available for card creation');
+    }
+    if (
+      route === 'tool_factory' &&
+      (
+        signal.shop_id === null ||
+        payload.plan.shopId !== signal.shop_id
+      )
+    ) {
+      throw new Error('Business card tool plan shop scope does not match signal');
+    }
 
-      const saved = await this.encryptedStore.save(client, {
-        sourceDomain: 'business_card',
-        sourceAccountRef: signal.shop_id ?? 'global',
-        dataset: 'business.card',
-        operationId: 'card.create',
-        sourceRef: cardId,
-        fetchedAt: new Date().toISOString(),
-        bytes: jsonBytes(payload),
-      });
-      const cardSha = sha256Json({
-        schemaVersion: 'business-card-hash.v1',
-        cardId,
-        signalId,
-        cardType,
-        riskLevel,
-        policyCode,
-        route,
-        requiresApproval,
-        payloadSha256: payloadSha,
-        displaySummary,
-        dueAt: due?.toISOString() ?? null,
-      });
-      await client.query(
+    const saved = await this.encryptedStore.save(client, {
+      sourceDomain: 'business_card',
+      sourceAccountRef: signal.shop_id ?? 'global',
+      dataset: 'business.card',
+      operationId: 'card.create',
+      sourceRef: cardId,
+      fetchedAt: new Date().toISOString(),
+      bytes: jsonBytes(payload),
+    });
+    const cardSha = sha256Json({
+      schemaVersion: 'business-card-hash.v1',
+      cardId,
+      signalId,
+      cardType,
+      riskLevel,
+      policyCode,
+      route,
+      requiresApproval,
+      payloadSha256: payloadSha,
+      displaySummary,
+      dueAt: due?.toISOString() ?? null,
+    });
+    await client.query(
         `INSERT INTO business_platform.business_card (
              card_id, signal_id, shop_id, card_type, risk_level, policy_code,
              route, status, requires_approval, payload_id,
@@ -399,36 +423,206 @@ export class BusinessPlatformService {
           due,
           displaySummary,
         ],
-      );
-      await client.query(
+    );
+    await client.query(
         `UPDATE business_platform.signal
             SET status = 'carded', processed_at = now()
           WHERE signal_id = $1`,
         [signalId],
-      );
-      await this.audit(client, {
-        entityType: 'business_card',
-        entityId: cardId,
-        eventCode: 'card_created',
-        actorRole: 'business_platform',
-        metadata: { cardType, riskLevel, route, requiresApproval },
-      });
+    );
+    await this.audit(client, {
+      entityType: 'business_card',
+      entityId: cardId,
+      eventCode: 'card_created',
+      actorRole: 'business_platform',
+      metadata: { cardType, riskLevel, route, requiresApproval },
+    });
 
-      let approvalId = null;
-      if (requiresApproval) {
-        approvalId = await this.requestApproval(client, {
-          cardId,
-          cardSha256: cardSha,
-          expiresAt: expires,
-        });
-      }
-      return {
+    let approvalId = null;
+    if (requiresApproval) {
+      approvalId = await this.requestApproval(client, {
         cardId,
         cardSha256: cardSha,
-        payloadSha256: payloadSha,
+        expiresAt: expires,
+      });
+    }
+    return {
+      cardId,
+      cardSha256: cardSha,
+      payloadSha256: payloadSha,
+      status,
+      approvalId,
+    };
+  }
+
+  async routeSignal(signalId, route, { actorRole = 'business_platform' } = {}) {
+    if (typeof route !== 'function') {
+      throw new Error('Business signal route must be a function');
+    }
+    requireText(actorRole, 'Business signal route actor role', 80);
+    const id = requireUuid(signalId, 'Business signal id');
+
+    return inTransaction(this.pool, async (client) => {
+      const signal = (await client.query(
+        `SELECT signal_id, source_type, shop_id, severity, payload_id,
+                payload_sha256, status, received_at
+           FROM business_platform.signal
+          WHERE signal_id = $1
+          FOR UPDATE`,
+        [id],
+      )).rows[0];
+      if (!signal) throw new Error('Business signal not found');
+
+      if (signal.status !== 'received') {
+        if (signal.status === 'carded') {
+          const existing = (await client.query(
+            `SELECT card_id, card_sha256, payload_sha256, status
+               FROM business_platform.business_card
+              WHERE signal_id = $1
+              ORDER BY created_at
+              LIMIT 1`,
+            [id],
+          )).rows[0];
+          if (!existing) {
+            throw new Error('Carded business signal has no business card');
+          }
+          return {
+            signalId: id,
+            outcome: 'already_carded',
+            cardId: existing.card_id,
+            cardSha256: existing.card_sha256,
+            payloadSha256: existing.payload_sha256,
+            status: existing.status,
+            approvalId: null,
+            duplicate: true,
+          };
+        }
+        return {
+          signalId: id,
+          outcome: 'already_terminal',
+          status: signal.status,
+          duplicate: true,
+        };
+      }
+
+      const bytes = await this.encryptedStore.read(client, signal.payload_id);
+      let payload;
+      try {
+        if (sha256Bytes(bytes) !== signal.payload_sha256) {
+          throw new Error('Business signal payload integrity mismatch');
+        }
+        payload = JSON.parse(bytes.toString('utf8'));
+        if (!plainObject(payload)) {
+          throw new Error('Business signal payload must be an object');
+        }
+        assertNoCredentials(payload);
+      } catch {
+        const code = 'BUSINESS_SIGNAL_PAYLOAD_INVALID';
+        await this.terminateSignal(client, {
+          signal,
+          status: 'failed',
+          code,
+          actorRole,
+        });
+        return {
+          signalId: id,
+          outcome: 'failed',
+          status: 'failed',
+          code,
+          duplicate: false,
+        };
+      }
+
+      const decision = await route({
+        signal: {
+          signalId: id,
+          sourceType: signal.source_type,
+          shopId: signal.shop_id ?? null,
+          severity: signal.severity,
+          payloadSha256: signal.payload_sha256,
+          receivedAt: signal.received_at,
+        },
+        payload,
+      });
+      if (!plainObject(decision)) {
+        throw new Error('Business signal route decision must be an object');
+      }
+      if (decision.action === 'card') {
+        const card = await this.createCardWithClient(client, {
+          signalId: id,
+          cardType: decision.cardType,
+          riskLevel: decision.riskLevel,
+          policyCode: decision.policyCode,
+          route: decision.route,
+          requiresApproval: decision.requiresApproval,
+          payload: decision.payload,
+          summary: decision.summary ?? null,
+          dueAt: decision.dueAt ?? null,
+          approvalExpiresAt: decision.approvalExpiresAt ?? null,
+        });
+        return {
+          signalId: id,
+          outcome: 'carded',
+          ...card,
+          duplicate: false,
+        };
+      }
+      if (decision.action === 'ignored' || decision.action === 'failed') {
+        const code = requireText(
+          decision.code,
+          'Business signal route result code',
+          80,
+        );
+        if (!SIGNAL_ROUTE_ERROR_CODE.test(code)) {
+          throw new Error('Business signal route result code invalid');
+        }
+        await this.terminateSignal(client, {
+          signal,
+          status: decision.action,
+          code,
+          actorRole,
+        });
+        return {
+          signalId: id,
+          outcome: decision.action,
+          status: decision.action,
+          code,
+          duplicate: false,
+        };
+      }
+      throw new Error('Business signal route decision action invalid');
+    });
+  }
+
+  async terminateSignal(client, {
+    signal,
+    status,
+    code,
+    actorRole,
+  }) {
+    if (status !== 'ignored' && status !== 'failed') {
+      throw new Error('Business signal terminal status invalid');
+    }
+    const updated = await client.query(
+      `UPDATE business_platform.signal
+          SET status = $2, processed_at = now()
+        WHERE signal_id = $1
+          AND status = 'received'`,
+      [signal.signal_id, status],
+    );
+    if (updated.rowCount !== 1) {
+      throw new Error('Business signal terminal transition was not atomic');
+    }
+    await this.audit(client, {
+      entityType: 'signal',
+      entityId: signal.signal_id,
+      eventCode: `signal_${status}`,
+      actorRole,
+      metadata: {
+        sourceType: signal.source_type,
         status,
-        approvalId,
-      };
+        code,
+      },
     });
   }
 

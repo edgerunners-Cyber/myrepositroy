@@ -1,6 +1,6 @@
 # 当前状态
 
-更新时间：2026-12-28T07:26:00Z
+更新时间：2026-12-28T07:56:28Z
 
 ## 阶段与门禁
 
@@ -16,6 +16,12 @@
 维护每 15 分钟；订单、Tracking、售后每小时；商品、SKU、库存、包裹每日。
 Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每周。
 失败工具恢复探针每 30 分钟，不替代新数据采集。
+
+## 控制面与自动更新
+
+- Worker 每 1 分钟；审批 API 仅监听 `127.0.0.1:3210`；自动发布每 15 分钟。
+- 路由、隔离、自动发布和新鲜度细节见
+  `context/handoffs/2026-12-28-control-plane-automation.md`。
 
 ## 当前 SG 单店 Ads 目标
 
@@ -82,15 +88,11 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
 
 ## 最近验证
 
+- `2026-12-28` 控制面真实数据库烟测通过：外部写入 `0`，失败执行和采集异常均升级
+  为人工处理。控制面测试 53/53、运维测试 16/16、广告工作流测试 47/47、
+  上下文审计 0 错。
+- 当前 18/18 数据流为 `fresh`，`late=0`、`stale=0`、`never=0`；P0/P1 为 0。
+  仅剩 1 条旧 `ads.account.identity_videos` P2 采集任务部分完成工单。
 - 最终验收通过；证据 `EV-PLATFORM-FINAL-VERIFICATION-001`。
-- 仓库迁移可重复执行；manifest 校验、5/5 契约测试和烟测通过，无真实业务副作用。
-- 迁移 `023_configurable_ads_cap.sql` 已应用；四个旧上限约束改为只要求正金额。
-- PostgreSQL 烟测通过并单事务回滚，正式库零残留，覆盖计划/审批、幂等执行、只读
-  监控、现金对账、日报/周报、控制审批、`DISABLE` 草稿和 Creative Boost 全链。
-- `test:ads-workflow` 47/47、`test:ops` 12/12、`test:ad-pilot` 10/10。
-- 绑定报告于 `2026-12-28T01:49:21.235Z` 从当前官方记录重建，仍为
-  `binding_status=passed`、`s7_blocked=false`；证据哈希已重新登记。
-- `context:audit` 通过（0 错）。
-- 冻结的 `SG-AD-PILOT-001` 保留历史 SGD/S$50 合同，不是新计划默认金额来源。
 - 未执行真实广告写入、预算调整或投放，未产生广告支出。
 

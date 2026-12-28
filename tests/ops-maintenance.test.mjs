@@ -11,6 +11,7 @@ import {
   inspectSourceObjectBytes,
   isOfficialToolCallFailure,
   renderDailyBrief,
+  resolveFreshnessObservation,
   selectObjectsToVerify,
   shouldRunFullIntegrity,
 } from '../lib/ops-maintenance.mjs';
@@ -376,4 +377,49 @@ test('daily brief shows eight commerce modules before stream freshness', () => {
   assert.equal(brief.includes('平台结算不等于真实利润。'), true);
   assert.equal(brief.includes('审批记录不等于写授权。'), true);
   assert.equal(brief.includes('SECRET'), false);
+});
+
+test('successful empty collector run advances snapshot freshness', () => {
+  const row = {
+    last_observed_at: '2026-12-27T16:30:35.000Z',
+    latest_run_id: 'record-run',
+    latest_collector_run_id: 'collector-run',
+    latest_collector_status: 'succeeded',
+    last_successful_collector_at: '2026-12-28T07:50:27.000Z',
+  };
+  const observation = resolveFreshnessObservation('snapshot_versions', row);
+  assert.equal(observation.lastObserved, '2026-12-28T07:50:27.000Z');
+  assert.equal(observation.latestRunId, 'collector-run');
+  assert.equal(observation.lastSuccessfulCollectorAt, row.last_successful_collector_at);
+  assert.equal(
+    classifyFreshness(observation.lastObserved, new Date('2026-12-28T08:00:00Z'), 2880).status,
+    'fresh',
+  );
+});
+
+test('failed or partial collector runs cannot advance snapshot freshness', () => {
+  const row = {
+    last_observed_at: '2026-12-27T16:30:35.000Z',
+    latest_run_id: 'record-run',
+    latest_collector_run_id: 'failed-run',
+    latest_collector_status: 'partial',
+    last_successful_collector_at: null,
+  };
+  const observation = resolveFreshnessObservation('snapshot_versions', row);
+  assert.equal(observation.lastObserved, '2026-12-27T16:30:35.000Z');
+  assert.equal(observation.latestRunId, 'record-run');
+  assert.equal(observation.lastSuccessfulCollectorAt, null);
+  assert.equal(
+    classifyFreshness(observation.lastObserved, new Date('2026-12-28T08:00:00Z'), 180).status,
+    'stale',
+  );
+});
+
+test('no records and no successful collector run stays never fresh', () => {
+  const observation = resolveFreshnessObservation('snapshot_versions', {});
+  assert.equal(observation.lastObserved, null);
+  assert.equal(
+    classifyFreshness(observation.lastObserved, new Date('2026-12-28T08:00:00Z'), 180).status,
+    'never',
+  );
 });

@@ -19,11 +19,10 @@ data/
 *.parquet
 *.log
 
-# Generated reports; keep the local operator console source
+# Generated reports; keep the static operator approval page source
 reports/*
 !reports/ops-console/
 reports/ops-console/*
-!reports/ops-console/index.html
 !reports/ops-console/operator.html
 
 # Operating-system metadata
