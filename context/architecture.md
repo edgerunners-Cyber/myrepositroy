@@ -21,13 +21,18 @@ TikTok API
 
 ## 平台控制层
 
-数据写入与控制动作分离为五层：
+数据写入与控制动作分离为以下平台层：
 
 - 数据中台：只读采集、权威快照、质量、新鲜度和异常信号。
 - 业务中台：信号路由、业务卡、审批材料和内部维护任务。
 - 智能编排：版本化策略、知识复核提案、worker 顺序和可观测运行日志。
 - 工具工厂：已批准精确计划、单次发送、执行台账、官方回读和结果投递。
 - 运维平台：只读恢复、case、动作日志和人工升级。
+- 来源平台：登记官方连接器、只读能力、阻塞原因和运行记录。
+- 调度平台：登记任务目录与运行账本；当前尚未实现 lease、抢占或真实执行器。
+- Agent 平台：登记受治理角色和运行记录，只允许产出证据绑定提案。
+- 人工协作平台：投影内部待办和内部拉取路由，不拥有审批或派单权，不外部通知。
+- 可观测平台：只读采集 12 项内部指标并追加不可变健康快照。
 
 智能编排层不能直接写外部平台，也不能静默修改知识文件。外部写继续由工具
 工厂在精确审批、计划 SHA-256、金额门禁和单次发送约束下执行。
@@ -41,6 +46,23 @@ TikTok API
 保留失败状态；`intelligenceReview` 或 `healthSnapshot` 自身失败也会使整次
 worker 运行标记为失败。详细边界见
 `docs/intelligence-orchestration-architecture.md` 和 `DEC-0014`。
+
+后半段固定为：
+
+```text
+sourceRegistry
+  -> scheduleRegistry
+  -> agentRegistry
+  -> intelligenceReview
+  -> collaborationSync
+  -> observabilityCapture
+  -> healthSnapshot
+```
+
+`collaborationSync` 或 `observabilityCapture` 失败会降级本轮状态，但不会阻断
+后续可观测采集或健康快照。协作只投影内部待办；可观测只读源表并追加内部
+健康快照。外部动作仍只能走“业务中台 -> 人工审批 -> 工具工厂 -> 单次发送
+-> 官方回读”，所有平台的外部写入计数保持 0。
 
 真实 PostgreSQL 控制面验收使用 `npm run control-plane:integration:postgres`：
 它会创建匹配受控前缀的临时库、应用全部迁移、运行集成测试，并在结束后强制

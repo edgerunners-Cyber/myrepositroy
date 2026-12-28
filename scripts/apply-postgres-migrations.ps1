@@ -70,6 +70,22 @@ try {
         [pscustomobject]@{
             layer = 'source_platform'
             path = Join-Path $ProjectRoot 'source-platform\migrations'
+        },
+        [pscustomobject]@{
+            layer = 'scheduling_platform'
+            path = Join-Path $ProjectRoot 'scheduling-platform\migrations'
+        },
+        [pscustomobject]@{
+            layer = 'agent_platform'
+            path = Join-Path $ProjectRoot 'agent-platform\migrations'
+        },
+        [pscustomobject]@{
+            layer = 'collaboration_platform'
+            path = Join-Path $ProjectRoot 'collaboration-platform\migrations'
+        },
+        [pscustomobject]@{
+            layer = 'observability_platform'
+            path = Join-Path $ProjectRoot 'observability-platform\migrations'
         }
     )
     $migrations = @(

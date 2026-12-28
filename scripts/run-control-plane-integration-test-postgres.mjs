@@ -21,6 +21,10 @@ function migrationFiles() {
     path.join(projectRoot, 'operations-platform', 'migrations'),
     path.join(projectRoot, 'intelligence-platform', 'migrations'),
     path.join(projectRoot, 'source-platform', 'migrations'),
+    path.join(projectRoot, 'scheduling-platform', 'migrations'),
+    path.join(projectRoot, 'agent-platform', 'migrations'),
+    path.join(projectRoot, 'collaboration-platform', 'migrations'),
+    path.join(projectRoot, 'observability-platform', 'migrations'),
   ];
   return roots.flatMap((directory) => (
     fs.readdirSync(directory)

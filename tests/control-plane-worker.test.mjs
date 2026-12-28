@@ -209,6 +209,24 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
             source_running_runs: '1',
             source_failed_runs_24h: '2',
             source_external_write_runs: '0',
+            active_schedule_catalog_version: '2026-12-28.1',
+            schedule_task_count: '19',
+            schedule_enabled_task_count: '16',
+            schedule_blocked_task_count: '2',
+            schedule_planned_task_count: '1',
+            active_schedule_catalogs: '1',
+            schedule_running_task_runs: '1',
+            schedule_failed_task_runs_24h: '2',
+            schedule_external_write_task_runs: '0',
+            active_agent_catalog_version: '2026-12-28.1',
+            agent_profile_count: '4',
+            active_agent_profile_count: '4',
+            agent_external_write_profile_count: '0',
+            active_agent_catalogs: '1',
+            agent_running_runs: '1',
+            agent_failed_runs_24h: '2',
+            agent_external_write_runs: '0',
+            agent_proposals_24h: '3',
           }],
         };
       },
@@ -229,7 +247,7 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
   assert.equal(snapshot.overdueKnowledgeProposals, 2);
   assert.equal(snapshot.activePolicyVersion, '2026-12-28.1');
   assert.equal(snapshot.activePolicyReleases, 1);
-  assert.equal(snapshot.schemaVersion, 'control-plane-health.v4');
+  assert.equal(snapshot.schemaVersion, 'control-plane-health.v6');
   assert.equal(snapshot.activeSourceCatalogVersion, '2026-12-28.1');
   assert.equal(snapshot.sourceConnectorCount, 3);
   assert.equal(snapshot.sourceEnabledReadCapabilities, 16);
@@ -237,6 +255,24 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
   assert.equal(snapshot.sourceRunningRuns, 1);
   assert.equal(snapshot.sourceFailedRuns24h, 2);
   assert.equal(snapshot.sourceExternalWriteRuns, 0);
+  assert.equal(snapshot.activeScheduleCatalogVersion, '2026-12-28.1');
+  assert.equal(snapshot.scheduleTaskCount, 19);
+  assert.equal(snapshot.scheduleEnabledTaskCount, 16);
+  assert.equal(snapshot.scheduleBlockedTaskCount, 2);
+  assert.equal(snapshot.schedulePlannedTaskCount, 1);
+  assert.equal(snapshot.activeScheduleCatalogs, 1);
+  assert.equal(snapshot.scheduleRunningTaskRuns, 1);
+  assert.equal(snapshot.scheduleFailedTaskRuns24h, 2);
+  assert.equal(snapshot.scheduleExternalWriteTaskRuns, 0);
+  assert.equal(snapshot.activeAgentCatalogVersion, '2026-12-28.1');
+  assert.equal(snapshot.agentProfileCount, 4);
+  assert.equal(snapshot.activeAgentProfileCount, 4);
+  assert.equal(snapshot.agentExternalWriteProfileCount, 0);
+  assert.equal(snapshot.activeAgentCatalogs, 1);
+  assert.equal(snapshot.agentRunningRuns, 1);
+  assert.equal(snapshot.agentFailedRuns24h, 2);
+  assert.equal(snapshot.agentExternalWriteRuns, 0);
+  assert.equal(snapshot.agentProposals24h, 3);
 });
 
 test('worker runs intelligence governance before health snapshot', async () => {
@@ -320,6 +356,186 @@ test('worker publishes source registry before intelligence and health', async ()
   assert.deepEqual(result.source, { externalWrites: 0 });
   assert.equal(typeof result.stageMs.sourceRegistry, 'number');
   assert.equal(result.stageFailures.length, 0);
+});
+
+test('worker publishes scheduling registry after source and before intelligence', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    sourceWorker: {
+      async runOnce() {
+        events.push('source');
+        return { externalWrites: 0 };
+      },
+    },
+    schedulingWorker: {
+      async runOnce() {
+        events.push('scheduling');
+        return { externalWrites: 0, catalog: { taskCount: 19 } };
+      },
+    },
+    intelligenceWorker: {
+      async runOnce() {
+        events.push('intelligence');
+        return { externalWrites: 0 };
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { scheduleTaskCount: 19 };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(events.slice(-4), [
+    'source',
+    'scheduling',
+    'intelligence',
+    'health',
+  ]);
+  assert.deepEqual(result.scheduling, {
+    externalWrites: 0,
+    catalog: { taskCount: 19 },
+  });
+  assert.equal(typeof result.stageMs.scheduleRegistry, 'number');
+  assert.equal(result.stageFailures.length, 0);
+});
+
+test('scheduling registry failure degrades worker but still emits health', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    schedulingWorker: {
+      async runOnce() {
+        events.push('scheduling');
+        throw new Error('synthetic scheduling registry failure');
+      },
+    },
+    intelligenceWorker: {
+      async runOnce() {
+        events.push('intelligence');
+        return { externalWrites: 0 };
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { scheduleFailedTaskRuns24h: 0 };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'failed');
+  assert.equal(result.scheduling, null);
+  assert.deepEqual(events.slice(-3), ['scheduling', 'intelligence', 'health']);
+  assert.deepEqual(result.stageFailures, [{
+    stage: 'scheduleRegistry',
+    code: 'CONTROL_PLANE_STAGE_FAILED',
+  }]);
+  assert.deepEqual(result.health, { scheduleFailedTaskRuns24h: 0 });
+});
+
+test('worker publishes agent registry after scheduling and before intelligence', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    schedulingWorker: {
+      async runOnce() {
+        events.push('scheduling');
+        return { externalWrites: 0 };
+      },
+    },
+    agentWorker: {
+      async runOnce() {
+        events.push('agent');
+        return { externalWrites: 0, approvalAuthority: false };
+      },
+    },
+    intelligenceWorker: {
+      async runOnce() {
+        events.push('intelligence');
+        return { externalWrites: 0 };
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { activeAgentCatalogs: 1 };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(events.slice(-4), [
+    'scheduling',
+    'agent',
+    'intelligence',
+    'health',
+  ]);
+  assert.deepEqual(result.agent, {
+    externalWrites: 0,
+    approvalAuthority: false,
+  });
+  assert.equal(typeof result.stageMs.agentRegistry, 'number');
+  assert.equal(result.stageFailures.length, 0);
+});
+
+test('agent registry failure degrades worker but still emits health', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    agentWorker: {
+      async runOnce() {
+        events.push('agent');
+        throw new Error('synthetic agent registry failure');
+      },
+    },
+    intelligenceWorker: {
+      async runOnce() {
+        events.push('intelligence');
+        return { externalWrites: 0 };
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { agentExternalWriteRuns: 0 };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'failed');
+  assert.equal(result.agent, null);
+  assert.deepEqual(events.slice(-3), ['agent', 'intelligence', 'health']);
+  assert.deepEqual(result.stageFailures, [{
+    stage: 'agentRegistry',
+    code: 'CONTROL_PLANE_STAGE_FAILED',
+  }]);
+  assert.deepEqual(result.health, { agentExternalWriteRuns: 0 });
 });
 
 test('source registry failure degrades worker but still emits health', async () => {
@@ -427,6 +643,154 @@ test('intelligence stage failure degrades the control-plane run', async () => {
     stage: 'intelligenceReview',
     code: 'CONTROL_PLANE_STAGE_FAILED',
   }]);
+});
+
+test('worker projects collaboration and observability after intelligence before health', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    intelligenceWorker: {
+      async runOnce() {
+        events.push('intelligence');
+        return { externalWrites: 0 };
+      },
+    },
+    collaborationWorker: {
+      async runOnce() {
+        events.push('collaboration');
+        return { externalWrites: 0, approvalAuthority: false };
+      },
+    },
+    observabilityWorker: {
+      async runOnce() {
+        events.push('observability');
+        return { externalWrites: 0, readOnlyProjection: true };
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { ok: true };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(events.slice(-4), [
+    'intelligence',
+    'collaboration',
+    'observability',
+    'health',
+  ]);
+  assert.deepEqual(result.collaboration, {
+    externalWrites: 0,
+    approvalAuthority: false,
+  });
+  assert.deepEqual(result.observability, {
+    externalWrites: 0,
+    readOnlyProjection: true,
+  });
+  assert.equal(typeof result.stageMs.collaborationSync, 'number');
+  assert.equal(typeof result.stageMs.observabilityCapture, 'number');
+  assert.equal(result.stageFailures.length, 0);
+});
+
+test('collaboration failure degrades worker while observability and health continue', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    collaborationWorker: {
+      async runOnce() {
+        events.push('collaboration');
+        throw new Error('synthetic collaboration failure');
+      },
+    },
+    observabilityWorker: {
+      async runOnce() {
+        events.push('observability');
+        return { externalWrites: 0, readOnlyProjection: true };
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { ok: true };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'failed');
+  assert.equal(result.collaboration, null);
+  assert.deepEqual(result.observability, {
+    externalWrites: 0,
+    readOnlyProjection: true,
+  });
+  assert.deepEqual(events.slice(-3), [
+    'collaboration',
+    'observability',
+    'health',
+  ]);
+  assert.deepEqual(result.stageFailures, [{
+    stage: 'collaborationSync',
+    code: 'CONTROL_PLANE_STAGE_FAILED',
+  }]);
+  assert.deepEqual(result.health, { ok: true });
+});
+
+test('observability failure degrades worker while health continues', async () => {
+  const client = fakeClient();
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    collaborationWorker: {
+      async runOnce() {
+        events.push('collaboration');
+        return { externalWrites: 0 };
+      },
+    },
+    observabilityWorker: {
+      async runOnce() {
+        events.push('observability');
+        throw new Error('synthetic observability failure');
+      },
+    },
+    health: {
+      async snapshot() {
+        events.push('health');
+        return { ok: true };
+      },
+    },
+  });
+
+  const result = await worker.runOnce();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'failed');
+  assert.deepEqual(result.collaboration, { externalWrites: 0 });
+  assert.equal(result.observability, null);
+  assert.deepEqual(events.slice(-3), [
+    'collaboration',
+    'observability',
+    'health',
+  ]);
+  assert.deepEqual(result.stageFailures, [{
+    stage: 'observabilityCapture',
+    code: 'CONTROL_PLANE_STAGE_FAILED',
+  }]);
+  assert.deepEqual(result.health, { ok: true });
 });
 
 test('worker skips all work and releases client when lock is held', async () => {

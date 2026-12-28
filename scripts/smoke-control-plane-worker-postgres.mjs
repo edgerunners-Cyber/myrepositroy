@@ -10,6 +10,14 @@ import { IntelligenceWorker } from '../intelligence-platform/worker.mjs';
 import { OperationsPlatformService } from '../operations-platform/service.mjs';
 import { SourcePlatformService } from '../source-platform/service.mjs';
 import { SourcePlatformWorker } from '../source-platform/worker.mjs';
+import { SchedulingPlatformService } from '../scheduling-platform/service.mjs';
+import { SchedulingPlatformWorker } from '../scheduling-platform/worker.mjs';
+import { AgentPlatformService } from '../agent-platform/service.mjs';
+import { AgentPlatformWorker } from '../agent-platform/worker.mjs';
+import { CollaborationPlatformService } from '../collaboration-platform/service.mjs';
+import { CollaborationPlatformWorker } from '../collaboration-platform/worker.mjs';
+import { ObservabilityPlatformService } from '../observability-platform/service.mjs';
+import { ObservabilityPlatformWorker } from '../observability-platform/worker.mjs';
 import {
   LocalReadOnlyRecoveryHandlers,
   OperationsWorker,
@@ -26,6 +34,10 @@ function migrationFiles() {
     { directory: path.join(projectRoot, 'operations-platform', 'migrations') },
     { directory: path.join(projectRoot, 'intelligence-platform', 'migrations') },
     { directory: path.join(projectRoot, 'source-platform', 'migrations') },
+    { directory: path.join(projectRoot, 'scheduling-platform', 'migrations') },
+    { directory: path.join(projectRoot, 'agent-platform', 'migrations') },
+    { directory: path.join(projectRoot, 'collaboration-platform', 'migrations') },
+    { directory: path.join(projectRoot, 'observability-platform', 'migrations') },
   ];
   return [
     ...fs.readdirSync(databaseDirectory)
@@ -228,12 +240,30 @@ async function main() {
     });
     const sourcePlatform = new SourcePlatformService({ pool });
     const sourceWorker = new SourcePlatformWorker({ service: sourcePlatform });
+    const schedulingPlatform = new SchedulingPlatformService({ pool });
+    const schedulingWorker = new SchedulingPlatformWorker({
+      service: schedulingPlatform,
+    });
+    const agentPlatform = new AgentPlatformService({ pool });
+    const agentWorker = new AgentPlatformWorker({ service: agentPlatform });
+    const collaborationPlatform = new CollaborationPlatformService({ pool });
+    const collaborationWorker = new CollaborationPlatformWorker({
+      service: collaborationPlatform,
+    });
+    const observabilityPlatform = new ObservabilityPlatformService({ pool });
+    const observabilityWorker = new ObservabilityPlatformWorker({
+      service: observabilityPlatform,
+    });
     const worker = new ControlPlaneWorker({
       pool,
       toolFactory: noOpFactory(),
       operationsWorker,
       sourceWorker,
+      schedulingWorker,
+      agentWorker,
       intelligenceWorker,
+      collaborationWorker,
+      observabilityWorker,
     });
 
     const lockClient = await pool.connect();
@@ -259,8 +289,21 @@ async function main() {
     assert.equal(processed.intelligence.policy.active, true);
     assert.equal(processed.source.catalog.active, true);
     assert.equal(processed.source.externalWrites, 0);
+    assert.equal(processed.scheduling.externalWrites, 0);
+    assert.equal(processed.scheduling.catalog.taskCount, 19);
+    assert.equal(processed.agent.externalWrites, 0);
+    assert.equal(processed.agent.catalog.active, true);
+    assert.equal(processed.agent.catalog.agentCount, 4);
     assert.equal(processed.intelligence.externalWrites, 0);
     assert.equal(processed.intelligence.knowledgeFilesModified, 0);
+    assert.equal(processed.collaboration.externalWrites, 0);
+    assert.equal(processed.collaboration.approvalAuthority, false);
+    assert.equal(processed.collaboration.dispatchAuthority, false);
+    assert.equal(processed.collaboration.externalNotificationAllowed, false);
+    assert.equal(processed.collaboration.catalog.active, true);
+    assert.equal(processed.observability.externalWrites, 0);
+    assert.equal(processed.observability.readOnlyProjection, true);
+    assert.equal(processed.observability.catalog.active, true);
 
     const repeated = await worker.runOnce();
     assert.equal(
@@ -274,6 +317,10 @@ async function main() {
     );
     assert.equal(repeated.intelligence.policy.created, false);
     assert.equal(repeated.source.catalog.created, false);
+    assert.equal(repeated.scheduling.catalog.created, false);
+    assert.equal(repeated.agent.catalog.created, false);
+    assert.equal(repeated.collaboration.catalog.created, false);
+    assert.equal(repeated.observability.catalog.created, false);
     assert.equal(repeated.intelligence.knowledge.created, 0);
     assert.equal(
       repeated.intelligence.knowledge.existing,
@@ -321,7 +368,44 @@ async function main() {
            WHERE active = true) AS active_source_catalogs,
          (SELECT count(*)::int
             FROM source_platform.connector_run
-           WHERE external_writes <> 0) AS source_external_write_runs`,
+           WHERE external_writes <> 0) AS source_external_write_runs,
+         (SELECT count(*)::int
+            FROM scheduling_platform.task_catalog_release
+           WHERE active = true) AS active_schedule_catalogs,
+         (SELECT count(*)::int
+            FROM scheduling_platform.task_run
+           WHERE external_writes <> 0) AS schedule_external_write_runs,
+         (SELECT count(*)::int
+            FROM agent_platform.workforce_catalog_release
+           WHERE active = true) AS active_agent_catalogs,
+         (SELECT count(*)::int
+            FROM agent_platform.agent_run
+            WHERE external_writes <> 0) AS agent_external_write_runs,
+         (SELECT count(*)::int
+             FROM collaboration_platform.catalog_release
+            WHERE active = true) AS active_collaboration_catalogs,
+         (SELECT count(*)::int
+             FROM collaboration_platform.catalog_release
+            WHERE external_writes <> 0) AS collaboration_external_write_catalogs,
+         (SELECT count(*)::int
+             FROM collaboration_platform.todo
+            WHERE external_writes <> 0) AS collaboration_external_write_todos,
+         (SELECT count(*)::int
+             FROM collaboration_platform.route_intent
+            WHERE external_writes <> 0) AS collaboration_external_write_routes,
+         (SELECT count(*)::int
+             FROM collaboration_platform.todo_action
+            WHERE external_writes <> 0) AS collaboration_external_write_actions,
+         (SELECT count(*)::int
+             FROM observability_platform.metric_catalog_release
+            WHERE active = true) AS active_observability_catalogs,
+         (SELECT count(*)::int
+             FROM observability_platform.metric_catalog_release
+            WHERE external_write_metric_count <> 0)
+              AS observability_external_write_catalogs,
+         (SELECT count(*)::int
+             FROM observability_platform.health_snapshot
+            WHERE external_writes <> 0) AS observability_external_write_snapshots`,
     );
     summary = {
       ok: true,
@@ -335,6 +419,14 @@ async function main() {
         source_registry_idempotent: true,
         intelligence_external_writes: 0,
         source_external_writes: 0,
+        schedule_registry_idempotent: true,
+        scheduling_external_writes: 0,
+        agent_registry_idempotent: true,
+        agent_external_write_runs: 0,
+        collaboration_registry_idempotent: true,
+        collaboration_external_write_runs: 0,
+        observability_registry_idempotent: true,
+        observability_external_write_snapshots: 0,
         knowledge_files_modified: 0,
       },
       counts: counts.rows[0],

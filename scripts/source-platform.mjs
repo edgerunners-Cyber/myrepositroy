@@ -31,7 +31,7 @@ function output(value) {
 const pool = getPool();
 const service = new SourcePlatformService({ pool });
 try {
-  if (command === 'status' || command === 'verify') {
+  if (command === 'status') {
     allowedArguments(['capability-id', 'limit']);
     output({
       ok: true,
@@ -41,6 +41,15 @@ try {
         limit: Number(argumentsMap.get('limit') ?? 50),
       }),
     });
+  } else if (command === 'verify') {
+    allowedArguments([]);
+    const result = await service.verify();
+    output({
+      ok: result.ok,
+      verification: result,
+      runs: await service.listRuns({ limit: 10 }),
+    });
+    if (!result.ok) process.exitCode = 1;
   } else if (command === 'run') {
     allowedArguments([]);
     output({

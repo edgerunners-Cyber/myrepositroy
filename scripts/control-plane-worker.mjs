@@ -14,6 +14,14 @@ import { IntelligenceService } from '../intelligence-platform/service.mjs';
 import { IntelligenceWorker } from '../intelligence-platform/worker.mjs';
 import { SourcePlatformService } from '../source-platform/service.mjs';
 import { SourcePlatformWorker } from '../source-platform/worker.mjs';
+import { SchedulingPlatformService } from '../scheduling-platform/service.mjs';
+import { SchedulingPlatformWorker } from '../scheduling-platform/worker.mjs';
+import { AgentPlatformService } from '../agent-platform/service.mjs';
+import { AgentPlatformWorker } from '../agent-platform/worker.mjs';
+import { CollaborationPlatformService } from '../collaboration-platform/service.mjs';
+import { CollaborationPlatformWorker } from '../collaboration-platform/worker.mjs';
+import { ObservabilityPlatformService } from '../observability-platform/service.mjs';
+import { ObservabilityPlatformWorker } from '../observability-platform/worker.mjs';
 import {
   LocalReadOnlyRecoveryHandlers,
   OperationsWorker,
@@ -141,10 +149,24 @@ function createRuntime(pool) {
   const operationsWorker = new OperationsWorker({ pool, operations });
   const sourcePlatform = new SourcePlatformService({ pool });
   const sourceWorker = new SourcePlatformWorker({ service: sourcePlatform });
+  const schedulingPlatform = new SchedulingPlatformService({ pool });
+  const schedulingWorker = new SchedulingPlatformWorker({
+    service: schedulingPlatform,
+  });
+  const agentPlatform = new AgentPlatformService({ pool });
+  const agentWorker = new AgentPlatformWorker({ service: agentPlatform });
   const intelligence = new IntelligenceService({ pool });
   const intelligenceWorker = new IntelligenceWorker({
     service: intelligence,
     projectRoot,
+  });
+  const collaborationPlatform = new CollaborationPlatformService({ pool });
+  const collaborationWorker = new CollaborationPlatformWorker({
+    service: collaborationPlatform,
+  });
+  const observabilityPlatform = new ObservabilityPlatformService({ pool });
+  const observabilityWorker = new ObservabilityPlatformWorker({
+    service: observabilityPlatform,
   });
   const health = new ControlPlaneHealth({ pool });
   const runJournal = new ControlPlaneRunJournal({ pool });
@@ -154,7 +176,11 @@ function createRuntime(pool) {
     toolFactory,
     operationsWorker,
     sourceWorker,
+    schedulingWorker,
+    agentWorker,
     intelligenceWorker,
+    collaborationWorker,
+    observabilityWorker,
     health,
     runJournal,
   });

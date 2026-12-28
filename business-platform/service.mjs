@@ -23,6 +23,7 @@ const SOURCE_TYPES = new Set([
   'data_ticket',
   'exception_ticket',
   'tool_result',
+  'operations_review',
 ]);
 const SEVERITIES = new Set(['info', 'warning', 'error', 'critical']);
 const CARD_TYPES = new Set([
@@ -33,6 +34,7 @@ const CARD_TYPES = new Set([
   'data_quality',
   'collection_maintenance',
   'daily_review',
+  'operations_review',
 ]);
 const RISK_LEVELS = new Set(['low', 'medium', 'high', 'blocked']);
 const ROUTES = new Set([
@@ -42,6 +44,25 @@ const ROUTES = new Set([
   'none',
 ]);
 const SIGNAL_ROUTE_ERROR_CODE = /^[A-Z][A-Z0-9_.:-]{2,79}$/;
+const HUMAN_REVIEW_OUTCOMES = new Set([
+  'completed',
+  'rejected',
+  'blocked',
+  'failed',
+]);
+const CARD_TERMINAL_STATUSES = new Set([
+  'completed',
+  'rejected',
+  'blocked',
+  'failed',
+]);
+const OPERATIONS_REVIEW_PAYLOAD_KEYS = Object.freeze([
+  'schemaVersion',
+  'sourceType',
+  'signalId',
+  'severity',
+  'sourcePayloadSha256',
+]);
 function plainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -99,7 +120,8 @@ function signalPayloadDomain(sourceType) {
   if (
     sourceType === 'data_platform_anomaly' ||
     sourceType === 'data_platform_daily_report' ||
-    sourceType === 'tool_result'
+    sourceType === 'tool_result' ||
+    sourceType === 'operations_review'
   ) {
     return 'data_platform_signal';
   }

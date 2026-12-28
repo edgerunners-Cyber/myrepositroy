@@ -431,3 +431,50 @@ test('worker publishes the catalog idempotently without external writes', async 
   assert.equal(first.externalWrites, 0);
   assert.equal(second.externalWrites, 0);
 });
+
+test('source platform verification requires migration, guards and one catalog', async () => {
+  const service = new SourcePlatformService({
+    pool: {
+      async connect() {
+        throw new Error('verification must not open a transaction');
+      },
+      async query(sql) {
+        if (sql.includes('FROM pg_trigger t')) {
+          return {
+            rows: [{
+              migration_present: true,
+              enabled_guards: 2,
+              zero_write_constraint_present: true,
+            }],
+          };
+        }
+        if (sql.includes('AS active_catalog_version')) {
+          return {
+            rows: [{
+              active_catalog_version: SOURCE_CONNECTOR_CATALOG.catalogVersion,
+              active_catalog_sha256: SOURCE_CONNECTOR_CATALOG_SHA256,
+              connector_count: 3,
+              capability_count: 30,
+              enabled_read_capabilities: 16,
+              blocked_read_capabilities: 2,
+              controlled_write_capabilities: 7,
+              disabled_capabilities: 4,
+              active_catalog_releases: 1,
+              running_runs: 0,
+              failed_runs_24h: 0,
+              external_write_runs: 0,
+            }],
+          };
+        }
+        throw new Error(`Unexpected verification query: ${sql}`);
+      },
+    },
+  });
+
+  const result = await service.verify();
+
+  assert.equal(result.ok, true);
+  assert.equal(result.schemaVersion, 'source-platform-verification.v1');
+  assert.equal(result.checks.noExternalWriteRuns, true);
+  assert.equal(result.checks.singleActiveCatalog, true);
+});

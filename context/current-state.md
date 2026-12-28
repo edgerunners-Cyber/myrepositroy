@@ -1,6 +1,6 @@
 # 当前状态
 
-更新时间：2026-12-28T10:22:12Z
+更新时间：2026-12-28T10:45:38Z
 
 ## 阶段与门禁
 
@@ -32,6 +32,15 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
   拒绝凭据字段、URL、`@` 和常见签名/Token/Bearer 文本。
 - 智能编排层已接入控制面：发布不可变版本化策略，扫描知识有效期与证据并
   生成复核提案，不修改知识文件；健康快照升级为 `control-plane-health.v3`。
+- 人工协作平台已接入控制面：仅投影内部待办和内部拉取路由；审批、派单和
+  外部通知权限均为 0。可观测平台已接入控制面：只读 12 项 SG 单店指标并追加
+  不可变健康快照；外部写始终为 0。两平台分别使用目录迁移
+  `collaboration_platform_001_foundation` 和
+  `observability_platform_001_foundation`。
+- 当前统一控制面后半段为 `sourceRegistry -> scheduleRegistry ->
+  agentRegistry -> intelligenceReview -> collaborationSync ->
+  observabilityCapture -> healthSnapshot`。协作或可观测阶段失败只降级本轮，
+  不阻断后续内部阶段。
 
 ## 数据发布与完整性
 
@@ -117,32 +126,18 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
   Product GMV Max 受控 Playbook。
 - 问题处理固定顺序：`knowledge/index.md` → `rg` 原子条目 → 官方 MCP
   schema/官方文档 → 外部资料 → 验证后回写。
-- 官方资料冲突已保留：Product Creative Boost 的 API 与 LIVE 帮助页范围不同、
-  Product `AUTO_SELECTION` 下 `identity_list` 必填性描述不同、Ads Manager
-  日预算规则不能外推到 GMV Max。
-- `DEC-0009` 记录按计划配置金额与知识库优先；`DEC-0007` 的 USD 50 只保留历史。
+- 官方冲突与例外保留在知识库；禁止跨产品外推规则。
 
 ## 最近验证
 
-- `2026-12-28` 平台分层验收：全量测试 345 项，344 通过、0 失败、1 项环境
-  跳过；真实 PostgreSQL 临时库集成 11/11 通过（63 个迁移），控制面冒烟通过，
-  `control-plane:verify` 检查 4 个域、活动策略 1、开放知识提案 9。
-  `context:audit` 0 错误 0 告警；Parquet 12 表、150,642 行、60,499,021 字节，
-  生命周期 `fresh`。真实外部写入仍为 0。
-- `2026-12-28` 身份素材分页验收：权威 run
-  `4ff71f7b-851b-4d64-816f-f1ef3e2324aa` 为 `succeeded`，144 个
-  `VIDEO`/`CAROUSEL` 范围 138 成功；6 个为官方 `40002` 身份不可用 2 个、
-  空页 `has_more=true` 契约异常 4 个；`collector_failures=0`、`calls=7`。
-  `test:ads` 25/25、`test:ops` 18/18、
-  `test:ads-workflow` 47/47、`test:control-plane` 54/54、`test:context` 9/9 通过；
-  `context:audit` 0 错，作用域一致性 `mismatches=[]`。证据
-  `EV-SG-AD-IDENTITY-SOURCE-LIMITATIONS-001`。
-- `2026-12-28` 收尾验收：A1 为 18 `fresh`、2 `never`、0 `stale`、
-  0 `failed`；3 张 P1 工单分别为一次客服采集失败和两条客服流 `never`，均指向
-  `105005` 权限阻塞。控制面 worker 最近运行成功，Worker `failed24h=0`、`stuck=0`。
-- 回归结果：完整 `npm test` 326 通过、1 环境集成项跳过；控制面 56/56、
-  客服 14/14、运维与全快照 43/43、Parquet 生命周期 21/21；Parquet 权威校验
-  通过。迁移 `041/045/046/048/049/050` 均已在实库确认。
-- 最终验收继续遵守真实广告写入、预算调整和投放均为 0；没有创建、启用、暂停、
-  上传或花费广告。
+- `2026-12-28` 平台层验收：协作、可观测、控制面单测 43/43；临时库迁移 68、
+  集成 11/11、烟雾通过且临时库删除。正式库迁移 68；来源、调度、Agent、协作、
+  可观测及控制面验收全部通过。真实运行 `7d4f1f3d-1ecd-4275-aac4-80df306c0f7b`
+  成功，阶段失败 0、外部写入 0。快照保留近 24 小时 26 次历史失败并显示
+  `critical`，最新运行已恢复。全量测试 393 项：392 通过、0 失败、1 跳过
+  （另行通过）。`context:audit` 0 错误 0 告警。
+- 历史分层与身份分页验收保持通过；A1 为 18 `fresh`、2 `never`、0 `stale`、
+  0 `failed`，两条 `never` 流均由官方 `105005` 权限阻塞。Parquet 权威版本为
+  12 表、150,642 行、60,499,021 字节，生命周期 `fresh`。真实广告写入、预算
+  调整、投放与花费均为 0。
 

@@ -11,11 +11,31 @@ const expectedMigrations = [
   'tool_factory_005_blocked_after_claim',
   'business_platform_006_blocked_execution_results',
   'intelligence_platform_001_foundation',
+  'source_platform_001_foundation',
+  'scheduling_platform_001_foundation',
+  'agent_platform_001_foundation',
+  'collaboration_platform_001_foundation',
+  'observability_platform_001_foundation',
 ];
 const expectedTriggers = [
   'intelligence_policy_release_guard',
   'intelligence_knowledge_proposal_guard',
   'intelligence_knowledge_action_append_only',
+  'source_platform_connector_catalog_guard',
+  'source_platform_connector_run_guard',
+  'scheduling_task_catalog_guard',
+  'scheduling_task_run_guard',
+  'agent_workforce_catalog_guard',
+  'agent_run_guard',
+  'agent_proposal_guard',
+  'collaboration_catalog_guard',
+  'collaboration_todo_guard',
+  'collaboration_todo_created_audit',
+  'collaboration_route_intent_guard',
+  'collaboration_route_intent_audit',
+  'collaboration_todo_action_append_only',
+  'observability_metric_catalog_guard',
+  'observability_snapshot_guard',
 ];
 const outputArgument = process.argv.find((value) => value.startsWith('--output='));
 const outputPath = outputArgument?.slice('--output='.length) || null;
@@ -79,7 +99,50 @@ try {
           AS open_knowledge_proposals,
        (SELECT count(*)::int
           FROM intelligence.policy_release
-         WHERE active = true) AS active_intelligence_policies`,
+         WHERE active = true) AS active_intelligence_policies,
+       (SELECT count(*)::int
+          FROM source_platform.connector_catalog_release
+         WHERE active = true) AS active_source_catalogs,
+       (SELECT count(*)::int
+          FROM source_platform.connector_run
+         WHERE external_writes <> 0) AS source_external_write_runs,
+       (SELECT count(*)::int
+          FROM scheduling_platform.task_catalog_release
+         WHERE active = true) AS active_schedule_catalogs,
+       (SELECT count(*)::int
+          FROM scheduling_platform.task_run
+         WHERE external_writes <> 0) AS schedule_external_write_runs,
+       (SELECT count(*)::int
+          FROM agent_platform.workforce_catalog_release
+         WHERE active = true) AS active_agent_catalogs,
+       (SELECT count(*)::int
+          FROM agent_platform.agent_run
+          WHERE external_writes <> 0) AS agent_external_write_runs,
+       (SELECT count(*)::int
+           FROM collaboration_platform.catalog_release
+          WHERE active = true) AS active_collaboration_catalogs,
+       (SELECT count(*)::int
+           FROM collaboration_platform.catalog_release
+          WHERE external_writes <> 0) AS collaboration_external_write_catalogs,
+       (SELECT count(*)::int
+           FROM collaboration_platform.todo
+          WHERE external_writes <> 0) AS collaboration_external_write_todos,
+       (SELECT count(*)::int
+           FROM collaboration_platform.route_intent
+          WHERE external_writes <> 0) AS collaboration_external_write_routes,
+       (SELECT count(*)::int
+           FROM collaboration_platform.todo_action
+          WHERE external_writes <> 0) AS collaboration_external_write_actions,
+       (SELECT count(*)::int
+           FROM observability_platform.metric_catalog_release
+          WHERE active = true) AS active_observability_catalogs,
+       (SELECT count(*)::int
+           FROM observability_platform.metric_catalog_release
+          WHERE external_write_metric_count <> 0)
+            AS observability_external_write_catalogs,
+       (SELECT count(*)::int
+           FROM observability_platform.health_snapshot
+          WHERE external_writes <> 0) AS observability_external_write_snapshots`,
   );
   const clock = await pool.query('SELECT clock_timestamp() AS observed_at');
 
@@ -105,7 +168,21 @@ try {
       && invalidConstraints.length === 0
       && missingMigrations.length === 0
       && missingTriggers.length === 0
-      && state.rows[0].queued_with_inbox === 0;
+      && state.rows[0].queued_with_inbox === 0
+      && state.rows[0].active_source_catalogs === 1
+      && state.rows[0].source_external_write_runs === 0
+      && state.rows[0].active_schedule_catalogs === 1
+      && state.rows[0].schedule_external_write_runs === 0
+      && state.rows[0].active_agent_catalogs === 1
+      && state.rows[0].agent_external_write_runs === 0
+      && state.rows[0].active_collaboration_catalogs === 1
+      && state.rows[0].collaboration_external_write_catalogs === 0
+      && state.rows[0].collaboration_external_write_todos === 0
+      && state.rows[0].collaboration_external_write_routes === 0
+      && state.rows[0].collaboration_external_write_actions === 0
+      && state.rows[0].active_observability_catalogs === 1
+      && state.rows[0].observability_external_write_catalogs === 0
+      && state.rows[0].observability_external_write_snapshots === 0;
   const report = {
     report_version: 'control-plane-hardening-v1',
     generated_at: new Date().toISOString(),
@@ -120,6 +197,11 @@ try {
         'tool_factory',
         'wms_mapping',
         'intelligence_platform',
+        'source_platform',
+        'scheduling_platform',
+        'agent_platform',
+        'collaboration_platform',
+        'observability_platform',
       ],
       external_write: false,
     },
