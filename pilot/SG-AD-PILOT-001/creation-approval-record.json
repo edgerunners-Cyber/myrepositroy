@@ -1,0 +1,41 @@
+{
+  "schema_version": "sg-ad-pilot-approval-record-v1",
+  "experiment_id": "SG-AD-PILOT-001",
+  "approval_stage": "paused_entity_creation_only",
+  "status": "pending",
+  "parameter_card_path": "pilot/SG-AD-PILOT-001/parameter-card.json",
+  "approved_parameter_card_sha256": null,
+  "approved_by": null,
+  "approved_at": null,
+  "approval_text": null,
+  "confirmation_checklist": {
+    "final_sku_and_manual_eligibility_confirmed": false,
+    "ad_account_currency_timezone_confirmed": false,
+    "objective_optimization_attribution_confirmed": false,
+    "creative_and_authorization_confirmed": false,
+    "platform_minimum_budget_and_legal_duration_confirmed": false,
+    "daily_and_total_cash_caps_confirmed": false,
+    "operator_approver_stop_operator_confirmed": false,
+    "official_ad_data_access_confirmed": false,
+    "preflight_report_reviewed": false,
+    "creation_must_remain_paused_and_undelivered": true
+  },
+  "allowed_actions": [
+    "create campaign, ad group, and ad in a non-delivering draft or paused state",
+    "upload one approved creative",
+    "record entity IDs and exact platform settings without enabling delivery"
+  ],
+  "prohibited_actions": [
+    "enable delivery",
+    "approve or increase spend",
+    "publish a live ad",
+    "relax the S$50 cash cap"
+  ],
+  "launch_limits": {
+    "currency": "SGD",
+    "authorized_max_cash_spend_minor": "5000",
+    "no_budget_override": true,
+    "no_automatic_next_round": true
+  },
+  "notes": "This file is not approval while status is pending. Approval here cannot enable delivery or spend."
+}

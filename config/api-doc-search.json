@@ -1,0 +1,3125 @@
+{
+  "discoveredAtUtc": "2026-12-22T08:10:44.095Z",
+  "searches": [
+    {
+      "keyword": "Get Shop Info",
+      "total": 214,
+      "documents": [
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c4c",
+          "title": "202212:Get Package Shipping Info",
+          "path": "get-package-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b31",
+          "title": "202212:Get Authorized Shop",
+          "path": "get-authorized-shop-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b3d",
+          "title": "202212:Get Active Shop List",
+          "path": "get-active-shop-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c88",
+          "title": "202212:Update Shipping Info",
+          "path": "update-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c49",
+          "title": "202212:Update Package Shipping Info",
+          "path": "update-package-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c5034",
+          "title": "Webhook & Shop API Update",
+          "path": "63fd7442715d622a338c5034",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd743c715d622a338c4e54",
+          "title": "What is TikTok Shop Open API",
+          "path": "63fd743c715d622a338c4e54",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7446715d622a338c50c1",
+          "title": "TikTok Shop Sandbox Terms of Service",
+          "path": "63fd7446715d622a338c50c1",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd743c715d622a338c4e5d",
+          "title": "How to call TikTok Shop Open API",
+          "path": "63fd743c715d622a338c4e5d",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7446715d622a338c50d1",
+          "title": "TikTok Shop Sandbox 2.0 Terms of Service",
+          "path": "63fd7446715d622a338c50d1",
+          "docType": 2
+        },
+        {
+          "documentId": "64a277c1683c6a028acb6922",
+          "title": "202306:Pre-check for Operating Product",
+          "path": "pre-check-for-operating-product-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7443715d622a338c505b",
+          "title": "US and UK shop's product name should have at least 1 character",
+          "path": "63fd7443715d622a338c505b",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7446715d622a338c50b8",
+          "title": "Violation Management Regulations for TikTok Shop Partners",
+          "path": "63fd7446715d622a338c50b8",
+          "docType": 2
+        },
+        {
+          "documentId": "649181a3a75620028512f6e2",
+          "title": "TikTok Shop Catalog Integration Solutions V2023.Q1.01",
+          "path": "649181a3a75620028512f6e2",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd743e715d622a338c4e8a",
+          "title": "Fulfillment Process Integration Design",
+          "path": "63fd743e715d622a338c4e8a",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Authorized Shops",
+      "total": 187,
+      "documents": [
+        {
+          "documentId": "63fd7426715d622a338c4b31",
+          "title": "202212:Get Authorized Shop",
+          "path": "get-authorized-shop-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "648bcef1a756200285074ee9",
+          "title": "Important Notice: Adding Mandatory shop_cipher parameter for cross-border shops' API calls",
+          "path": "648bcef1a756200285074ee9",
+          "docType": 3
+        },
+        {
+          "documentId": "649a90b87f5b9f028ca1942f",
+          "title": "For cross-border, shops shop_cipher parameter validation deadline extended to July 3, 2023",
+          "path": "649a90b87f5b9f028ca1942f",
+          "docType": 3
+        },
+        {
+          "documentId": "64b4ae788b07d50288d8b6b5",
+          "title": "For cross-border, shops shop_cipher parameter validation deadline extended to July 7, 2023",
+          "path": "64b4ae788b07d50288d8b6b5",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd743c715d622a338c4e5a",
+          "title": "How does the user authorization work",
+          "path": "63fd743c715d622a338c4e5a",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c4c",
+          "title": "202212:Get Package Shipping Info",
+          "path": "get-package-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b9",
+          "title": "202304:Cancel Webhook ",
+          "path": "cancel-webhook-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3af",
+          "title": "202304:Create Webhook ",
+          "path": "create-webhook-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c67",
+          "title": "202212:Fulfillment Upload File",
+          "path": "fulfillment-upload-file-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c43",
+          "title": "202212:Search Pre Combine Pkg",
+          "path": "search-pre-combine-pkg-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7446715d622a338c50d4",
+          "title": "TSP Migration Guide",
+          "path": "63fd7446715d622a338c50d4",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cb5",
+          "title": "202212:Confirm Reverse Request",
+          "path": "confirm-reverse-request-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4caf",
+          "title": "202212:Reject Reverse Request",
+          "path": "reject-reverse-request-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c3d",
+          "title": "202212:Verify Order Split",
+          "path": "verify-order-split-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c4f",
+          "title": "202212:Search Package",
+          "path": "search-package-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cbb",
+          "title": "202212:Get Reject Reason List",
+          "path": "get-reject-reason-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd743d715d622a338c4e78",
+          "title": "How to refresh access token",
+          "path": "63fd743d715d622a338c4e78",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c64",
+          "title": "202212:Update Package Delivery Status",
+          "path": "update-package-delivery-status-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Product List",
+      "total": 201,
+      "documents": [
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7435715d622a338c4d0f",
+          "title": "202212:Get Global Product List",
+          "path": "get-global-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cbb",
+          "title": "202212:Get Reject Reason List",
+          "path": "get-reject-reason-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b3d",
+          "title": "202212:Get Active Shop List",
+          "path": "get-active-shop-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c94",
+          "title": "202212:Get Warehouse List",
+          "path": "get-warehouse-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64cb45ab526f390284d1e185",
+          "title": "202307:Get Reverse Order List(V2)",
+          "path": "get-reverse-order-list-v2-202307",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cb2",
+          "title": "202212:Get Reverse Order List(V2)",
+          "path": "get-reverse-order-list-v2-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "648bcf61a756200285075019",
+          "title": "Adding buyer_uid parameter to Get Order List API",
+          "path": "648bcf61a756200285075019",
+          "docType": 3
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bc5",
+          "title": "202212:Get Product Detail",
+          "path": "get-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a278140a6c530282522a4a",
+          "title": "202306:Get Global Product Detail",
+          "path": "get-global-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d12",
+          "title": "202212:Get Global Product Detail",
+          "path": "get-global-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64b904d797deef028737e88e",
+          "title": "Removing sales_attributes properties for single item product from Get Product Detail and Get Global",
+          "path": "64b904d797deef028737e88e",
+          "docType": 3
+        },
+        {
+          "documentId": "64993bc538158c02a43d1cfb",
+          "title": "Introducing the Get Product Stock API",
+          "path": "64993bc538158c02a43d1cfb",
+          "docType": 3
+        },
+        {
+          "documentId": "64b90dcfca5e0d0292933485",
+          "title": "Removing exemption_of_identifier_code properties from Get Product Detail and Get Global Product Detail",
+          "path": "64b90dcfca5e0d0292933485",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd743e715d622a338c4ea8",
+          "title": "Product Size Chart",
+          "path": "63fd743e715d622a338c4ea8",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fcb",
+          "title": "Product APIs Update",
+          "path": "63fd7442715d622a338c4fcb",
+          "docType": 3
+        },
+        {
+          "documentId": "647050259fe1f7028441a649",
+          "title": "Adding price auditing to Product and Global Product APIs",
+          "path": "647050259fe1f7028441a649",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7459715d622a338c5440",
+          "title": "Product Status Update",
+          "path": "63fd7459715d622a338c5440",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd743e715d622a338c4ea5",
+          "title": "Bulk Product Listing",
+          "path": "63fd743e715d622a338c4ea5",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bbc",
+          "title": "202212:Edit Product",
+          "path": "edit-product-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bb6",
+          "title": "202212:Create Product",
+          "path": "create-product-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Global Product List",
+      "total": 202,
+      "documents": [
+        {
+          "documentId": "63fd7435715d622a338c4d0f",
+          "title": "202212:Get Global Product List",
+          "path": "get-global-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a278140a6c530282522a4a",
+          "title": "202306:Get Global Product Detail",
+          "path": "get-global-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d12",
+          "title": "202212:Get Global Product Detail",
+          "path": "get-global-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d1e",
+          "title": "202212:Edit Global Product",
+          "path": "edit-global-product-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7435715d622a338c4d0c",
+          "title": "202212:Create Global Product",
+          "path": "create-global-product-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d15",
+          "title": "202212:Publish Global Product",
+          "path": "publish-global-product-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64b904d797deef028737e88e",
+          "title": "Removing sales_attributes properties for single item product from Get Product Detail and Get Global",
+          "path": "64b904d797deef028737e88e",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d27",
+          "title": "202212:Delete Global Product",
+          "path": "delete-global-product-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cbb",
+          "title": "202212:Get Reject Reason List",
+          "path": "get-reject-reason-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b3d",
+          "title": "202212:Get Active Shop List",
+          "path": "get-active-shop-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c94",
+          "title": "202212:Get Warehouse List",
+          "path": "get-warehouse-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b40",
+          "title": "202212:Check Global Product Mode",
+          "path": "check-global-product-mode-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "647050259fe1f7028441a649",
+          "title": "Adding price auditing to Product and Global Product APIs",
+          "path": "647050259fe1f7028441a649",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d1b",
+          "title": "202212:Get Global Categories",
+          "path": "get-global-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d18",
+          "title": "202212:Update Global Product Price",
+          "path": "update-global-product-price-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64b90dcfca5e0d0292933485",
+          "title": "Removing exemption_of_identifier_code properties from Get Product Detail and Get Global Product Detail",
+          "path": "64b90dcfca5e0d0292933485",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d24",
+          "title": "202212:Get Global Category Rule",
+          "path": "get-global-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64cb45ab526f390284d1e185",
+          "title": "202307:Get Reverse Order List(V2)",
+          "path": "get-reverse-order-list-v2-202307",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cb2",
+          "title": "202212:Get Reverse Order List(V2)",
+          "path": "get-reverse-order-list-v2-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7443715d622a338c5067",
+          "title": "Migrate to Global Product API for cross-border sellers",
+          "path": "63fd7443715d622a338c5067",
+          "docType": 3
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Order List",
+      "total": 200,
+      "documents": [
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64cb45ab526f390284d1e185",
+          "title": "202307:Get Reverse Order List(V2)",
+          "path": "get-reverse-order-list-v2-202307",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cb2",
+          "title": "202212:Get Reverse Order List(V2)",
+          "path": "get-reverse-order-list-v2-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "648bcf61a756200285075019",
+          "title": "Adding buyer_uid parameter to Get Order List API",
+          "path": "648bcf61a756200285075019",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cbb",
+          "title": "202212:Get Reject Reason List",
+          "path": "get-reject-reason-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b3d",
+          "title": "202212:Get Active Shop List",
+          "path": "get-active-shop-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c94",
+          "title": "202212:Get Warehouse List",
+          "path": "get-warehouse-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7435715d622a338c4d0f",
+          "title": "202212:Get Global Product List",
+          "path": "get-global-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd6",
+          "title": "202212:Get Order Settlements",
+          "path": "get-order-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64dc3b011f096e027e00a10f",
+          "title": "Adding buyer_email to Get Order Detail API",
+          "path": "64dc3b011f096e027e00a10f",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7443715d622a338c506a",
+          "title": "Get Order Detail API adding new address property",
+          "path": "63fd7443715d622a338c506a",
+          "docType": 3
+        },
+        {
+          "documentId": "648bcf77ea8153028980bf9f",
+          "title": "Introducing Get Order Detail API V202305",
+          "path": "648bcf77ea8153028980bf9f",
+          "docType": 3
+        },
+        {
+          "documentId": "64993c6d7f5b9f028c9e7d76",
+          "title": "Adding gift item information to Get Order Detail API",
+          "path": "64993c6d7f5b9f028c9e7d76",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fec",
+          "title": "Order API Update",
+          "path": "63fd7442715d622a338c4fec",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7459715d622a338c5434",
+          "title": "Order Status Change",
+          "path": "63fd7459715d622a338c5434",
+          "docType": 2
+        },
+        {
+          "documentId": "649eb319a3ddbe02822863c3",
+          "title": "US market only, adding item level tax information to Get Order Detail API",
+          "path": "649eb319a3ddbe02822863c3",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cb8",
+          "title": "202212:Cancel Order",
+          "path": "cancel-order-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c5019",
+          "title": "New API - Reverse Order API",
+          "path": "63fd7442715d622a338c5019",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7443715d622a338c5037",
+          "title": "Order API & Webhook Update",
+          "path": "63fd7443715d622a338c5037",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c3d",
+          "title": "202212:Verify Order Split",
+          "path": "verify-order-split-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4ffe",
+          "title": "Risk-Order split/combine APIs",
+          "path": "63fd7442715d622a338c4ffe",
+          "docType": 3
+        }
+      ]
+    },
+    {
+      "keyword": "Get Order Detail",
+      "total": 199,
+      "documents": [
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64dc3b011f096e027e00a10f",
+          "title": "Adding buyer_email to Get Order Detail API",
+          "path": "64dc3b011f096e027e00a10f",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7443715d622a338c506a",
+          "title": "Get Order Detail API adding new address property",
+          "path": "63fd7443715d622a338c506a",
+          "docType": 3
+        },
+        {
+          "documentId": "648bcf77ea8153028980bf9f",
+          "title": "Introducing Get Order Detail API V202305",
+          "path": "648bcf77ea8153028980bf9f",
+          "docType": 3
+        },
+        {
+          "documentId": "64993c6d7f5b9f028c9e7d76",
+          "title": "Adding gift item information to Get Order Detail API",
+          "path": "64993c6d7f5b9f028c9e7d76",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649eb319a3ddbe02822863c3",
+          "title": "US market only, adding item level tax information to Get Order Detail API",
+          "path": "649eb319a3ddbe02822863c3",
+          "docType": 3
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bc5",
+          "title": "202212:Get Product Detail",
+          "path": "get-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a278140a6c530282522a4a",
+          "title": "202306:Get Global Product Detail",
+          "path": "get-global-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d12",
+          "title": "202212:Get Global Product Detail",
+          "path": "get-global-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd6",
+          "title": "202212:Get Order Settlements",
+          "path": "get-order-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64cb45ab526f390284d1e185",
+          "title": "202307:Get Reverse Order List(V2)",
+          "path": "get-reverse-order-list-v2-202307",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cb2",
+          "title": "202212:Get Reverse Order List(V2)",
+          "path": "get-reverse-order-list-v2-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64b90dcfca5e0d0292933485",
+          "title": "Removing exemption_of_identifier_code properties from Get Product Detail and Get Global Product Detail",
+          "path": "64b90dcfca5e0d0292933485",
+          "docType": 3
+        },
+        {
+          "documentId": "64b904d797deef028737e88e",
+          "title": "Removing sales_attributes properties for single item product from Get Product Detail and Get Global",
+          "path": "64b904d797deef028737e88e",
+          "docType": 3
+        },
+        {
+          "documentId": "648bcf61a756200285075019",
+          "title": "Adding buyer_uid parameter to Get Order List API",
+          "path": "648bcf61a756200285075019",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fec",
+          "title": "Order API Update",
+          "path": "63fd7442715d622a338c4fec",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7459715d622a338c5434",
+          "title": "Order Status Change",
+          "path": "63fd7459715d622a338c5434",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cb8",
+          "title": "202212:Cancel Order",
+          "path": "cancel-order-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c5019",
+          "title": "New API - Reverse Order API",
+          "path": "63fd7442715d622a338c5019",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7443715d622a338c5037",
+          "title": "Order API & Webhook Update",
+          "path": "63fd7443715d622a338c5037",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c3d",
+          "title": "202212:Verify Order Split",
+          "path": "verify-order-split-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Return Records",
+      "total": 189,
+      "documents": [
+        {
+          "documentId": "64b796557d8fe5028388e17d",
+          "title": "Return Portal Configuration Guide (Invite Only)",
+          "path": "64b796557d8fe5028388e17d",
+          "docType": 2
+        },
+        {
+          "documentId": "647050259fe1f7028441a66c",
+          "title": "Adding return warehouse validation to Product APIs",
+          "path": "647050259fe1f7028441a66c",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bc5",
+          "title": "202212:Get Product Detail",
+          "path": "get-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fd1",
+          "title": "Updates about the get_brands API",
+          "path": "63fd7442715d622a338c4fd1",
+          "docType": 3
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3be",
+          "title": "202304:Get Shipping Service",
+          "path": "get-shipping-service-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b31",
+          "title": "202212:Get Authorized Shop",
+          "path": "get-authorized-shop-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Search Returns",
+      "total": 50,
+      "documents": [
+        {
+          "documentId": "63fd7430715d622a338c4c4f",
+          "title": "202212:Search Package",
+          "path": "search-package-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c43",
+          "title": "202212:Search Pre Combine Pkg",
+          "path": "search-pre-combine-pkg-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fdd",
+          "title": "Get Brands API supports query by brand name and pagination",
+          "path": "63fd7442715d622a338c4fdd",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7443715d622a338c5082",
+          "title": "Guide for TSP(Non-US)",
+          "path": "63fd7443715d622a338c5082",
+          "docType": 2
+        },
+        {
+          "documentId": "64b796557d8fe5028388e17d",
+          "title": "Return Portal Configuration Guide (Invite Only)",
+          "path": "64b796557d8fe5028388e17d",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7444715d622a338c5085",
+          "title": "Guide for MCN/CAP(Non-US)",
+          "path": "63fd7444715d622a338c5085",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fda",
+          "title": "[Important] Product APIs update",
+          "path": "63fd7442715d622a338c4fda",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd743e715d622a338c4ea2",
+          "title": "How to Fulfillment the Order",
+          "path": "63fd743e715d622a338c4ea2",
+          "docType": 2
+        },
+        {
+          "documentId": "6470501f9fe1f7028441a470",
+          "title": "Category rules (product certifications, GTIN) Integration Guide",
+          "path": "6470501f9fe1f7028441a470",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c501f",
+          "title": "New API - Finance API is Live!",
+          "path": "63fd7442715d622a338c501f",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd743d715d622a338c4e60",
+          "title": "How to set up webhook",
+          "path": "63fd743d715d622a338c4e60",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7442715d622a338c5019",
+          "title": "New API - Reverse Order API",
+          "path": "63fd7442715d622a338c5019",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fcb",
+          "title": "Product APIs Update",
+          "path": "63fd7442715d622a338c4fcb",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7444715d622a338c5094",
+          "title": "Guide for Affiliate Partner",
+          "path": "63fd7444715d622a338c5094",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd743e715d622a338c4eae",
+          "title": "API access",
+          "path": "63fd743e715d622a338c4eae",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7444715d622a338c508b",
+          "title": "Guide for Talent Scout",
+          "path": "63fd7444715d622a338c508b",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "648bcf9ceb88ae028c2fa662",
+          "title": "Adding \"On Hold\" status to orders in the UK market",
+          "path": "648bcf9ceb88ae028c2fa662",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd743e715d622a338c4e93",
+          "title": "Finance Integration Design",
+          "path": "63fd743e715d622a338c4e93",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7446715d622a338c50c7",
+          "title": "Manage authorization",
+          "path": "63fd7446715d622a338c50c7",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d1b",
+          "title": "202212:Get Global Categories",
+          "path": "get-global-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Package Detail",
+      "total": 187,
+      "documents": [
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bc5",
+          "title": "202212:Get Product Detail",
+          "path": "get-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c4c",
+          "title": "202212:Get Package Shipping Info",
+          "path": "get-package-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c55",
+          "title": "202212:Get Package Pickup Config",
+          "path": "get-package-pickup-config-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7459715d622a338c543d",
+          "title": "Package Update",
+          "path": "63fd7459715d622a338c543d",
+          "docType": 2
+        },
+        {
+          "documentId": "64a278140a6c530282522a4a",
+          "title": "202306:Get Global Product Detail",
+          "path": "get-global-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d12",
+          "title": "202212:Get Global Product Detail",
+          "path": "get-global-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c46",
+          "title": "202212:Get Package Shipping Document",
+          "path": "get-package-shipping-document-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64dc3b011f096e027e00a10f",
+          "title": "Adding buyer_email to Get Order Detail API",
+          "path": "64dc3b011f096e027e00a10f",
+          "docType": 3
+        },
+        {
+          "documentId": "64b90dcfca5e0d0292933485",
+          "title": "Removing exemption_of_identifier_code properties from Get Product Detail and Get Global Product Detail",
+          "path": "64b90dcfca5e0d0292933485",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c52",
+          "title": "202212:Ship Package",
+          "path": "ship-package-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7443715d622a338c506a",
+          "title": "Get Order Detail API adding new address property",
+          "path": "63fd7443715d622a338c506a",
+          "docType": 3
+        },
+        {
+          "documentId": "648bcf77ea8153028980bf9f",
+          "title": "Introducing Get Order Detail API V202305",
+          "path": "648bcf77ea8153028980bf9f",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c4f",
+          "title": "202212:Search Package",
+          "path": "search-package-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64b904d797deef028737e88e",
+          "title": "Removing sales_attributes properties for single item product from Get Product Detail and Get Global",
+          "path": "64b904d797deef028737e88e",
+          "docType": 3
+        },
+        {
+          "documentId": "64993c6d7f5b9f028c9e7d76",
+          "title": "Adding gift item information to Get Order Detail API",
+          "path": "64993c6d7f5b9f028c9e7d76",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7442715d622a338c500a",
+          "title": "[Important] Ship package API update",
+          "path": "63fd7442715d622a338c500a",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5b",
+          "title": "202212:Confirm Precombine Package",
+          "path": "confirm-precombine-package-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649eb319a3ddbe02822863c3",
+          "title": "US market only, adding item level tax information to Get Order Detail API",
+          "path": "649eb319a3ddbe02822863c3",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7443715d622a338c5061",
+          "title": "Order status update for Ship Package API",
+          "path": "63fd7443715d622a338c5061",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd743a715d622a338c4de5",
+          "title": "202212:Package fulfillment data sync",
+          "path": "package-fulfillment-data-sync-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7430715d622a338c4c49",
+          "title": "202212:Update Package Shipping Info",
+          "path": "update-package-shipping-info-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Finance",
+      "total": 180,
+      "documents": [
+        {
+          "documentId": "63fd7442715d622a338c501f",
+          "title": "New API - Finance API is Live!",
+          "path": "63fd7442715d622a338c501f",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd743e715d622a338c4e93",
+          "title": "Finance Integration Design",
+          "path": "63fd743e715d622a338c4e93",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7442715d622a338c5019",
+          "title": "New API - Reverse Order API",
+          "path": "63fd7442715d622a338c5019",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7446715d622a338c50da",
+          "title": "Affiliate Partner Migration Guide",
+          "path": "63fd7446715d622a338c50da",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd743c715d622a338c4e54",
+          "title": "What is TikTok Shop Open API",
+          "path": "63fd743c715d622a338c4e54",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7446715d622a338c50d7",
+          "title": "MCN/CAP Migration Guide",
+          "path": "63fd7446715d622a338c50d7",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Statements",
+      "total": 180,
+      "documents": [
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bc5",
+          "title": "202212:Get Product Detail",
+          "path": "get-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fd1",
+          "title": "Updates about the get_brands API",
+          "path": "63fd7442715d622a338c4fd1",
+          "docType": 3
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3be",
+          "title": "202304:Get Shipping Service",
+          "path": "get-shipping-service-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b31",
+          "title": "202212:Get Authorized Shop",
+          "path": "get-authorized-shop-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cbb",
+          "title": "202212:Get Reject Reason List",
+          "path": "get-reject-reason-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b3d",
+          "title": "202212:Get Active Shop List",
+          "path": "get-active-shop-list-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Payments",
+      "total": 181,
+      "documents": [
+        {
+          "documentId": "63fd7444715d622a338c508e",
+          "title": "Terms of Service",
+          "path": "63fd7444715d622a338c508e",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7444715d622a338c5094",
+          "title": "Guide for Affiliate Partner",
+          "path": "63fd7444715d622a338c5094",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bc5",
+          "title": "202212:Get Product Detail",
+          "path": "get-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fd1",
+          "title": "Updates about the get_brands API",
+          "path": "63fd7442715d622a338c4fd1",
+          "docType": 3
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3be",
+          "title": "202304:Get Shipping Service",
+          "path": "get-shipping-service-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b31",
+          "title": "202212:Get Authorized Shop",
+          "path": "get-authorized-shop-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Transactions",
+      "total": 180,
+      "documents": [
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c5019",
+          "title": "New API - Reverse Order API",
+          "path": "63fd7442715d622a338c5019",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bc5",
+          "title": "202212:Get Product Detail",
+          "path": "get-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fd1",
+          "title": "Updates about the get_brands API",
+          "path": "63fd7442715d622a338c4fd1",
+          "docType": 3
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3be",
+          "title": "202304:Get Shipping Service",
+          "path": "get-shipping-service-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b31",
+          "title": "202212:Get Authorized Shop",
+          "path": "get-authorized-shop-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cbb",
+          "title": "202212:Get Reject Reason List",
+          "path": "get-reject-reason-list-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Shop Analytics",
+      "total": 214,
+      "documents": [
+        {
+          "documentId": "63fd7426715d622a338c4b31",
+          "title": "202212:Get Authorized Shop",
+          "path": "get-authorized-shop-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b3d",
+          "title": "202212:Get Active Shop List",
+          "path": "get-active-shop-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c5034",
+          "title": "Webhook & Shop API Update",
+          "path": "63fd7442715d622a338c5034",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd743c715d622a338c4e54",
+          "title": "What is TikTok Shop Open API",
+          "path": "63fd743c715d622a338c4e54",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7446715d622a338c50c1",
+          "title": "TikTok Shop Sandbox Terms of Service",
+          "path": "63fd7446715d622a338c50c1",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd743c715d622a338c4e5d",
+          "title": "How to call TikTok Shop Open API",
+          "path": "63fd743c715d622a338c4e5d",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7446715d622a338c50d1",
+          "title": "TikTok Shop Sandbox 2.0 Terms of Service",
+          "path": "63fd7446715d622a338c50d1",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7443715d622a338c505b",
+          "title": "US and UK shop's product name should have at least 1 character",
+          "path": "63fd7443715d622a338c505b",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7446715d622a338c50b8",
+          "title": "Violation Management Regulations for TikTok Shop Partners",
+          "path": "63fd7446715d622a338c50b8",
+          "docType": 2
+        },
+        {
+          "documentId": "649181a3a75620028512f6e2",
+          "title": "TikTok Shop Catalog Integration Solutions V2023.Q1.01",
+          "path": "649181a3a75620028512f6e2",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7443715d622a338c5082",
+          "title": "Guide for TSP(Non-US)",
+          "path": "63fd7443715d622a338c5082",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        }
+      ]
+    },
+    {
+      "keyword": "Get Best Selling",
+      "total": 181,
+      "documents": [
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bc5",
+          "title": "202212:Get Product Detail",
+          "path": "get-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fd1",
+          "title": "Updates about the get_brands API",
+          "path": "63fd7442715d622a338c4fd1",
+          "docType": 3
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3be",
+          "title": "202304:Get Shipping Service",
+          "path": "get-shipping-service-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b31",
+          "title": "202212:Get Authorized Shop",
+          "path": "get-authorized-shop-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cbb",
+          "title": "202212:Get Reject Reason List",
+          "path": "get-reject-reason-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b3d",
+          "title": "202212:Get Active Shop List",
+          "path": "get-active-shop-list-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Promotion",
+      "total": 180,
+      "documents": [
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d7e",
+          "title": "202212:Get Promotion Details",
+          "path": "get-promotion-details-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d85",
+          "title": "202212:Add Promotion",
+          "path": "add-promotion-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d7b",
+          "title": "202212: Remove Promotion Item",
+          "path": "remove-promotion-item-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd743e715d622a338c4e90",
+          "title": "Promotion API Integration Design",
+          "path": "63fd743e715d622a338c4e90",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d78",
+          "title": "202212:Deactivate  Promotion",
+          "path": "deactivate-promotion-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d82",
+          "title": "202212:Add/Update Discount Item",
+          "path": "add-update-discount-item-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d72",
+          "title": "202212:Update Basic Information",
+          "path": "update-basic-information-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Activity",
+      "total": 180,
+      "documents": [
+        {
+          "documentId": "63fd7439715d622a338c4d72",
+          "title": "202212:Update Basic Information",
+          "path": "update-basic-information-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd743e715d622a338c4e90",
+          "title": "Promotion API Integration Design",
+          "path": "63fd743e715d622a338c4e90",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d82",
+          "title": "202212:Add/Update Discount Item",
+          "path": "add-update-discount-item-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d85",
+          "title": "202212:Add Promotion",
+          "path": "add-promotion-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d7b",
+          "title": "202212: Remove Promotion Item",
+          "path": "remove-promotion-item-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d78",
+          "title": "202212:Deactivate  Promotion",
+          "path": "deactivate-promotion-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d7e",
+          "title": "202212:Get Promotion Details",
+          "path": "get-promotion-details-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Account Health",
+      "total": 186,
+      "documents": [
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bc5",
+          "title": "202212:Get Product Detail",
+          "path": "get-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fd1",
+          "title": "Updates about the get_brands API",
+          "path": "63fd7442715d622a338c4fd1",
+          "docType": 3
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3be",
+          "title": "202304:Get Shipping Service",
+          "path": "get-shipping-service-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b31",
+          "title": "202212:Get Authorized Shop",
+          "path": "get-authorized-shop-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cbb",
+          "title": "202212:Get Reject Reason List",
+          "path": "get-reject-reason-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b3d",
+          "title": "202212:Get Active Shop List",
+          "path": "get-active-shop-list-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Category",
+      "total": 185,
+      "documents": [
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d24",
+          "title": "202212:Get Global Category Rule",
+          "path": "get-global-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7446715d622a338c50bb",
+          "title": "About  service category",
+          "path": "63fd7446715d622a338c50bb",
+          "docType": 2
+        },
+        {
+          "documentId": "647050259fe1f7028441a65d",
+          "title": "Invite-only category information added to Get Categories API",
+          "path": "647050259fe1f7028441a65d",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd742d715d622a338c4bf8",
+          "title": "202212:Category Recommended",
+          "path": "category-recommended-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fe0",
+          "title": "Introducing the Category Recommended API",
+          "path": "63fd7442715d622a338c4fe0",
+          "docType": 3
+        },
+        {
+          "documentId": "647050259fe1f7028441a680",
+          "title": "Main category validation required for cross-border sellers",
+          "path": "647050259fe1f7028441a680",
+          "docType": 3
+        },
+        {
+          "documentId": "6470501f9fe1f7028441a470",
+          "title": "Category rules (product certifications, GTIN) Integration Guide",
+          "path": "6470501f9fe1f7028441a470",
+          "docType": 2
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        }
+      ]
+    },
+    {
+      "keyword": "Get Inventory",
+      "total": 180,
+      "documents": [
+        {
+          "documentId": "63fd742c715d622a338c4bd7",
+          "title": "202212:Get Brands",
+          "path": "get-brands-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bda",
+          "title": "202212:Get Attributes",
+          "path": "get-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c13",
+          "title": "202212:Get Order List",
+          "path": "get-order-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3b4",
+          "title": "202304:Get Webhooks",
+          "path": "get-webhooks-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "647050199fe1f7028441a35f",
+          "title": "202303:Get Categories",
+          "path": "get-categories-202303",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bd4",
+          "title": "202212:Get Categories",
+          "path": "get-categories-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd0",
+          "title": "202212:Get Settlements",
+          "path": "get-settlements-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bdd",
+          "title": "202212: Get Category Rule",
+          "path": "get-category-rule-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742b715d622a338c4bc2",
+          "title": "202212:Get Product List",
+          "path": "get-product-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7431715d622a338c4c5e",
+          "title": "202212:Get Package Detail",
+          "path": "get-package-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5eeb38158c02a43fc6b5",
+          "title": "202305:Get Order Detail",
+          "path": "get-order-detail-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742f715d622a338c4c10",
+          "title": "202212:Get Order Detail",
+          "path": "get-order-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7439715d622a338c4d75",
+          "title": "202212:Get Promotion List",
+          "path": "get-promotion-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fef",
+          "title": "GetOrderDetail API update",
+          "path": "63fd7442715d622a338c4fef",
+          "docType": 3
+        },
+        {
+          "documentId": "63fd7434715d622a338c4cd3",
+          "title": "202212:Get Transactions",
+          "path": "get-transactions-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7432715d622a338c4c91",
+          "title": "202212:Get Shipping Info",
+          "path": "get-shipping-info-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "649a5faa600c3a0288889b35",
+          "title": "202305:Get Product Stock",
+          "path": "get-product-stock-202305",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7436715d622a338c4d21",
+          "title": "202212:Get Global Attributes",
+          "path": "get-global-attributes-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "64a2797f4b474b0283d38e4b",
+          "title": "202306:Get Product Detail",
+          "path": "get-product-detail-202306",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd742c715d622a338c4bc5",
+          "title": "202212:Get Product Detail",
+          "path": "get-product-detail-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7442715d622a338c4fd1",
+          "title": "Updates about the get_brands API",
+          "path": "63fd7442715d622a338c4fd1",
+          "docType": 3
+        },
+        {
+          "documentId": "6470501b9fe1f7028441a3be",
+          "title": "202304:Get Shipping Service",
+          "path": "get-shipping-service-202304",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b31",
+          "title": "202212:Get Authorized Shop",
+          "path": "get-authorized-shop-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7433715d622a338c4cbb",
+          "title": "202212:Get Reject Reason List",
+          "path": "get-reject-reason-list-202212",
+          "docType": 1
+        },
+        {
+          "documentId": "63fd7426715d622a338c4b3d",
+          "title": "202212:Get Active Shop List",
+          "path": "get-active-shop-list-202212",
+          "docType": 1
+        }
+      ]
+    }
+  ]
+}

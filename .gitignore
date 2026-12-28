@@ -1,0 +1,31 @@
+# Local credentials and runtime state
+.secrets/
+.runtime/
+.env
+.env.*
+*.dpapi
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Dependencies and local tooling
+node_modules/
+.idea/
+.vscode/
+
+# Raw platform data and generated evidence
+data/
+*.parquet
+*.log
+
+# Generated reports; keep the local operator console source
+reports/*
+!reports/ops-console/
+reports/ops-console/*
+!reports/ops-console/index.html
+!reports/ops-console/operator.html
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db

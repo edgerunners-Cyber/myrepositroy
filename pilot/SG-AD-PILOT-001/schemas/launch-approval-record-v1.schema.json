@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sg-ad-pilot-launch-approval-record-v1.schema.json",
+  "title": "SG advertising pilot final launch approval record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "status",
+    "parameter_card_path",
+    "approved_parameter_card_sha256",
+    "approved_by",
+    "approved_at",
+    "approval_text",
+    "confirmation_checklist",
+    "launch_limits",
+    "notes"
+  ],
+  "$defs": {
+    "nonEmpty": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nullableNonEmpty": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "nullableHash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "sg-ad-pilot-approval-record-v1"
+    },
+    "experiment_id": {
+      "const": "SG-AD-PILOT-001"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "approved_to_launch",
+        "rejected"
+      ]
+    },
+    "parameter_card_path": {
+      "const": "pilot/SG-AD-PILOT-001/parameter-card.json"
+    },
+    "approved_parameter_card_sha256": {
+      "$ref": "#/$defs/nullableHash"
+    },
+    "approved_by": {
+      "$ref": "#/$defs/nullableNonEmpty"
+    },
+    "approved_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "approval_text": {
+      "$ref": "#/$defs/nullableNonEmpty"
+    },
+    "confirmation_checklist": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "final_sku_confirmed",
+        "ad_account_currency_timezone_confirmed",
+        "objective_optimization_attribution_confirmed",
+        "creative_and_authorization_confirmed",
+        "platform_minimum_budget_and_legal_duration_confirmed",
+        "daily_and_total_cash_caps_confirmed",
+        "operator_approver_stop_operator_confirmed",
+        "official_ad_data_access_confirmed",
+        "preflight_report_reviewed"
+      ],
+      "properties": {
+        "final_sku_confirmed": {
+          "type": "boolean"
+        },
+        "ad_account_currency_timezone_confirmed": {
+          "type": "boolean"
+        },
+        "objective_optimization_attribution_confirmed": {
+          "type": "boolean"
+        },
+        "creative_and_authorization_confirmed": {
+          "type": "boolean"
+        },
+        "platform_minimum_budget_and_legal_duration_confirmed": {
+          "type": "boolean"
+        },
+        "daily_and_total_cash_caps_confirmed": {
+          "type": "boolean"
+        },
+        "operator_approver_stop_operator_confirmed": {
+          "type": "boolean"
+        },
+        "official_ad_data_access_confirmed": {
+          "type": "boolean"
+        },
+        "preflight_report_reviewed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "launch_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "currency",
+        "authorized_max_cash_spend_minor",
+        "no_budget_override",
+        "no_automatic_next_round"
+      ],
+      "properties": {
+        "currency": {
+          "const": "SGD"
+        },
+        "authorized_max_cash_spend_minor": {
+          "const": "5000"
+        },
+        "no_budget_override": {
+          "const": true
+        },
+        "no_automatic_next_round": {
+          "const": true
+        }
+      }
+    },
+    "notes": {
+      "$ref": "#/$defs/nonEmpty"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "approved_to_launch"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "approved_parameter_card_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "approved_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approval_text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confirmation_checklist": {
+            "type": "object",
+            "properties": {
+              "final_sku_confirmed": {
+                "const": true
+              },
+              "ad_account_currency_timezone_confirmed": {
+                "const": true
+              },
+              "objective_optimization_attribution_confirmed": {
+                "const": true
+              },
+              "creative_and_authorization_confirmed": {
+                "const": true
+              },
+              "platform_minimum_budget_and_legal_duration_confirmed": {
+                "const": true
+              },
+              "daily_and_total_cash_caps_confirmed": {
+                "const": true
+              },
+              "operator_approver_stop_operator_confirmed": {
+                "const": true
+              },
+              "official_ad_data_access_confirmed": {
+                "const": true
+              },
+              "preflight_report_reviewed": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

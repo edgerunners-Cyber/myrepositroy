@@ -1,0 +1,661 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-28T07:23:10.346Z",
+  "policy": {
+    "active_evidence_must_match_hash": true,
+    "conclusions_require_data_as_of": true,
+    "superseded_evidence_is_never_deleted": true
+  },
+  "evidence": [
+    {
+      "id": "EV-SG-P1A-REPORT-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-p1a-platform-minimal-report.json",
+      "sha256": "3b61e9ee0c53e88f1d33107eabdbffdfcee168215a68b13c78ad2c551c30f42f",
+      "size_bytes": 22222,
+      "report_version": "p1a-platform-minimal-report-v1",
+      "generated_at": "2026-12-22T10:45:52.472Z",
+      "data_as_of": {
+        "orders": "2026-12-20T18:24:42Z",
+        "finance": "2026-12-22T00:00:00Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 40,
+        "command": "npm run p1a:verify",
+        "verified_at": "2026-12-22T10:51:25Z"
+      },
+      "summary": "SG 单店平台经营闭环主报告"
+    },
+    {
+      "id": "EV-SG-P1A-DIAGNOSTICS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-p1a-validation-diagnostics.json",
+      "sha256": "cee1b1cd5799c4288200574dbc801ddca0eeacf72f27620b7a87821e8667203a",
+      "size_bytes": 64184,
+      "report_version": "p1a-platform-validation-diagnostics-v1",
+      "generated_at": "2026-12-22T10:47:47.460Z",
+      "data_as_of": {
+        "orders": "2026-12-20T18:24:42Z",
+        "finance": "2026-12-22T00:00:00Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 9,
+        "command": "npm run p1a:diagnose"
+      },
+      "summary": "取消、退款归属、费用趋势和财务覆盖诊断"
+    },
+    {
+      "id": "EV-SG-P1A-PLAN-001",
+      "kind": "design",
+      "status": "active",
+      "path": "docs/SG-single-store-operating-loop-plan.md",
+      "sha256": "2b3afc98971bf956fb5ab0b5a39869dbfed452168b5158c3049bbc77f69aa4eb",
+      "size_bytes": 19906,
+      "generated_at": "2026-12-22T10:45:48.373Z",
+      "data_as_of": null,
+      "validation": {
+        "status": "not_applicable"
+      },
+      "summary": "SG 单店经营闭环方案"
+    },
+    {
+      "id": "EV-SG-P1A-CANDIDATES-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-p1a-candidate-sku-baseline.json",
+      "sha256": "52b8cdd517c03ed9b45a164a93ed34b18492c84e691abcb914c4a5509eb17bb4",
+      "size_bytes": 75346,
+      "report_version": "p1a-candidate-sku-baseline-v2",
+      "generated_at": "2026-12-22T10:54:06.699Z",
+      "data_as_of": {
+        "orders": "2026-12-20T18:24:42Z",
+        "finance": "2026-12-22T00:00:00Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 50,
+        "command": "npm run p1a:candidates",
+        "verified_at": "2026-12-22T10:54:09Z"
+      },
+      "summary": "5 个高财务退款扣减代理 SKU 的订单、财务和完成售后基线"
+    },
+    {
+      "id": "EV-SG-P1A-COMPLETED-REFUNDS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-p1a-completed-refund-risk.json",
+      "sha256": "86aeb2ad693dbb568f55451c9e6fda81fe72d5ab40005d12236f572d89ce03ec",
+      "size_bytes": 232620,
+      "report_version": "p1a-completed-refund-risk-v1",
+      "generated_at": "2026-12-22T10:59:01.314Z",
+      "data_as_of": {
+        "orders": "2026-12-20T18:24:42Z",
+        "finance": "2026-12-22T00:00:00Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 339,
+        "command": "npm run p1a:completed-refund-risk",
+        "verified_at": "2026-12-22T10:59:01Z"
+      },
+      "summary": "SG 单店完成售后退款风险、固定候选规则及取消风险对照"
+    },
+    {
+      "id": "EV-SG-P1A-COMPLETED-REFUND-DIAGNOSTICS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-p1a-completed-refund-diagnostics.json",
+      "sha256": "06a2d44611a3d13dde49a6e5a33d93fd381b8557013d709371a211ea770fdedf",
+      "size_bytes": 82547,
+      "report_version": "p1a-completed-refund-diagnostics-v1",
+      "generated_at": "2026-12-22T11:02:05.694Z",
+      "data_as_of": {
+        "orders": "2026-12-20T18:24:42Z",
+        "finance": "2026-12-22T00:00:00Z",
+        "diagnostic_source_cutoff": "2026-12-20T18:24:42Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 126,
+        "command": "npm run p1a:completed-refund-diagnostics",
+        "verified_at": "2026-12-22T11:02:08Z"
+      },
+      "summary": "7 个完成退款候选的原始原因、完成时间和订单结构诊断"
+    },
+    {
+      "id": "EV-SG-P1A-RECENT-REFUND-SCREEN-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-p1a-recent-completed-refund-screen.json",
+      "sha256": "24e41dd714b7d2b42ccbbb59c82f861b947c940ad122db8e1c64efe731e821fc",
+      "size_bytes": 43980,
+      "report_version": "p1a-recent-completed-refund-screen-v1",
+      "generated_at": "2026-12-22T11:04:19.629Z",
+      "data_as_of": {
+        "orders": "2026-12-20T18:24:42Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 64,
+        "command": "npm run p1a:recent-refund-screen",
+        "verified_at": "2026-12-22T11:04:30Z"
+      },
+      "summary": "最近 90 天完成售后退款快筛；8 条唯一售后均未达到 SKU 最小样本线"
+    },
+    {
+      "id": "EV-SG-P1A-CLOSURE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-p1a-single-store-closure.json",
+      "sha256": "8bd3eb5e3c1004074ef0e51bd0bd271b7f3482a37c0aaa3b3ddf8dd7256a77c6",
+      "size_bytes": 15152,
+      "report_version": "p1a-single-store-closure-v1",
+      "generated_at": "2026-12-22T11:05:53.797Z",
+      "data_as_of": {
+        "orders": "2026-12-20T18:24:42Z",
+        "finance": "2026-12-22T00:00:00Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 32,
+        "command": "npm run p1a:closure",
+        "verified_at": "2026-12-22T11:06:11Z"
+      },
+      "summary": "SG 单店 P1A 平台经营闭环收口及 P1B、P2、P3 证据门禁"
+    },
+    {
+      "id": "EV-SG-AD-CANDIDATES-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-ad-pilot-candidates.json",
+      "sha256": "4dbf9a8657122797814656e54368e2e01b9f05025452b1ae8a620bdc76320500",
+      "size_bytes": 22575,
+      "report_version": "sg-ad-pilot-candidates-v1",
+      "generated_at": "2026-12-22T11:17:46.063Z",
+      "data_as_of": {
+        "orders": "2026-12-22T10:04:36.000Z",
+        "sales_window_start": "2026-11-22T10:04:36.000Z",
+        "sales_window_end": "2026-12-22T10:04:36.000Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 12,
+        "command": "npm run ad-pilot:candidates:verify",
+        "verified_at": "2026-12-22T11:24:56Z"
+      },
+      "summary": "SG 单店广告候选基线；20 个候选，历史销售不证明当前库存、可购买或广告资格"
+    },
+    {
+      "id": "EV-SG-S5-SELECTION-JSON-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-S5-selection-v1.json",
+      "sha256": "18a86d952001b5072304905c8105a510142270d36f72af9c093e7dcbe21b863a",
+      "size_bytes": 16178842,
+      "report_version": "sg-s5-selection-v1",
+      "generated_at": "2026-12-25T07:19:05.795Z",
+      "data_as_of": {
+        "orders": "2026-12-25T02:49:09.000Z",
+        "products_fetched_at": "2026-12-25T07:05:55.571Z",
+        "refunds": "2026-11-26T09:16:55.000Z",
+        "finance": "2026-12-25T00:00:00.000Z",
+        "sales_window_start": "2026-11-25T02:49:09.000Z",
+        "sales_window_end": "2026-12-25T02:49:09.000Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 14,
+        "command": "node scripts/build-sg-s5-selection.mjs --output=reports/SG-S5-selection-v1.json --quiet",
+        "verified_at": "2026-12-25T07:19:05.795Z"
+      },
+      "summary": "SG 单店 S5 按 Product ID 加 SKU ID 复合身份分层；5 个头腰暂列观察候选，14/14 断言通过；正式保本 ROAS 与目标 ROAS 为 NULL"
+    },
+    {
+      "id": "EV-SG-S5-SELECTION-MD-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-S5-selection-v1.md",
+      "sha256": "43c954cb973449bff5af875b18188bfb5d7d8a900d491ea1c189e51a5b321934",
+      "size_bytes": 4293,
+      "report_version": "sg-s5-selection-v1",
+      "generated_at": "2026-12-25T07:19:05.795Z",
+      "data_as_of": {
+        "orders": "2026-12-25T02:49:09.000Z",
+        "products_fetched_at": "2026-12-25T07:05:55.571Z",
+        "refunds": "2026-11-26T09:16:55.000Z",
+        "finance": "2026-12-25T00:00:00.000Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 14,
+        "command": "node scripts/build-sg-s5-selection.mjs --output=reports/SG-S5-selection-v1.json --quiet",
+        "verified_at": "2026-12-25T07:19:05.795Z"
+      },
+      "summary": "SG 单店 S5 当前目录候选清单、排除原因和待补字段；历史-only SKU 不进入当前目录分层"
+    },
+    {
+      "id": "EV-SG-AD-PLATFORM-P0-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-ad-data-platform-p0-preflight-v1.json",
+      "sha256": "6cb2f2eb9f814511c5afe3a1800e0a8bf4a8f23fbd627bc501b929d28b507764",
+      "size_bytes": 4426,
+      "report_version": "sg-ad-data-platform-p0-preflight-v1",
+      "generated_at": "2026-12-23T01:51:10Z",
+      "data_as_of": {
+        "local_filesystem_checked_at": "2026-12-23T01:51:10Z"
+      },
+      "validation": {
+        "status": "blocked",
+        "command": "manual-preflight-record",
+        "verified_at": "2026-12-23T01:51:10Z"
+      },
+      "summary": "广告数据中台 P0 阻塞记录：缺 Marketing API OAuth 和 advertiser_id，未调用 GMV Max 接口"
+    },
+    {
+      "id": "EV-SG-AD-EXPORT-PRODUCT-SAMPLE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-ad-file-export-product-sample-p0f-v1.json",
+      "sha256": "ceb0bc77289e8d7a543612c8c4151c5201a746fb73fa89f3d6747ded061dab52",
+      "size_bytes": 10376,
+      "report_version": "sg-ad-file-export-product-sample-p0f-v1",
+      "generated_at": "2026-12-23T06:52:21Z",
+      "data_as_of": {
+        "reported_window_start": "2026-11-15",
+        "reported_window_end": "2026-12-23",
+        "date_source": "filename_only",
+        "shop_api_products_fetched_at": "2026-12-22T08:28:13.469Z"
+      },
+      "validation": {
+        "status": "passed_with_limits",
+        "command": "manual P0-F sample schema and arithmetic verification",
+        "verified_at": "2026-12-23T06:52:21Z"
+      },
+      "summary": "首份 GMV Max Product 文件导出样本；P0-F 部分通过，未写入生产广告事实表"
+    },
+    {
+      "id": "EV-SG-AD-EXPORT-CREATIVE-SAMPLE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-ad-file-export-creative-sample-p0f-v1.json",
+      "sha256": "99c6cb924519f9acd8a8547692f2beac9cb1c393b2c8f4fa2679bbeb261d06cc",
+      "size_bytes": 89940,
+      "report_version": "sg-ad-file-export-creative-sample-p0f-v1",
+      "generated_at": "2026-12-23T07:01:21Z",
+      "data_as_of": {
+        "reported_window_start": "2026-11-23",
+        "reported_window_end": "2026-12-23",
+        "date_source": "filename_only",
+        "shop_api_products_fetched_at": "2026-12-22T08:28:13.469Z"
+      },
+      "validation": {
+        "status": "passed_with_limits",
+        "assertion_count": 84,
+        "command": "python scripts/build-sg-ad-file-export-creative-report.py; Ajv 2020 schema validation: 21 of 21 rows",
+        "verified_at": "2026-12-23T07:01:26Z"
+      },
+      "summary": "首份 GMV Max Creative 文件导出样本；21 行规范化和算术通过，含 1 个商品卡片和 20 个视频；P0-F 部分通过"
+    },
+    {
+      "id": "EV-SG-AD-OFFICIAL-INDEX-REPAIR-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/tiktok-ads-official-index-repair-ce0bee1d-4000-4644-9b23-eef2dfb80d9b.json",
+      "sha256": "ff761c582a734c1abc776c2bd42d9edf1e02c4ae39f323e61fe2d19d31fefa0c",
+      "size_bytes": 10409,
+      "report_version": "tiktok-ads-official-index-repair-v1",
+      "generated_at": "2026-12-25T04:33:18.466Z",
+      "data_as_of": {
+        "source_runs": [
+          "36570e65-fef1-4f6f-bc4c-12bd0fd5c4c5",
+          "4ebc1187-cd6a-4f2b-94c5-bb12c60e265b"
+        ],
+        "source_responses_scanned": 2141
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 7,
+        "command": "node scripts/audit-tiktok-ads-official.mjs",
+        "verified_at": "2026-12-25T04:40:31Z"
+      },
+      "summary": "离线补索引 9746 行，未调用 API、未修改 2141 个官方成功响应对象"
+    },
+    {
+      "id": "EV-SG-AD-OFFICIAL-GAPS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/tiktok-ads-official-gaps-f1c6a1b2-7250-4e51-88a0-c57cda3577cb.json",
+      "sha256": "5a83f679f6879d37cfed5e7e318e8be8e2ce96ba5334936f6c59dbb93e3bd058",
+      "size_bytes": 3172,
+      "report_version": "tiktok-ads-official-gaps-v1",
+      "generated_at": "2026-12-25T04:38:21.614Z",
+      "data_as_of": {
+        "advertiser_id": "7504950952621948935",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "currency": "USD",
+        "report_end_date": "2026-12-25"
+      },
+      "validation": {
+        "status": "partial",
+        "command": "node scripts/collect-tiktok-ads-official-gaps.mjs",
+        "verified_at": "2026-12-25T04:38:21.614Z"
+      },
+      "summary": "补素材组合 6 行、音乐 6407 行；Page 成功为空；创意报表字段被拒；身份视频 51041"
+    },
+    {
+      "id": "EV-SG-AD-OFFICIAL-GAPS-002",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/tiktok-ads-official-gaps-5159b269-f735-45d5-a737-275969a99d4d.json",
+      "sha256": "1931a36a61adc4b1dbde5994c2479d604ef4c1155d9a09b5a122f3240f76c7a4",
+      "size_bytes": 1431,
+      "report_version": "tiktok-ads-official-gaps-v1",
+      "generated_at": "2026-12-25T04:38:38.310Z",
+      "data_as_of": {
+        "advertiser_id": "7504950952621948935",
+        "report_end_date": "2026-12-25"
+      },
+      "validation": {
+        "status": "blocked_by_official_validation",
+        "command": "node scripts/collect-tiktok-ads-official-gaps.mjs --creative-only",
+        "verified_at": "2026-12-25T04:38:38.310Z"
+      },
+      "summary": "官方拒绝 real_time_conversion_rate；原始 40002 响应已保留"
+    },
+    {
+      "id": "EV-SG-AD-OFFICIAL-GAPS-003",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/tiktok-ads-official-gaps-898c360b-43e8-4ad6-b507-8b04c92a924d.json",
+      "sha256": "7a7ae8a7e8cc0d9313447a1722d5a6da4abf4f437e567a4b1999bbd6a4076dd6",
+      "size_bytes": 1403,
+      "report_version": "tiktok-ads-official-gaps-v1",
+      "generated_at": "2026-12-25T04:38:52.251Z",
+      "data_as_of": {
+        "advertiser_id": "7504950952621948935",
+        "report_end_date": "2026-12-25"
+      },
+      "validation": {
+        "status": "blocked_by_official_validation",
+        "command": "node scripts/collect-tiktok-ads-official-gaps.mjs --creative-only",
+        "verified_at": "2026-12-25T04:38:52.251Z"
+      },
+      "summary": "官方拒绝 app_install；原始 40002 响应已保留"
+    },
+    {
+      "id": "EV-SG-AD-OFFICIAL-GAPS-004",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/tiktok-ads-official-gaps-94b289d3-44df-4bb3-8578-2dd2e52c3a40.json",
+      "sha256": "be492e8f1cccaa61b4f22d4053661a632ae2546a6b018b6fa602758c8090c395",
+      "size_bytes": 2729,
+      "report_version": "tiktok-ads-official-gaps-v1",
+      "generated_at": "2026-12-25T04:39:38.753Z",
+      "data_as_of": {
+        "advertiser_id": "7504950952621948935",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "currency": "USD",
+        "start_date": "2025-05-16",
+        "end_date": "2026-12-25"
+      },
+      "validation": {
+        "status": "passed_with_official_field_rejections",
+        "command": "node scripts/collect-tiktok-ads-official-gaps.mjs --creative-only; node scripts/audit-tiktok-ads-official.mjs",
+        "verified_at": "2026-12-25T04:40:31Z"
+      },
+      "summary": "创意报表 20 个窗口补 226 行；官方接受 18 个指标并拒绝 6 个应用/购买指标"
+    },
+    {
+      "id": "EV-SG-A1-MAINTENANCE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-A1-maintenance-evidence-v1.json",
+      "sha256": "1d824994e7b4ed73a7a4005a5272108a39abd6b5fe4f923ba07af24f3ba6de7e",
+      "size_bytes": 46805,
+      "report_version": "tiktok-shop-a1-maintenance-evidence-v1",
+      "generated_at": "2026-12-25T06:14:11.626Z",
+      "data_as_of": {
+        "region": "SG",
+        "shop_id": "8647084055408379024",
+        "tracking_refresh_run_id": "0c7578c8-782b-41a3-9923-27820c1d371b",
+        "tracking_post_fix_probe_run_id": "3e99bf2c-5f05-4a28-8405-51bc841448e8",
+        "after_sales_run_id": "027cef0d-dfb3-48a3-a397-5a318038d2e3",
+        "maintenance_run_id": "acb1b42b-e1c1-4779-b69f-da823c1ea38c"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 4,
+        "command": "node scripts/build-a1-maintenance-evidence.mjs",
+        "verified_at": "2026-12-25T06:14:11.626Z"
+      },
+      "summary": "A1 Shop 五项审计通过；11 个 Shop 流全部 fresh；完整性问题 0；Shop 开放工单 0"
+    },
+    {
+      "id": "EV-SG-ADS-SHOP-BINDING-001",
+      "kind": "report",
+      "status": "superseded",
+      "path": "reports/SG-ads-shop-binding-v1.json",
+      "sha256": "d9a27827c792f7be9109b41c1386b631f125887f9926e7bd6d68e27d65f04658",
+      "size_bytes": 1143,
+      "report_version": "sg-ads-shop-binding-v1",
+      "generated_at": "2026-12-25T07:19:08.002Z",
+      "data_as_of": {
+        "shop_id": "8647084055408379024",
+        "advertiser_id": "7504950952621948935",
+        "store_list_fetched_at": "2026-12-25T06:57:45.600Z",
+        "gmv_max_store_list_fetched_at": "2026-12-25T07:00:11.928Z"
+      },
+      "validation": {
+        "status": "blocked",
+        "command": "node scripts/build-sg-ad-shop-binding.mjs",
+        "verified_at": "2026-12-25T07:19:08.002Z"
+      },
+      "summary": "SG Shop 不在 store_list_get 与 gmv_max_store_list_get 两份官方列表中；S7 阻断，不执行绑定或广告写入"
+    },
+    {
+      "id": "EV-SG-ADS-OFFICIAL-METADATA-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/tiktok-ads-official-incremental-31fb2d71-e059-411b-82d7-0df4d6be1c9a.json",
+      "sha256": "e9b40d6d3406e710a4487e5c69520c41ef6abee17fd8fac18ccfea832ff2e4c6",
+      "size_bytes": 1657,
+      "report_version": "tiktok-ads-official-incremental-v1",
+      "generated_at": "2026-12-25T08:54:39.162Z",
+      "data_as_of": {
+        "advertiser_id": "7528350747533623314",
+        "timezone": "Asia/Singapore",
+        "currency": "USD",
+        "report_end_date": "2026-12-25"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 3,
+        "command": "node scripts/collect-tiktok-ads-official-incremental.mjs --profile=metadata",
+        "verified_at": "2026-12-25T08:54:39.162Z"
+      },
+      "summary": "官方第 7 个 Ads 账户 metadata 只读采集：advertiser_info_get、store_list_get、gmv_max_store_list_get 共 3 作用域全部成功，失败 0"
+    },
+    {
+      "id": "EV-SG-ADS-SHOP-BINDING-002",
+      "kind": "report",
+      "status": "superseded",
+      "path": "reports/SG-ads-shop-binding-v1.json",
+      "sha256": "72a812b60c2b4cba3756f6b648b70209d8d5b7fd0c0c61ad80d04b26eee8b4a7",
+      "size_bytes": 3321,
+      "report_version": "sg-ads-shop-binding-v1",
+      "generated_at": "2026-12-28T01:49:21.235Z",
+      "data_as_of": {
+        "shop_id": "8647084055408379024",
+        "advertiser_id": "7528350747533623314",
+        "store_list_fetched_at": "2026-12-27T17:05:12.196Z",
+        "gmv_max_store_list_fetched_at": "2026-12-28T01:30:12.621Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 4,
+        "command": "node --test tests/ads-shop-binding.test.mjs; npm run ads:shop-binding",
+        "verified_at": "2026-12-28T01:49:42.786Z"
+      },
+      "summary": "SG Shop 8647084055408379024 与第 7 个 Ads Advertiser 7528350747533623314 官方绑定通过；GMV Max 店铺专属授权精确一致；不授权广告写入",
+      "superseded_by": "EV-SG-ADS-SHOP-BINDING-003"
+    },
+    {
+      "id": "EV-SG-PRODUCT-HISTORY-GAP-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-product-history-gap-resolution.json",
+      "sha256": "9dd06b8d49ccb0e1d8d7e60936fa2737d0d9ab42664382430b29ea778499a73e",
+      "size_bytes": 1438,
+      "report_version": "sg-product-history-gap-resolution",
+      "generated_at": "2026-12-25T07:22:29.517Z",
+      "data_as_of": {
+        "shop_id": "8647084055408379024",
+        "run_id": "04e7a55c-6bbb-4a36-8dc8-56b9cf272de2",
+        "products_fetched_at": "2026-12-25T07:05:55.571Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 2,
+        "command": "node scripts/collect-products.mjs --history-gaps",
+        "verified_at": "2026-12-25T07:22:29.517Z"
+      },
+      "summary": "101 个历史-only SKU 已由官方订单身份和已观察商品快照解释；未解决 SKU 0，零 API 请求，补洞策略通过"
+    },
+    {
+      "id": "EV-SG-ADS-WORKFLOW-PG-SMOKE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/ads-workflow-postgres-smoke-v1.json",
+      "sha256": "e66e524a314a12989b8ecafb2f79dc5cf14d236ff2090e68dc7d3e1094a6b2fd",
+      "size_bytes": 1302,
+      "report_version": "ads-workflow-postgres-smoke-v1",
+      "generated_at": "2026-12-25T09:42:27Z",
+      "data_as_of": {
+        "shop_id": "8647084055408379024",
+        "advertiser_id": "7528350747533623314",
+        "campaign_id": "campaign-postgres-smoke-001",
+        "currency": "USD",
+        "cash_cap_minor": 5000
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 14,
+        "command": "npm run ads:workflow:postgres-smoke",
+        "verified_at": "2026-12-25T09:42:27Z"
+      },
+      "summary": "真实 PostgreSQL 单事务覆盖广告工作流、日报、周报和控制审批后回滚；事务内预期行数全部匹配，正式库新增行数 0，未产生真实广告写操作"
+    },
+    {
+      "id": "EV-SG-ADS-SHOP-BINDING-003",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/evidence/sg-ads-shop-binding/bf1d48bd9356ba0df192540c4c8f6f1ba21bca408be593e836205217117ce80e.json",
+      "sha256": "bf1d48bd9356ba0df192540c4c8f6f1ba21bca408be593e836205217117ce80e",
+      "size_bytes": 3321,
+      "report_version": "sg-ads-shop-binding-v1",
+      "generated_at": "2026-12-28T02:04:24.300Z",
+      "data_as_of": {
+        "shop_id": "8647084055408379024",
+        "advertiser_id": "7528350747533623314",
+        "store_list_fetched_at": "2026-12-27T17:05:12.196Z",
+        "gmv_max_store_list_fetched_at": "2026-12-28T02:00:14.741Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 4,
+        "command": "npm run ads:shop-binding",
+        "verified_at": "2026-12-28T02:07:15.267Z"
+      },
+      "summary": "SG Shop 与官方 Ads Store list 绑定不可变快照；绑定检查只读，不授权广告写入"
+    },
+    {
+      "id": "EV-WMS-POSTGRES-SMOKE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/wms-postgres-smoke-v1.json",
+      "sha256": "086828cd038724ffb4823e53385a481bb4f372f6e8d17fdea53c9ee5d8175c9a",
+      "size_bytes": 970,
+      "report_version": "wms-postgres-smoke-v1",
+      "generated_at": "2026-12-28T05:57:36.143Z",
+      "data_as_of": {
+        "provider_code": "boostware",
+        "data_source": "synthetic"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 24,
+        "command": "npm run wms:smoke",
+        "verified_at": "2026-12-28T05:57:36.143Z"
+      },
+      "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
+    },
+    {
+      "id": "EV-WMS-READONLY-BASELINE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/wms-real-readonly-baseline-v1.json",
+      "sha256": "97a78e127e20272bff9df11a0f99a9ce57048a1b83a2ed4e2ad4132bdf38e422",
+      "size_bytes": 14309,
+      "report_version": "wms-real-readonly-baseline-v1",
+      "generated_at": "2026-12-28T04:58:26.156Z",
+      "data_as_of": {
+        "provider_code": "boostware",
+        "source_account_id": "c5a41ce4-c016-4de7-b988-82aa7fe82d01",
+        "shop_id": "8647084055408379024"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 6,
+        "command": "npm run wms:audit",
+        "verified_at": "2026-12-28T04:58:26.156Z"
+      },
+      "summary": "Boostware 真实只读基线：详情待办 0，根集合一致，5 类对账成功，正式审批关系 0，TikTok 与 WMS 库存分库且缺失值保持 NULL"
+    },
+    {
+      "id": "EV-CONTROL-PLANE-HARDENING-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/control-plane-hardening-v1.json",
+      "sha256": "be8f60bb223c0b221d387405b1faf3987f29f88ae7a247ed60e9f71ceced443b",
+      "size_bytes": 641,
+      "report_version": "control-plane-hardening-v1",
+      "generated_at": "2026-12-28T07:23:10.346Z",
+      "data_as_of": {
+        "database_observed_at": "2026-12-28T07:23:10.346Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 4,
+        "command": "npm run control-plane:verify:write",
+        "verified_at": "2026-12-28T07:23:10.346Z"
+      },
+      "summary": "控制面迁移与 blocked 约束齐全，正式库 queued-with-inbox 为 0；dispatch 领取、映射三次校验和拦截回执已由 42 项契约测试及 11 项隔离 PostgreSQL 集成测试验证，真实外部写入 0"
+    },
+    {
+      "id": "EV-PLATFORM-FINAL-VERIFICATION-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/platform-final-verification-20261228.json",
+      "sha256": "c4e9b9700c6ab6b36aacfa083a35987d03b2a15759813206ecda7b9b5bbd7797",
+      "size_bytes": 1550,
+      "report_version": "platform-final-verification-v1",
+      "generated_at": "2026-12-28T07:24:26.808Z",
+      "data_as_of": {
+        "database_observed_at": "2026-12-28T07:24:04.787Z",
+        "database": "tiktok_shop_platform"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 8,
+        "command": "formal migration replay and read-only verification",
+        "verified_at": "2026-12-28T07:24:26.808Z"
+      },
+      "summary": "正式库写入前备份 SHA-256 校验通过，53 份迁移幂等重放通过；核心数据量稳定，未解决质量问题 0，控制面队列全空，4 个精确识别的临时测试库已删除，真实外部写入 0"
+    }
+  ]
+}

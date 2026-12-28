@@ -1,0 +1,26 @@
+{
+  "fetchedAtUtc": "2026-12-22T08:26:26.140Z",
+  "documents": [
+    {
+      "name": "shop.authorized-202309",
+      "id": "6507ead7b99d5302be949ba9",
+      "title": "Get Authorized Shops",
+      "firstLine": "# Path: /authorization/202309/shops",
+      "contentLength": 4062
+    },
+    {
+      "name": "guide.sign-request",
+      "id": "678e3a3d4ddec3030b238faf",
+      "title": "Sign your API request",
+      "firstLine": "## Introduction",
+      "contentLength": 15904
+    },
+    {
+      "name": "guide.common-parameters",
+      "id": "678e3a4278f4c20311b8b57e",
+      "title": "Common parameters",
+      "firstLine": "When calling TikTok Shop APIs, include the following common parameters unless the endpoint documentation states otherwise.",
+      "contentLength": 2884
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tiktok-shop-data-platform:ad-daily-canonical-report-v1",
+  "title": "Canonical Ads Manager daily report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evidence_class",
+    "report_purpose",
+    "experiment_id",
+    "acquired_at",
+    "source",
+    "account",
+    "rows"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ad-daily-canonical-report-v1"
+    },
+    "evidence_class": {
+      "enum": [
+        "official_ads_manager_export",
+        "official_read_only_api",
+        "synthetic_example_not_evidence"
+      ]
+    },
+    "report_purpose": {
+      "enum": [
+        "account_access_proof",
+        "campaign_performance"
+      ]
+    },
+    "experiment_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "acquired_at": {
+      "$ref": "#/$defs/utcTimestamp"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "acquisition_method",
+        "original_evidence"
+      ],
+      "properties": {
+        "system": {
+          "const": "TikTok Ads Manager"
+        },
+        "acquisition_method": {
+          "enum": [
+            "official_daily_export",
+            "official_read_only_api",
+            "synthetic_example"
+          ]
+        },
+        "original_evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relative_path",
+            "sha256",
+            "size_bytes",
+            "exported_at"
+          ],
+          "properties": {
+            "relative_path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "size_bytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "exported_at": {
+              "$ref": "#/$defs/utcTimestamp"
+            }
+          }
+        }
+      }
+    },
+    "account": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ad_account_id",
+        "currency",
+        "timezone"
+      ],
+      "properties": {
+        "ad_account_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "currency": {
+          "const": "SGD"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      }
+    }
+  },
+  "$defs": {
+    "utcTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$"
+    },
+    "nullableMinor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(?:0|[1-9][0-9]*)$"
+    },
+    "nullableCount": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(?:0|[1-9][0-9]*)$"
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_key",
+        "business_date",
+        "shop_id",
+        "sku_id",
+        "seller_sku",
+        "campaign_id",
+        "campaign_status",
+        "ad_group_id",
+        "ad_id",
+        "objective",
+        "optimization_event",
+        "attribution_window",
+        "product_anchor_id",
+        "creative_id",
+        "source_row_locator",
+        "reported_spend_minor",
+        "cash_spend_minor",
+        "grant_applied_minor",
+        "coupon_applied_minor",
+        "subsidy_applied_minor",
+        "impressions",
+        "clicks",
+        "conversions",
+        "attributed_orders",
+        "attributed_gmv_minor",
+        "daily_budget_minor",
+        "total_budget_minor"
+      ],
+      "properties": {
+        "record_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "business_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "shop_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sku_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seller_sku": {
+          "type": "string",
+          "minLength": 1
+        },
+        "campaign_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "campaign_status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ad_group_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ad_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "objective": {
+          "type": "string",
+          "minLength": 1
+        },
+        "optimization_event": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attribution_window": {
+          "type": "string",
+          "minLength": 1
+        },
+        "product_anchor_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "creative_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_row_locator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reported_spend_minor": {
+          "$ref": "#/$defs/nullableMinor"
+        },
+        "cash_spend_minor": {
+          "$ref": "#/$defs/nullableMinor"
+        },
+        "grant_applied_minor": {
+          "$ref": "#/$defs/nullableMinor"
+        },
+        "coupon_applied_minor": {
+          "$ref": "#/$defs/nullableMinor"
+        },
+        "subsidy_applied_minor": {
+          "$ref": "#/$defs/nullableMinor"
+        },
+        "impressions": {
+          "$ref": "#/$defs/nullableCount"
+        },
+        "clicks": {
+          "$ref": "#/$defs/nullableCount"
+        },
+        "conversions": {
+          "$ref": "#/$defs/nullableCount"
+        },
+        "attributed_orders": {
+          "$ref": "#/$defs/nullableCount"
+        },
+        "attributed_gmv_minor": {
+          "$ref": "#/$defs/nullableMinor"
+        },
+        "daily_budget_minor": {
+          "$ref": "#/$defs/nullableMinor"
+        },
+        "total_budget_minor": {
+          "$ref": "#/$defs/nullableMinor"
+        }
+      }
+    }
+  }
+}

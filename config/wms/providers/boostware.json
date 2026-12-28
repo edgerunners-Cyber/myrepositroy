@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 1,
+  "providerCode": "boostware",
+  "adapterVersion": "0.1.0",
+  "displayName": "Boostware Open API",
+  "documentation": {
+    "documentationUrl": "https://docs-open-api.boostware.sg/",
+    "openApiUrl": "https://docs-open-api.boostware.sg/dist.yaml",
+    "changelogUrl": "https://docs-open-api.boostware.sg/changelog",
+    "apiVersion": "1.0.7",
+    "verifiedAt": "2026-12-28T10:49:41.2731062+08:00",
+    "documentSha256": "c4ce5ffca9bbbe93cc4453f1157dfae3ad641094fd865570bdd8459ef5923e1b"
+  },
+  "service": {
+    "baseUrl": "https://open-api.boostware.sg/v1",
+    "readOnlyOnly": true,
+    "automaticWrites": false
+  },
+  "authentication": {
+    "mode": "api_key_and_secret",
+    "credentialVaultNamespace": "wms/boostware",
+    "accessTokenLifetimeSeconds": 604800,
+    "refreshTokenLifetimeSeconds": 31536000,
+    "refreshBeforeExpirySeconds": 86400,
+    "retryOnceAfterUnauthorized": true,
+    "refreshTokenRotation": "unknown",
+    "tokenEndpoints": [
+      {
+        "operationId": "boostware.token.connect",
+        "method": "POST",
+        "path": "/token/connect"
+      },
+      {
+        "operationId": "boostware.token.refresh",
+        "method": "POST",
+        "path": "/token/refresh-token"
+      }
+    ]
+  },
+  "rateLimit": {
+    "requestsPerMinute": 1000,
+    "maxConcurrency": 4,
+    "retryAfterHeader": "retry-after",
+    "maximumRetryAttempts": 5
+  },
+  "businessEndpoints": [
+    {
+      "operationId": "boostware.merchant.get",
+      "method": "GET",
+      "path": "/merchant",
+      "dataset": "merchant"
+    },
+    {
+      "operationId": "boostware.product.search",
+      "method": "GET",
+      "path": "/product/search",
+      "dataset": "product"
+    },
+    {
+      "operationId": "boostware.product.get",
+      "method": "GET",
+      "path": "/product/{id}",
+      "dataset": "product"
+    },
+    {
+      "operationId": "boostware.asn.search",
+      "method": "GET",
+      "path": "/asn/search",
+      "dataset": "asn"
+    },
+    {
+      "operationId": "boostware.asn.get",
+      "method": "GET",
+      "path": "/asn/{id}",
+      "dataset": "asn"
+    },
+    {
+      "operationId": "boostware.order.search",
+      "method": "GET",
+      "path": "/order/search",
+      "dataset": "outbound_order"
+    },
+    {
+      "operationId": "boostware.order.get",
+      "method": "GET",
+      "path": "/order/{id}",
+      "dataset": "outbound_order"
+    },
+    {
+      "operationId": "boostware.return.search",
+      "method": "GET",
+      "path": "/return/search",
+      "dataset": "return_order"
+    },
+    {
+      "operationId": "boostware.return.get",
+      "method": "GET",
+      "path": "/return/{id}",
+      "dataset": "return_order"
+    },
+    {
+      "operationId": "boostware.warehouse.list",
+      "method": "GET",
+      "path": "/warehouse/list",
+      "dataset": "warehouse"
+    }
+  ],
+  "prohibitedEndpoints": [
+    {
+      "method": "GET",
+      "path": "/shipment-package/{id}/shipping-label/download",
+      "reason": "signed_label_download"
+    },
+    {
+      "method": "PUT",
+      "path": "/merchant",
+      "reason": "warehouse_write"
+    },
+    {
+      "method": "POST",
+      "path": "/product/bulk-create",
+      "reason": "warehouse_write"
+    },
+    {
+      "method": "PUT",
+      "path": "/product/bulk-update",
+      "reason": "warehouse_write"
+    },
+    {
+      "method": "POST",
+      "path": "/asn",
+      "reason": "warehouse_write"
+    },
+    {
+      "method": "PUT",
+      "path": "/asn/{id}/cancel",
+      "reason": "warehouse_write"
+    },
+    {
+      "method": "POST",
+      "path": "/order/bulk-create",
+      "reason": "warehouse_write"
+    },
+    {
+      "method": "POST",
+      "path": "/return/bulk-create",
+      "reason": "warehouse_write"
+    },
+    {
+      "method": "PUT",
+      "path": "/return/{id}/cancel",
+      "reason": "warehouse_write"
+    },
+    {
+      "method": "PUT",
+      "path": "/order/{id}",
+      "reason": "replace_semantics_can_overwrite_existing_packages"
+    }
+  ],
+  "pagination": {
+    "defaultPageSize": 100,
+    "productsPageLimit": 100,
+    "asnPageLimit": 10,
+    "ordersPageLimit": 100,
+    "returnsPageLimit": 100
+  },
+  "datasets": {
+    "merchant": {
+      "listOperationId": "boostware.merchant.get",
+      "detailOperationId": null,
+      "paginationMode": "none",
+      "incrementalMode": "full_snapshot"
+    },
+    "warehouse": {
+      "listOperationId": "boostware.warehouse.list",
+      "detailOperationId": null,
+      "paginationMode": "none",
+      "incrementalMode": "full_snapshot"
+    },
+    "product": {
+      "listOperationId": "boostware.product.search",
+      "detailOperationId": "boostware.product.get",
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "reconciliation_and_detail_refresh"
+    },
+    "asn": {
+      "listOperationId": "boostware.asn.search",
+      "detailOperationId": "boostware.asn.get",
+      "paginationMode": "page",
+      "pageLimit": 10,
+      "incrementalMode": "reconciliation_and_detail_refresh"
+    },
+    "outbound_order": {
+      "listOperationId": "boostware.order.search",
+      "detailOperationId": "boostware.order.get",
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "window_reconciliation_and_detail_refresh"
+    },
+    "return_order": {
+      "listOperationId": "boostware.return.search",
+      "detailOperationId": "boostware.return.get",
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "reconciliation_and_detail_refresh"
+    }
+  },
+  "capabilities": {
+    "warehouse": "supported",
+    "item": "supported",
+    "inventory_balance": "supported",
+    "inventory_lot": "supported",
+    "inbound_order": "supported",
+    "receipt": "supported",
+    "outbound_order": "supported",
+    "shipment_package": "supported",
+    "tracking": "supported",
+    "return_order": "supported",
+    "return_receipt": "supported"
+  },
+  "webhooks": {
+    "signatureHeader": "X-OPEN-API-FULFILLMENT-HMAC-SHA256",
+    "acknowledgeWithinSeconds": 10,
+    "maximumRetryHours": 2,
+    "events": [
+      "STOCK_UPDATE",
+      "ORDER_STATUS_UPDATE",
+      "LASTMILE_STATUS_UPDATE",
+      "ASN_STATUS_UPDATE",
+      "RETURN_STATUS_UPDATE",
+      "ORDER_AWB_REQUEST"
+    ],
+    "automaticActionByEvent": {
+      "STOCK_UPDATE": "refresh_product_detail",
+      "ORDER_STATUS_UPDATE": "refresh_order_detail",
+      "LASTMILE_STATUS_UPDATE": "refresh_order_detail",
+      "ASN_STATUS_UPDATE": "refresh_asn_detail",
+      "RETURN_STATUS_UPDATE": "refresh_return_detail",
+      "ORDER_AWB_REQUEST": "record_manual_exception_only"
+    }
+  },
+  "privacy": {
+    "forbiddenFields": [
+      "recipientInformation",
+      "recipientName",
+      "recipientNumber",
+      "recipientEmail",
+      "recipientAddress",
+      "postalCode",
+      "city",
+      "state",
+      "country",
+      "remarks",
+      "shippingLabelUrl",
+      "ePodUrls"
+    ],
+    "rawPayloadStorage": "encrypted_restricted_object_store_only"
+  }
+}

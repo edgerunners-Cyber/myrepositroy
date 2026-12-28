@@ -1,0 +1,4747 @@
+{
+  "fetchedAtUtc": "2026-12-22T08:25:20.033Z",
+  "sourceTree": "https://api-partner-va.tiktokshop.com/api/v1/document/tree?workspace_id=3&aid=359713&locale=en-US",
+  "documentCount": 474,
+  "catalog": [
+    {
+      "documentId": "666012dd609d4402cc3be995",
+      "title": "Get Authorized Category Assets",
+      "path": "/authorization/202405/category_assets",
+      "method": "GET",
+      "documentPath": "get-authorized-category-assets-202405",
+      "updateTime": "1797227109",
+      "contentLength": 4164,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6507ead7b99d5302be949ba9",
+      "title": "Get Authorized Shops",
+      "path": "/authorization/202309/shops",
+      "method": "GET",
+      "documentPath": "get-authorized-shops-202309",
+      "updateTime": "1797923542",
+      "contentLength": 4062,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6509a3a1c16ffe02b8d64149",
+      "title": "Get Shop Webhooks",
+      "path": "/event/202309/webhooks",
+      "method": "GET",
+      "documentPath": "get-shop-webhooks-202309",
+      "updateTime": "1797227127",
+      "contentLength": 6928,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650aa064defece02be6df919",
+      "title": "Update Shop Webhook",
+      "path": "/event/202309/webhooks",
+      "method": "PUT",
+      "documentPath": "update-shop-webhook-202309",
+      "updateTime": "1796213468",
+      "contentLength": 6714,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa1eadefece02be6e224a",
+      "title": "Delete Webhook for an Event",
+      "path": "/event/202309/webhooks",
+      "method": "DELETE",
+      "documentPath": "delete-webhook-for-an-event-202309",
+      "updateTime": "1796213491",
+      "contentLength": 6596,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650b1f2ff1fd3102b93c6d3d",
+      "title": "Seller API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "seller-api-overview",
+      "updateTime": "1748320213",
+      "contentLength": 3482,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a69e24a0bb702c067291c",
+      "title": "Get Active Shops",
+      "path": "/seller/202309/shops",
+      "method": "GET",
+      "documentPath": "get-active-shops-202309",
+      "updateTime": "1795531540",
+      "contentLength": 2900,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650a69db4a0bb702c06727ea",
+      "title": "Get Global Product Permission",
+      "path": "/seller/202309/permissions",
+      "method": "GET",
+      "documentPath": "get-global-product-permission-202309",
+      "updateTime": "1795531533",
+      "contentLength": 3025,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69ae3964930be704a0ed7a71",
+      "title": "Get Shop Group and Related Shops",
+      "path": "/seller/202601/shop_groups",
+      "method": "GET",
+      "documentPath": "get-shop-group-and-related-shops-202601",
+      "updateTime": "1795531548",
+      "contentLength": 4184,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af4f0c385d41f02c240146d",
+      "title": "Get Shop Carousel Permission",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-carousel-permission-202611",
+      "updateTime": "1794437315",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af4f0c33ee0ab02ba146420",
+      "title": "Upload Shop Image",
+      "path": null,
+      "method": null,
+      "documentPath": "upload-shop-image-202611",
+      "updateTime": "1794437315",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6af4f0c58698c50286e9505c",
+      "title": "Upload Shop Materials",
+      "path": null,
+      "method": null,
+      "documentPath": "upload-shop-materials-202611",
+      "updateTime": "1794437317",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6afd0a27194f8502bac61e59",
+      "title": "Delete Shop Material",
+      "path": null,
+      "method": null,
+      "documentPath": "delete-shop-material-202611",
+      "updateTime": "1794968103",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6afd0a29edf52a0293884c5a",
+      "title": "Check Material Statuses",
+      "path": null,
+      "method": null,
+      "documentPath": "check-material-statuses-202611",
+      "updateTime": "1794968105",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6afd0a2b8698c50286324a86",
+      "title": "List Shop Materials",
+      "path": null,
+      "method": null,
+      "documentPath": "list-shop-materials-202611",
+      "updateTime": "1794968107",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650b23eef1fd3102b93d2326",
+      "title": "Products API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "products-api-overview",
+      "updateTime": "1748330199",
+      "contentLength": 87228,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66eb8f5c6f2da702e96a49dd",
+      "title": "Listing quality diagnosis",
+      "path": null,
+      "method": null,
+      "documentPath": "listing-quality-diagnosis",
+      "updateTime": "1760637838",
+      "contentLength": 12843,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67e1288d76cfee049d9af858",
+      "title": "Product pricing",
+      "path": null,
+      "method": null,
+      "documentPath": "product-pricing",
+      "updateTime": "1782892582",
+      "contentLength": 3193,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "681dced8d26e180493406364",
+      "title": "Common mistakes",
+      "path": null,
+      "method": null,
+      "documentPath": "common-mistakes",
+      "updateTime": "1747293514",
+      "contentLength": 7981,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6571ae94c5524602c081d0bb",
+      "title": "Check Listing Prerequisites",
+      "path": "/product/202312/prerequisites",
+      "method": "GET",
+      "documentPath": "check-listing-prerequisites-202312",
+      "updateTime": "1797923500",
+      "contentLength": 4813,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6509c89d0fcef602bf1acd9b",
+      "title": "Get Categories",
+      "path": "/product/202309/categories",
+      "method": "GET",
+      "documentPath": "get-categories-202309",
+      "updateTime": "1797923268",
+      "contentLength": 7321,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6509bae1f1fd3102b91379d4",
+      "title": "Recommend Category",
+      "path": "/product/202309/categories/recommend",
+      "method": "POST",
+      "documentPath": "recommend-category-202309",
+      "updateTime": "1797923213",
+      "contentLength": 13713,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6509c0febace3e02b74594a9",
+      "title": "Get Category Rules",
+      "path": "/product/202309/categories/{category_id}/rules",
+      "method": "GET",
+      "documentPath": "get-category-rules-202309",
+      "updateTime": "1797923400",
+      "contentLength": 15542,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6509c5784a0bb702c0561cc8",
+      "title": "Get Category Attributes",
+      "path": "/product/202309/categories/{category_id}/attributes",
+      "method": "GET",
+      "documentPath": "get-category-attributes-202309",
+      "updateTime": "1797923434",
+      "contentLength": 12461,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6503075656e2bb0289dd5d01",
+      "title": "Get Brands",
+      "path": "/product/202309/brands",
+      "method": "GET",
+      "documentPath": "get-brands-202309",
+      "updateTime": "1797923312",
+      "contentLength": 8580,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650a0926f1fd3102b91bbfb0",
+      "title": "Create Custom Brands",
+      "path": "/product/202309/brands",
+      "method": "POST",
+      "documentPath": "create-custom-brands-202309",
+      "updateTime": "1797923332",
+      "contentLength": 4242,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a0ee8f1fd3102b91c6493",
+      "title": "Check Product Listing",
+      "path": "/product/202309/products/listing_check",
+      "method": "POST",
+      "documentPath": "check-product-listing-202309",
+      "updateTime": "1797923384",
+      "contentLength": 54506,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6509df95defece02be598a22",
+      "title": "Upload Product Image",
+      "path": "/product/202309/images/upload",
+      "method": "POST",
+      "documentPath": "upload-product-image-202309",
+      "updateTime": "1797923443",
+      "contentLength": 6436,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6509dffdc16ffe02b8dc10c5",
+      "title": "Upload Product File",
+      "path": "/product/202309/files/upload",
+      "method": "POST",
+      "documentPath": "upload-product-file-202309",
+      "updateTime": "1797923349",
+      "contentLength": 5055,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66bebeaa224acb02f7d7e8c5",
+      "title": "Search Size Charts",
+      "path": "/product/202407/sizecharts/search",
+      "method": "POST",
+      "documentPath": "search-size-charts-202407",
+      "updateTime": "1797923234",
+      "contentLength": 8899,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6502fc8da57708028b42b18a",
+      "title": "Create Product",
+      "path": "/product/202309/products",
+      "method": "POST",
+      "documentPath": "create-product-202309",
+      "updateTime": "1797923443",
+      "contentLength": 70674,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650306ff5a12ff0294eab4a9",
+      "title": "Activate Products",
+      "path": "/product/202309/products/activate",
+      "method": "POST",
+      "documentPath": "activate-products-202309",
+      "updateTime": "1797923498",
+      "contentLength": 6329,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6509de450fcef602bf1d087c",
+      "title": "Deactivate Products",
+      "path": "/product/202309/products/deactivate",
+      "method": "POST",
+      "documentPath": "deactivate-products-202309",
+      "updateTime": "1797923490",
+      "contentLength": 5952,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6503079ebb2a4d028d515acf",
+      "title": "Delete Products",
+      "path": "/product/202309/products",
+      "method": "DELETE",
+      "documentPath": "delete-products-202309",
+      "updateTime": "1797923383",
+      "contentLength": 5153,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6509df0ebace3e02b748ac72",
+      "title": "Recover Products",
+      "path": "/product/202309/products/recover",
+      "method": "POST",
+      "documentPath": "recover-products-202309",
+      "updateTime": "1797923512",
+      "contentLength": 4877,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6509d85b4a0bb702c057fdda",
+      "title": "Get Product",
+      "path": "/product/202309/products/{product_id}",
+      "method": "GET",
+      "documentPath": "get-product-202309",
+      "updateTime": "1797923539",
+      "contentLength": 68706,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "67b837b685619104a6846369",
+      "title": "Search Products",
+      "path": "/product/202502/products/search",
+      "method": "POST",
+      "documentPath": "search-products-202502",
+      "updateTime": "1797923499",
+      "contentLength": 25576,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650307de5a12ff0294eac8b0",
+      "title": "Update Price",
+      "path": "/product/202309/products/{product_id}/prices/update",
+      "method": "POST",
+      "documentPath": "update-price-202309",
+      "updateTime": "1797923397",
+      "contentLength": 10409,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6503068fc20ad60284b38858",
+      "title": "Update Inventory",
+      "path": "/product/202309/products/{product_id}/inventory/update",
+      "method": "POST",
+      "documentPath": "update-inventory-202309",
+      "updateTime": "1797923484",
+      "contentLength": 15295,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a9191c16ffe02b8eec161",
+      "title": "Inventory Search",
+      "path": "/product/202309/inventory/search",
+      "method": "POST",
+      "documentPath": "inventory-search-202309",
+      "updateTime": "1797923501",
+      "contentLength": 7481,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "677c9523f7765c0308b3d68d",
+      "title": "Diagnose and Optimize Product",
+      "path": "/product/202411/products/diagnose_optimize",
+      "method": "POST",
+      "documentPath": "diagnose-and-optimize-product-202411",
+      "updateTime": "1797388555",
+      "contentLength": 17028,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "665048f380b6b302e73917d9",
+      "title": "Get Product Diagnoses",
+      "path": "/product/202405/products/diagnoses",
+      "method": "GET",
+      "documentPath": "get-product-diagnoses-202405",
+      "updateTime": "1797923388",
+      "contentLength": 8976,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "66504921e2c24802e66f1a85",
+      "title": "Get Products SEO Words",
+      "path": "/product/202405/products/seo_words",
+      "method": "GET",
+      "documentPath": "get-products-seo-words-202405",
+      "updateTime": "1797923309",
+      "contentLength": 4155,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "66504931a0778602df120244",
+      "title": "Get Recommended Product Title And Description",
+      "path": "/product/202405/products/suggestions",
+      "method": "GET",
+      "documentPath": "get-recommended-product-title-and-description-202405",
+      "updateTime": "1797923429",
+      "contentLength": 4341,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "665692b35d39dc02deb49a97",
+      "title": "Optimize Images",
+      "path": "/product/202404/images/optimize",
+      "method": "POST",
+      "documentPath": "optimize-images-202404",
+      "updateTime": "1791639215",
+      "contentLength": 7280,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "684f8b2d6e0b37048b2448b4",
+      "title": "Create Image Translation Tasks",
+      "path": "/product/202505/images/translation_tasks",
+      "method": "POST",
+      "documentPath": "create-image-translation-tasks-202505",
+      "updateTime": "1791639281",
+      "contentLength": 7048,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "684f8b2d535a9d048f234564",
+      "title": "Get Image Translation Tasks",
+      "path": "/product/202506/images/translation_tasks",
+      "method": "GET",
+      "documentPath": "get-image-translation-tasks-202506",
+      "updateTime": "1784619262",
+      "contentLength": 6042,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650a03f8f1fd3102b91b338a",
+      "title": "Get Global Categories",
+      "path": "/product/202309/global_categories",
+      "method": "GET",
+      "documentPath": "get-global-categories-202309",
+      "updateTime": "1797923426",
+      "contentLength": 5142,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650a9354f1fd3102b92a853b",
+      "title": "Recommend Global Categories",
+      "path": "/product/202309/global_categories/recommend",
+      "method": "POST",
+      "documentPath": "recommend-global-categories-202309",
+      "updateTime": "1797923507",
+      "contentLength": 8791,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a056df1fd3102b91b5b8e",
+      "title": "Get Global Category Rules",
+      "path": "/product/202309/categories/{category_id}/global_rules",
+      "method": "GET",
+      "documentPath": "get-global-category-rules-202309",
+      "updateTime": "1797923338",
+      "contentLength": 11640,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650a0483c16ffe02b8dfc80a",
+      "title": "Get Global Attributes",
+      "path": "/product/202309/categories/{category_id}/global_attributes",
+      "method": "GET",
+      "documentPath": "get-global-attributes-202309",
+      "updateTime": "1797923488",
+      "contentLength": 10217,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6509de61bace3e02b7489cba",
+      "title": "Create Global Product",
+      "path": "/product/202309/global_products",
+      "method": "POST",
+      "documentPath": "create-global-product-202309",
+      "updateTime": "1797923518",
+      "contentLength": 34443,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a64d6defece02be678fd6",
+      "title": "Publish Global Product",
+      "path": "/product/202309/global_products/{global_product_id}/publish",
+      "method": "POST",
+      "documentPath": "publish-global-product-202309",
+      "updateTime": "1797923514",
+      "contentLength": 14777,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6509e1bcc16ffe02b8dc3cd7",
+      "title": "Edit Global Product",
+      "path": "/product/202309/global_products/{global_product_id}",
+      "method": "PUT",
+      "documentPath": "edit-global-product-202309",
+      "updateTime": "1797923513",
+      "contentLength": 38549,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a116fdefece02be5ebbb6",
+      "title": "Delete Global Products",
+      "path": "/product/202309/global_products",
+      "method": "DELETE",
+      "documentPath": "delete-global-products-202309",
+      "updateTime": "1797923481",
+      "contentLength": 3928,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6509e2b0bace3e02b7490c96",
+      "title": "Get Global Product",
+      "path": "/product/202309/global_products/{global_product_id}",
+      "method": "GET",
+      "documentPath": "get-global-product-202309",
+      "updateTime": "1797923401",
+      "contentLength": 17271,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "65854fa5a46cdd02bcbd0a18",
+      "title": "Search Global Products",
+      "path": "/product/202312/global_products/search",
+      "method": "POST",
+      "documentPath": "search-global-products-202312",
+      "updateTime": "1797923107",
+      "contentLength": 8079,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650a11d0defece02be5ec7a6",
+      "title": "Update Global Inventory",
+      "path": "/product/202309/global_products/{global_product_id}/inventory/update",
+      "method": "POST",
+      "documentPath": "update-global-inventory-202309",
+      "updateTime": "1797923400",
+      "contentLength": 6488,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67066a54a049d802e7afd063",
+      "title": "Create Manufacturer",
+      "path": "/product/202409/compliance/manufacturers",
+      "method": "POST",
+      "documentPath": "create-manufacturer-202409",
+      "updateTime": "1791639243",
+      "contentLength": 6057,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67066a55c55b3a03044eea29",
+      "title": "Partial Edit Manufacturer",
+      "path": "/product/202409/compliance/manufacturers/{manufacturer_id}/partial_edit",
+      "method": "POST",
+      "documentPath": "partial-edit-manufacturer-202409",
+      "updateTime": "1791639238",
+      "contentLength": 6834,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "679202ed4ddec3030b3a64c7",
+      "title": "Search Manufacturers",
+      "path": "/product/202501/compliance/manufacturers/search",
+      "method": "POST",
+      "documentPath": "search-manufacturers-202501",
+      "updateTime": "1791639269",
+      "contentLength": 7000,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "67066a553521310300c988f2",
+      "title": "Create Responsible Person",
+      "path": "/product/202409/compliance/responsible_persons",
+      "method": "POST",
+      "documentPath": "create-responsible-person-202409",
+      "updateTime": "1791639254",
+      "contentLength": 7437,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67066a5587019802fdce19b3",
+      "title": "Partial Edit Responsible Person",
+      "path": "/product/202409/compliance/responsible_persons/{responsible_person_id}/partial_edit",
+      "method": "POST",
+      "documentPath": "partial-edit-responsible-person-202409",
+      "updateTime": "1791639258",
+      "contentLength": 8300,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "679202edc815c70313ff41a5",
+      "title": "Search Responsible Persons",
+      "path": "/product/202501/compliance/responsible_persons/search",
+      "method": "POST",
+      "documentPath": "search-responsible-persons-202501",
+      "updateTime": "1791639273",
+      "contentLength": 7859,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6690f62988c3cf02ee1a8d72",
+      "title": "Create Category Upgrade Task",
+      "path": "/product/202407/products/category_upgrade_task",
+      "method": "POST",
+      "documentPath": "create-category-upgrade-task-202407",
+      "updateTime": "1797923523",
+      "contentLength": 3980,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68a6847a5a65b904aba10374",
+      "title": "Get Global Listing Rules",
+      "path": "/product/202507/global_listing_rules",
+      "method": "GET",
+      "documentPath": "get-global-listing-rules-202507",
+      "updateTime": "1791639284",
+      "contentLength": 4904,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68a685ce5a65b904aba10b1a",
+      "title": "Replicate Product",
+      "path": "/product/202507/products/{product_id}/global_replicate",
+      "method": "POST",
+      "documentPath": "replicate-product-202507",
+      "updateTime": "1797926332",
+      "contentLength": 12127,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68a685e65a65b904aba10cbf",
+      "title": "Get Global Replicated Products",
+      "path": "/product/202507/products/{product_id}/replicated_products",
+      "method": "GET",
+      "documentPath": "get-global-replicated-products-202507",
+      "updateTime": "1791639292",
+      "contentLength": 4638,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68f597ed028a11048cff9ad7",
+      "title": "Edit Product",
+      "path": "/product/202509/products/{product_id}",
+      "method": "PUT",
+      "documentPath": "edit-product-202509",
+      "updateTime": "1797923435",
+      "contentLength": 81074,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68f597ee1e45470499ff10f0",
+      "title": "Partial Edit Product",
+      "path": "/product/202509/products/{product_id}/partial_edit",
+      "method": "POST",
+      "documentPath": "partial-edit-product-202509",
+      "updateTime": "1797923199",
+      "contentLength": 75063,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69082631ff1d8e04a996fe52",
+      "title": "Partial Edit Global Product",
+      "path": "/product/202509/global_products/{global_product_id}/partial_edit",
+      "method": "PUT",
+      "documentPath": "partial-edit-global-product-202509",
+      "updateTime": "1791639296",
+      "contentLength": 28197,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69819418461764047d70dc46",
+      "title": "Search Products for Compliance Auditing",
+      "path": "/product/202601/compliance/auditing/research",
+      "method": "POST",
+      "documentPath": "search-products-for-compliance-auditing-202601",
+      "updateTime": "1797923415",
+      "contentLength": 9488,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69a7b1519e255804984e8c15",
+      "title": "Get Product Package Recommendations",
+      "path": "/product/202602/packages/recommend",
+      "method": "POST",
+      "documentPath": "get-product-package-recommendations-202602",
+      "updateTime": "1791639324",
+      "contentLength": 6433,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69dde24b4ae06d04a2bc8150",
+      "title": "Get Opportunity Detail",
+      "path": "/product/202604/opportunities/{opportunity_id}",
+      "method": "GET",
+      "documentPath": "get-opportunity-detail-202604",
+      "updateTime": "1791639340",
+      "contentLength": 11845,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69dde24cf76068049e2730b8",
+      "title": "List Opportunities",
+      "path": "/product/202604/opportunities/query",
+      "method": "POST",
+      "documentPath": "list-opportunities-202604",
+      "updateTime": "1794317422",
+      "contentLength": 10553,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69dde24dcb1ea3049af16700",
+      "title": "Submit Product via Opportunity",
+      "path": "/product/202604/opportunities/{opportunity_id}/submit",
+      "method": "POST",
+      "documentPath": "submit-product-via-opportunity-202604",
+      "updateTime": "1791639343",
+      "contentLength": 6007,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69dde24ef76068049e2730c7",
+      "title": "Get Submission Records",
+      "path": "/product/202604/opportunities/submissions",
+      "method": "GET",
+      "documentPath": "get-submission-records-202604",
+      "updateTime": "1791639353",
+      "contentLength": 5961,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69df6ccbf180ee049b6b503b",
+      "title": "Create GPA Upgrade Task",
+      "path": "/product/202604/products/gpa_upgrade_task",
+      "method": "POST",
+      "documentPath": "create-gpa-upgrade-task-202604",
+      "updateTime": "1787032736",
+      "contentLength": 2958,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69fc5eec3eb855049985f99f",
+      "title": "Submit Size Chart Appeal",
+      "path": "/product/202604/appeals/submit",
+      "method": "POST",
+      "documentPath": "submit-size-chart-appeal-202604",
+      "updateTime": "1791639331",
+      "contentLength": 5607,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a296867f76068049e634aa4",
+      "title": "List Product SKPP Statuses",
+      "path": "/product/202606/skpps/search",
+      "method": "POST",
+      "documentPath": "list-product-skpp-statuses-202606",
+      "updateTime": "1791639364",
+      "contentLength": 6499,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a2968ae09fe9104a139723e",
+      "title": "Get Product SKPP Detail",
+      "path": "/product/202606/skpps/{product_id}",
+      "method": "GET",
+      "documentPath": "get-product-skpp-detail-202606",
+      "updateTime": "1791639357",
+      "contentLength": 8117,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a2968e6fa474e04a29bddb9",
+      "title": "Get Shop SKPP Summary",
+      "path": "/product/202606/skpps/sum",
+      "method": "GET",
+      "documentPath": "get-shop-skpp-summary-202606",
+      "updateTime": "1791639378",
+      "contentLength": 4053,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6aa1271d41c44a049f0bc1d4",
+      "title": "Update Stock Operation Settings",
+      "path": "/product/202608/inventory/operation/settings",
+      "method": "POST",
+      "documentPath": "update-stock-operation-settings-202608",
+      "updateTime": "1797923297",
+      "contentLength": 4936,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6aba1036abf7b104cb3c1c27",
+      "title": "Predict Product Package Dimensions and Weight",
+      "path": null,
+      "method": null,
+      "documentPath": "predict-product-package-dimensions-and-weight-202609",
+      "updateTime": "1790578742",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6aba10380c118504c745cbc1",
+      "title": "Recommend Required Product Properties",
+      "path": null,
+      "method": null,
+      "documentPath": "recommend-required-product-properties-202609",
+      "updateTime": "1790578744",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6aba32215fe27304c71128cd",
+      "title": "Submit Strikethrough Price",
+      "path": null,
+      "method": null,
+      "documentPath": "submit-strikethrough-price-202609",
+      "updateTime": "1790587425",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6ad5838eabf7b104cb32547e",
+      "title": "Suggest Brands",
+      "path": "/product/202609/brands/suggest",
+      "method": "POST",
+      "documentPath": "suggest-brands-202609",
+      "updateTime": "1797923457",
+      "contentLength": 4827,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6ad5e6f2d9083e052191c48e",
+      "title": "Create Size Chart V2",
+      "path": null,
+      "method": null,
+      "documentPath": "create-size-chart-v2-202610",
+      "updateTime": "1792403186",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6ad5e6f46359b704ceaa4736",
+      "title": "Edit Size Chart V2",
+      "path": null,
+      "method": null,
+      "documentPath": "edit-size-chart-v2-202610",
+      "updateTime": "1792403188",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6ae87cc9e7cc5802b3b85c81",
+      "title": "Get Product Property Recommendation Task",
+      "path": null,
+      "method": null,
+      "documentPath": "get-product-property-recommendation-task-202610",
+      "updateTime": "1793621193",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae87cca8698c502866c7f79",
+      "title": "Create Image-based Product Listing Task",
+      "path": null,
+      "method": null,
+      "documentPath": "create-image-based-product-listing-task-202610",
+      "updateTime": "1793621194",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6afb04fe820d34029e3d7e90",
+      "title": "List Post-view Search Videos",
+      "path": null,
+      "method": null,
+      "documentPath": "list-post-view-search-videos-202611",
+      "updateTime": "1794835710",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afb04ff998883029e9cf6bb",
+      "title": "Get Post-view Search Video",
+      "path": null,
+      "method": null,
+      "documentPath": "get-post-view-search-video-202611",
+      "updateTime": "1794835711",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afb0500fb72d502b25e63c7",
+      "title": "Get Post-view Search Video Comments",
+      "path": null,
+      "method": null,
+      "documentPath": "get-post-view-search-video-comments-202611",
+      "updateTime": "1794835712",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afb0501fb72d502b25e63d6",
+      "title": "Get Post-view Search Video Keywords",
+      "path": null,
+      "method": null,
+      "documentPath": "get-post-view-search-video-keywords-202611",
+      "updateTime": "1794835713",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afb0502b333b9029a54f5f4",
+      "title": "Get Post-view Search Video Products",
+      "path": null,
+      "method": null,
+      "documentPath": "get-post-view-search-video-products-202611",
+      "updateTime": "1794835714",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afb0503f4eed40297a3fac0",
+      "title": "Add Post-view Search Video Comment",
+      "path": null,
+      "method": null,
+      "documentPath": "add-post-view-search-video-comment-202611",
+      "updateTime": "1794835715",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6afb0505fb72d502b25e63e6",
+      "title": "Change Post-view Search Video Products",
+      "path": null,
+      "method": null,
+      "documentPath": "change-post-view-search-video-products-202611",
+      "updateTime": "1794835717",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6afb05060b19a4027fa69331",
+      "title": "Update Post-view Search Video Keywords",
+      "path": null,
+      "method": null,
+      "documentPath": "update-post-view-search-video-keywords-202611",
+      "updateTime": "1794835718",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b18f5f12f6e3602b3125f1e",
+      "title": "Report Opportunity Events",
+      "path": null,
+      "method": null,
+      "documentPath": "report-opportunity-events-202611",
+      "updateTime": "1796797937",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b18f5f362c0e802989d90be",
+      "title": "Match Product Opportunities",
+      "path": null,
+      "method": null,
+      "documentPath": "match-product-opportunities-202611",
+      "updateTime": "1796797939",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b2373b82f6e3602b37de65d",
+      "title": "Get Optimization Hosting",
+      "path": null,
+      "method": null,
+      "documentPath": "get-optimization-hosting-202612",
+      "updateTime": "1797485496",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b2373b9d6b36402ab890b0f",
+      "title": "Partial Edit Optimization Hosting",
+      "path": null,
+      "method": null,
+      "documentPath": "partial-edit-optimization-hosting-202612",
+      "updateTime": "1797485497",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b2373bb2f6e3602b37de66e",
+      "title": "Partial Edit Optimization Hosting Product Exclusions",
+      "path": null,
+      "method": null,
+      "documentPath": "partial-edit-optimization-hosting-product-exclusions-202612",
+      "updateTime": "1797485499",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b2a21bfdc9bcd02b968fbe2",
+      "title": "Batch Delete Product Links",
+      "path": null,
+      "method": null,
+      "documentPath": "batch-delete-product-links-202612",
+      "updateTime": "1797923263",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b2a21c110721602a3773563",
+      "title": "Batch Get Product Links",
+      "path": null,
+      "method": null,
+      "documentPath": "batch-get-product-links-202612",
+      "updateTime": "1797923265",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b2a21c294710d02a0a489db",
+      "title": "Create Product Link",
+      "path": null,
+      "method": null,
+      "documentPath": "create-product-link-202612",
+      "updateTime": "1797923266",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b2a21c4ee384902ba92a0aa",
+      "title": "Batch Deactivate Product Links",
+      "path": null,
+      "method": null,
+      "documentPath": "batch-deactivate-product-links-202612",
+      "updateTime": "1797923268",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b2a21c5cf4457029c0a9ef7",
+      "title": "Search Product Links",
+      "path": null,
+      "method": null,
+      "documentPath": "search-product-links-202612",
+      "updateTime": "1797923269",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b2a21c6d6b36402abcb69b7",
+      "title": "Update Product Link",
+      "path": null,
+      "method": null,
+      "documentPath": "update-product-link-202612",
+      "updateTime": "1797923270",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650da1ab55bc3202b76f8d21",
+      "title": "Promotion API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "promotion-api-overview",
+      "updateTime": "1744350009",
+      "contentLength": 3347,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67e3b059e7dc4f04a4ff9e09",
+      "title": "Shipping discount supported areas",
+      "path": null,
+      "method": null,
+      "documentPath": "shipping-discount-supported-areas",
+      "updateTime": "1791510552",
+      "contentLength": 8530,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650c33c155bc3202b762b507",
+      "title": "Create Promotion Activity",
+      "path": "/promotion/202309/activities",
+      "method": "POST",
+      "documentPath": "create-promotion-activity-202309",
+      "updateTime": "1797322591",
+      "contentLength": 23654,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650c584d82c3a602befa4ab8",
+      "title": "Update Promotion Activity",
+      "path": "/promotion/202309/activities/{activity_id}",
+      "method": "PUT",
+      "documentPath": "update-promotion-activity-202309",
+      "updateTime": "1797923374",
+      "contentLength": 26666,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650acf9adefece02be7380cf",
+      "title": "Deactivate Activity",
+      "path": "/promotion/202309/activities/{activity_id}/deactivate",
+      "method": "POST",
+      "documentPath": "deactivate-activity-202309",
+      "updateTime": "1797322325",
+      "contentLength": 4936,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650acd920fcef602bf36ee2b",
+      "title": "Get Activity",
+      "path": "/promotion/202309/activities/{activity_id}",
+      "method": "GET",
+      "documentPath": "get-activity-202309",
+      "updateTime": "1797322337",
+      "contentLength": 24723,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650acfbaf1fd3102b9315a3a",
+      "title": "Search Promotion Activities",
+      "path": "/promotion/202309/activities/search",
+      "method": "POST",
+      "documentPath": "search-promotion-activities-202309",
+      "updateTime": "1797923545",
+      "contentLength": 22355,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650d32c42aaa3602b86ccb5c",
+      "title": "Update Promotion Activity Products",
+      "path": "/promotion/202309/activities/{activity_id}/products",
+      "method": "PUT",
+      "documentPath": "update-promotion-activity-products-202309",
+      "updateTime": "1797923471",
+      "contentLength": 18490,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650acfd84a0bb702c072b4eb",
+      "title": "Remove Promotion Activity Products",
+      "path": "/promotion/202309/activities/{activity_id}/products",
+      "method": "DELETE",
+      "documentPath": "remove-promotion-activity-products-202309",
+      "updateTime": "1797923371",
+      "contentLength": 9340,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6699dce0de15e502ed219e37",
+      "title": "Get Coupon",
+      "path": "/promotion/202406/coupons/{coupon_id}",
+      "method": "GET",
+      "documentPath": "get-coupon-202406",
+      "updateTime": "1797923218",
+      "contentLength": 18415,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6699dcdf115ebe02f841e4cd",
+      "title": "Search Coupon List",
+      "path": "/promotion/202406/coupons/search",
+      "method": "POST",
+      "documentPath": "search-coupon-list-202406",
+      "updateTime": "1797923417",
+      "contentLength": 15857,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a599ade5e5f8704881db87a",
+      "title": "Republish Activity",
+      "path": "/promotion/202607/activities/{activity_id}/republish",
+      "method": "POST",
+      "documentPath": "republish-activity-202607",
+      "updateTime": "1791629364",
+      "contentLength": 5013,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6af5c3615bf86d029673d3cd",
+      "title": "List Campaign Group",
+      "path": null,
+      "method": null,
+      "documentPath": "list-campaign-group-202611",
+      "updateTime": "1794491233",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af5c3625bf86d029673d3df",
+      "title": "Get Campaign Group",
+      "path": null,
+      "method": null,
+      "documentPath": "get-campaign-group-202611",
+      "updateTime": "1794491234",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af5c36463514b02a1ca7519",
+      "title": "List Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "list-campaign-202611",
+      "updateTime": "1794491236",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af5c3655bf86d029673d424",
+      "title": "Get Livestream Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "get-livestream-campaign-202611",
+      "updateTime": "1794491237",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af5c366eda8b0028c42ffa1",
+      "title": "Get Product Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "get-product-campaign-202611",
+      "updateTime": "1794491238",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af5c36763514b02a1ca7529",
+      "title": "List Registered Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "list-registered-campaign-202611",
+      "updateTime": "1794491239",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af5c3683ee0ab02ba1c32ce",
+      "title": "Get Registered Campaign Counts",
+      "path": null,
+      "method": null,
+      "documentPath": "get-registered-campaign-counts-202611",
+      "updateTime": "1794491240",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af5c369f4eed4029774ea73",
+      "title": "Get Shop Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-campaign-202611",
+      "updateTime": "1794491241",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af5c36a998883029e6e0e8d",
+      "title": "Get Short Video Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "get-short-video-campaign-202611",
+      "updateTime": "1794491242",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b111ba0050df8029032e671",
+      "title": "Create Coupon",
+      "path": null,
+      "method": null,
+      "documentPath": "create-coupon-202611",
+      "updateTime": "1796283296",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b111ba26e0fd402c13ec331",
+      "title": "Deactivate Coupon",
+      "path": null,
+      "method": null,
+      "documentPath": "deactivate-coupon-202611",
+      "updateTime": "1796283298",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b111ba420082a02b50ea198",
+      "title": "Update Coupon",
+      "path": null,
+      "method": null,
+      "documentPath": "update-coupon-202611",
+      "updateTime": "1796283300",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b17bb36c68db202a72d9fe9",
+      "title": "List Campaign Registrations Awaiting Seller Confirmation",
+      "path": null,
+      "method": null,
+      "documentPath": "list-campaign-registrations-awaiting-seller-confirmation-202611",
+      "updateTime": "1796717366",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b17bb393254d502ac10aabe",
+      "title": "List Candidate Products for a Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "list-candidate-products-for-a-campaign-202611",
+      "updateTime": "1796717369",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b17bb3b050df8029078c406",
+      "title": "List Recommended or Invited Products for a Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "list-recommended-or-invited-products-for-a-campaign-202611",
+      "updateTime": "1796717371",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b17bb3d20082a02b554a501",
+      "title": "List Product Registrations for a Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "list-product-registrations-for-a-campaign-202611",
+      "updateTime": "1796717373",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b17bb3f62c0e802989230c2",
+      "title": "List SKUs for a Campaign Registration",
+      "path": null,
+      "method": null,
+      "documentPath": "list-skus-for-a-campaign-registration-202611",
+      "updateTime": "1796717375",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b28cec8e17f5802b07a6005",
+      "title": "Check Product Campaign Registration",
+      "path": null,
+      "method": null,
+      "documentPath": "check-product-campaign-registration-202611",
+      "updateTime": "1797836488",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b28cec911bc5f02b2ee0438",
+      "title": "Submit Campaign Product Registrations",
+      "path": null,
+      "method": null,
+      "documentPath": "submit-campaign-product-registrations-202611",
+      "updateTime": "1797836489",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b28cecbec0a9702c6954282",
+      "title": "Edit Campaign Registration Prices",
+      "path": null,
+      "method": null,
+      "documentPath": "edit-campaign-registration-prices-202611",
+      "updateTime": "1797836491",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b28cecd11bc5f02b2ee0450",
+      "title": "Edit Campaign Registration Stock",
+      "path": null,
+      "method": null,
+      "documentPath": "edit-campaign-registration-stock-202611",
+      "updateTime": "1797836493",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650b1b4bbace3e02b76d1011",
+      "title": "Order API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "order-api-overview",
+      "updateTime": "1752692379",
+      "contentLength": 89008,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa8094a0bb702c06df242",
+      "title": "Get Order List",
+      "path": "/order/202309/orders/search",
+      "method": "POST",
+      "documentPath": "get-order-list-202309",
+      "updateTime": "1797923493",
+      "contentLength": 51117,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "66ce16cadefa5102ffda9c6b",
+      "title": "Get Order Price Details",
+      "path": "/order/202407/orders/{order_id}/price_detail",
+      "method": "GET",
+      "documentPath": "get-order-price-details-202407",
+      "updateTime": "1796627503",
+      "contentLength": 12082,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "668cf073a6a5e002e69d4a28",
+      "title": "Add External Order References",
+      "path": "/order/202406/orders/external_orders",
+      "method": "POST",
+      "documentPath": "add-external-order-references-202406",
+      "updateTime": "1795082496",
+      "contentLength": 6059,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "668cf073115ebe02f8050b0a",
+      "title": "Get External Order References",
+      "path": "/order/202406/orders/{order_id}/external_orders",
+      "method": "GET",
+      "documentPath": "get-external-order-references-202406",
+      "updateTime": "1795082502",
+      "contentLength": 4592,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "668cf073737c3702ef051a27",
+      "title": "Search Orders by External Order Reference",
+      "path": "/order/202406/orders/external_order_search",
+      "method": "POST",
+      "documentPath": "search-orders-by-external-order-reference-202406",
+      "updateTime": "1795082489",
+      "contentLength": 4690,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6894134ba28e5204961601a5",
+      "title": "Get Order Detail",
+      "path": "/order/202507/orders",
+      "method": "GET",
+      "documentPath": "get-order-detail-202507",
+      "updateTime": "1797923130",
+      "contentLength": 47851,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a1437e30ca484049f759001",
+      "title": "Update The Blind Box Opening Results",
+      "path": "/order/202605/orders/blind_box_result/callback",
+      "method": "POST",
+      "documentPath": "update-the-blind-box-opening-results-202605",
+      "updateTime": "1795082532",
+      "contentLength": 6409,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a4c75d02475cc048e678b66",
+      "title": "Search POD Customization Details",
+      "path": "/order/202606/pod_details/search",
+      "method": "POST",
+      "documentPath": "search-pod-customization-details-202606",
+      "updateTime": "1795082539",
+      "contentLength": 4529,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650b2044f1fd3102b93c9178",
+      "title": "Fulfillment API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "fulfillment-api-overview",
+      "updateTime": "1787735635",
+      "contentLength": 12799,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68c05c31d1e63d0498de5a62",
+      "title": "UK & EU: Purchase shipping labels from TikTok",
+      "path": null,
+      "method": null,
+      "documentPath": "i83mvdfg",
+      "updateTime": "1759944639",
+      "contentLength": 10116,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa9210fcef602bf32ae5b",
+      "title": "Get Order Split Attributes",
+      "path": "/fulfillment/202309/orders/split_attributes",
+      "method": "GET",
+      "documentPath": "get-order-split-attributes-202309",
+      "updateTime": "1796897347",
+      "contentLength": 5502,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650aa8890fcef602bf329fcc",
+      "title": "Confirm Order Split",
+      "path": "/fulfillment/202309/orders/{order_id}/split",
+      "method": "POST",
+      "documentPath": "confirm-order-split-202309",
+      "updateTime": "1796897330",
+      "contentLength": 6997,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa6b2bace3e02b75dda4e",
+      "title": "Get Eligible Shipping Services",
+      "path": "/fulfillment/202309/orders/{order_id}/shipping_services/query",
+      "method": "POST",
+      "documentPath": "get-eligible-shipping-services-202309",
+      "updateTime": "1796897320",
+      "contentLength": 8712,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "669f4a4e762e2402ff17df5c",
+      "title": "Create First Mile Bundle",
+      "path": "/fulfillment/202407/bundles",
+      "method": "POST",
+      "documentPath": "create-first-mile-bundle-202407",
+      "updateTime": "1796897426",
+      "contentLength": 5665,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa592bace3e02b75db748",
+      "title": "Search Package",
+      "path": "/fulfillment/202309/packages/search",
+      "method": "POST",
+      "documentPath": "search-package-202309",
+      "updateTime": "1796897413",
+      "contentLength": 8530,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650aa481bace3e02b75d9e32",
+      "title": "Search Combinable Packages",
+      "path": "/fulfillment/202309/combinable_packages/search",
+      "method": "GET",
+      "documentPath": "search-combinable-packages-202309",
+      "updateTime": "1796897273",
+      "contentLength": 4733,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650aa99adefece02be6f07c9",
+      "title": "Combine Package",
+      "path": "/fulfillment/202309/packages/combine",
+      "method": "POST",
+      "documentPath": "combine-package-202309",
+      "updateTime": "1796897356",
+      "contentLength": 5037,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa960f1fd3102b92ceb0e",
+      "title": "Uncombine Packages",
+      "path": "/fulfillment/202309/packages/{package_id}/uncombine",
+      "method": "POST",
+      "documentPath": "uncombine-packages-202309",
+      "updateTime": "1796897396",
+      "contentLength": 5454,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa5360fcef602bf324492",
+      "title": "Get Package Handover Time Slots",
+      "path": "/fulfillment/202309/packages/{package_id}/handover_time_slots",
+      "method": "GET",
+      "documentPath": "get-package-handover-time-slots-202309",
+      "updateTime": "1796897374",
+      "contentLength": 5135,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650aa4f1defece02be6e7cb1",
+      "title": "Ship Package",
+      "path": "/fulfillment/202309/packages/{package_id}/ship",
+      "method": "POST",
+      "documentPath": "ship-package-202309",
+      "updateTime": "1797923447",
+      "contentLength": 12936,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa3ebbace3e02b75d8bd4",
+      "title": "Batch Ship Packages",
+      "path": "/fulfillment/202309/packages/ship",
+      "method": "POST",
+      "documentPath": "batch-ship-packages-202309",
+      "updateTime": "1797923433",
+      "contentLength": 12020,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa5fac16ffe02b8f112ca",
+      "title": "Get Package Shipping Document",
+      "path": "/fulfillment/202309/packages/{package_id}/shipping_documents",
+      "method": "GET",
+      "documentPath": "get-package-shipping-document-202309",
+      "updateTime": "1797923510",
+      "contentLength": 7970,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650aa39fbace3e02b75d8617",
+      "title": "Get Package Detail",
+      "path": "/fulfillment/202309/packages/{package_id}",
+      "method": "GET",
+      "documentPath": "get-package-detail-202309",
+      "updateTime": "1796897368",
+      "contentLength": 15167,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650aa630c16ffe02b8f11803",
+      "title": "Get Order Tracking",
+      "path": "/fulfillment/202309/orders/{order_id}/tracking",
+      "method": "GET",
+      "documentPath": "get-order-tracking-202309",
+      "updateTime": "1796897339",
+      "contentLength": 4045,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650ab7c40fcef602bf346f3a",
+      "title": "Update Order Shipping Info",
+      "path": "/fulfillment/202309/orders/{order_id}/shipping_info/update",
+      "method": "POST",
+      "documentPath": "update-order-shipping-info-202309",
+      "updateTime": "1797923398",
+      "contentLength": 6161,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa6e04a0bb702c06dcd34",
+      "title": "Upload Proof of Delivery File",
+      "path": "/fulfillment/202309/files/upload",
+      "method": "POST",
+      "documentPath": "upload-proof-of-delivery-file-202309",
+      "updateTime": "1796897282",
+      "contentLength": 4626,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa70d0fcef602bf32772f",
+      "title": "Upload Proof of Delivery Image",
+      "path": "/fulfillment/202309/images/upload",
+      "method": "POST",
+      "documentPath": "upload-proof-of-delivery-image-202309",
+      "updateTime": "1796897295",
+      "contentLength": 5034,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa332c16ffe02b8f0ba82",
+      "title": "Update Package Delivery Status",
+      "path": "/fulfillment/202309/packages/deliver",
+      "method": "POST",
+      "documentPath": "update-package-delivery-status-202309",
+      "updateTime": "1796897362",
+      "contentLength": 6990,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67b542559a140004b343984f",
+      "title": "Upload Invoice",
+      "path": "/fulfillment/202502/invoice/upload",
+      "method": "POST",
+      "documentPath": "upload-invoice-202502",
+      "updateTime": "1796897432",
+      "contentLength": 4887,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68a67c78f43b6d04908d49b8",
+      "title": "Check TikTok Shipping and Collection by TikTok Coverage",
+      "path": "/fulfillment/202508/tts_tracking_validation",
+      "method": "GET",
+      "documentPath": "check-tiktok-shipping-and-collection-by-tiktok-coverage-202508",
+      "updateTime": "1796897439",
+      "contentLength": 3561,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6904270e108f19049997e9e5",
+      "title": "Create First Mile Bundle(V2)",
+      "path": "/fulfillment/202510/first_mile_bundle",
+      "method": "POST",
+      "documentPath": "create-first-mile-bundle-v2-202510",
+      "updateTime": "1796897446",
+      "contentLength": 5891,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "695b22df100d450497a2f62c",
+      "title": "Create Packages",
+      "path": "/fulfillment/202512/packages",
+      "method": "POST",
+      "documentPath": "create-packages-202512",
+      "updateTime": "1797923417",
+      "contentLength": 11226,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6976e74f2d837c04a0e203c7",
+      "title": "Submit Redemption Information",
+      "path": "/fulfillment/202601/redeem_info/callback",
+      "method": "POST",
+      "documentPath": "submit-redemption-information-202601",
+      "updateTime": "1796897460",
+      "contentLength": 6380,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a45e45073cc1204a320c120",
+      "title": "Get POD Customization Details",
+      "path": "/fulfillment/202606/pod_details/get",
+      "method": "POST",
+      "documentPath": "get-pod-customization-details-202606",
+      "updateTime": "1796897475",
+      "contentLength": 4562,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a63175563a9f5049726c9e2",
+      "title": "Get Order Customs Requirements",
+      "path": "/fulfillment/202607/orders/customs_info/query",
+      "method": "POST",
+      "documentPath": "get-order-customs-requirements-202607",
+      "updateTime": "1797232204",
+      "contentLength": 5482,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a631755ca0ac8049e84d259",
+      "title": "Submit Customs Clearance Information",
+      "path": "/fulfillment/202607/orders/customs_info/submit",
+      "method": "POST",
+      "documentPath": "submit-customs-clearance-information-202607",
+      "updateTime": "1796897489",
+      "contentLength": 4283,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6aab98f6cd8fd804983aade6",
+      "title": "Tracking status update",
+      "path": "/fulfillment/202609/order/sof/track/update",
+      "method": "POST",
+      "documentPath": "tracking-status-update-202609",
+      "updateTime": "1789630715",
+      "contentLength": 8560,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6ad08f881ddfe804b1c69553",
+      "title": "Update Package Shipping Info",
+      "path": "/fulfillment/202610/packages/{package_id}/shipping_info/update",
+      "method": "POST",
+      "documentPath": "update-package-shipping-info-202610",
+      "updateTime": "1797923427",
+      "contentLength": 6593,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6ad08f881ddfe804b1c69593",
+      "title": "Mark Package As Shipped",
+      "path": "/fulfillment/202610/orders/{order_id}/packages",
+      "method": "POST",
+      "documentPath": "mark-package-as-shipped-202610",
+      "updateTime": "1797923404",
+      "contentLength": 10378,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b20dbe2e17f5802b02e743b",
+      "title": "Submit Shipping Evidence",
+      "path": null,
+      "method": null,
+      "documentPath": "submit-shipping-evidence-202612",
+      "updateTime": "1797315554",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b20dbe5ee384902ba365a3a",
+      "title": "Upload Shipping Evidence Image",
+      "path": null,
+      "method": null,
+      "documentPath": "upload-shipping-evidence-image-202612",
+      "updateTime": "1797315557",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b20dbe72f6e3602b363c9d6",
+      "title": "Query Shipping Evidence",
+      "path": null,
+      "method": null,
+      "documentPath": "query-shipping-evidence-202612",
+      "updateTime": "1797315559",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69faa9472096e004e5297760",
+      "title": "FBT Inbound API — Overview Guide",
+      "path": null,
+      "method": null,
+      "documentPath": "16f0ojsg",
+      "updateTime": "1778035799",
+      "contentLength": 16508,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "670d583a1ce48d030862011f",
+      "title": "Get FBT Merchant Onboarded Regions",
+      "path": "/fbt/202409/merchants/onboarded_regions",
+      "method": "GET",
+      "documentPath": "get-fbt-merchant-onboarded-regions-202409",
+      "updateTime": "1766045486",
+      "contentLength": 3550,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "670d588b192d3d0308430d56",
+      "title": "Get FBT Warehouse List",
+      "path": "/fbt/202408/warehouses",
+      "method": "GET",
+      "documentPath": "get-fbt-warehouse-list-202408",
+      "updateTime": "1791720077",
+      "contentLength": 5829,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "670d5868c78b9802f796ab81",
+      "title": "Search FBT Inventory",
+      "path": "/fbt/202408/inventory/search",
+      "method": "POST",
+      "documentPath": "search-fbt-inventory-202408",
+      "updateTime": "1796810003",
+      "contentLength": 8936,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "670d584ba83c5f030f3071e4",
+      "title": "Search FBT Inventory Record",
+      "path": "/fbt/202410/inventory_records/search",
+      "method": "POST",
+      "documentPath": "search-fbt-inventory-record-202410",
+      "updateTime": "1796810004",
+      "contentLength": 7923,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69733cd44d6251049ac29764",
+      "title": "Get FBT MCF Order Status",
+      "path": "/fbt/202601/mcf_outbound_orders",
+      "method": "GET",
+      "documentPath": "get-fbt-mcf-order-status-202601",
+      "updateTime": "1791720100",
+      "contentLength": 6760,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69733fa7535dd10496345e7c",
+      "title": "Cancel FBT MCF Order",
+      "path": "/fbt/202601/mcf_outbound_orders/cancel",
+      "method": "POST",
+      "documentPath": "cancel-fbt-mcf-order-202601",
+      "updateTime": "1791720096",
+      "contentLength": 6226,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "697874e73c4fb8049d160ee3",
+      "title": "Query Goods Inventory For MCF",
+      "path": "/fbt/202601/mcf/goods/inventory/search",
+      "method": "POST",
+      "documentPath": "query-goods-inventory-for-mcf-202601",
+      "updateTime": "1791720093",
+      "contentLength": 4635,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "697973c64ae20a049ee6b5bd",
+      "title": "Get FBT Merchant MCF Status",
+      "path": "/fbt/202601/merchants/mcf_status",
+      "method": "GET",
+      "documentPath": "get-fbt-merchant-mcf-status-202601",
+      "updateTime": "1791720108",
+      "contentLength": 3427,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69d5f3be0ca484049faa71aa",
+      "title": "Create or Update Inbound Plan",
+      "path": "/fbt/202602/create_update_inbound_plan",
+      "method": "POST",
+      "documentPath": "create-or-update-inbound-plan-202602",
+      "updateTime": "1791720112",
+      "contentLength": 7851,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69d5f3beb59ee4049e85f602",
+      "title": "List Available Inbound Methods",
+      "path": "/fbt/202602/list_available_inbound_method",
+      "method": "POST",
+      "documentPath": "list-available-inbound-methods-202602",
+      "updateTime": "1791720139",
+      "contentLength": 5617,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69d5f3c0cc60c404a6d91e53",
+      "title": "Get Inbound Method Detail",
+      "path": "/fbt/202602/inbound_method_detail",
+      "method": "POST",
+      "documentPath": "get-inbound-method-detail-202602",
+      "updateTime": "1791720115",
+      "contentLength": 9165,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69d5f3c03eb85504996258e7",
+      "title": "Print Inbound Order Labels",
+      "path": "/fbt/202602/inbound_orders/label_print",
+      "method": "POST",
+      "documentPath": "print-inbound-order-labels-202602",
+      "updateTime": "1797400483",
+      "contentLength": 8134,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69d5f3c13eb85504996258f6",
+      "title": "Update Inbound Order Tracking",
+      "path": "/fbt/202602/inbound_orders/tracking_update",
+      "method": "POST",
+      "documentPath": "update-inbound-order-tracking-202602",
+      "updateTime": "1797400480",
+      "contentLength": 6519,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69d5f3c24ae06d04a284e1e1",
+      "title": "Cancel Inbound Order",
+      "path": "/fbt/202602/inbound_orders/cancel",
+      "method": "POST",
+      "documentPath": "cancel-inbound-order-202602",
+      "updateTime": "1797400486",
+      "contentLength": 4679,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69d5f3cc09fe9104a1c6417c",
+      "title": "Get FBT Inbound Order Details",
+      "path": "/fbt/202602/inbound_orders",
+      "method": "GET",
+      "documentPath": "get-fbt-inbound-order-details-202602",
+      "updateTime": "1797484597",
+      "contentLength": 12356,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69d5f3cc795c14049032949f",
+      "title": "Confirm Inbound Method",
+      "path": "/fbt/202603/confirm_inbound_method",
+      "method": "POST",
+      "documentPath": "confirm-inbound-method-202603",
+      "updateTime": "1791720143",
+      "contentLength": 5799,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69d5f3cefa474e04a2276849",
+      "title": "Ship Inbound Order",
+      "path": "/fbt/202603/ship_inbound_order",
+      "method": "POST",
+      "documentPath": "ship-inbound-order-202603",
+      "updateTime": "1791720163",
+      "contentLength": 7618,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69e71e96b59ee4049e000954",
+      "title": "Update Goods-SKU Relations",
+      "path": "/fbt/202603/goods/update_goods_sku_relation",
+      "method": "POST",
+      "documentPath": "update-goods-sku-relations-202603",
+      "updateTime": "1791720159",
+      "contentLength": 4815,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69e7252e795c140490ac8ef4",
+      "title": "Search Goods Hazmat And Expiration Info",
+      "path": "/fbt/202603/goods/hazmat_and_expiration_info/search",
+      "method": "POST",
+      "documentPath": "search-goods-hazmat-and-expiration-info-202603",
+      "updateTime": "1791720150",
+      "contentLength": 6000,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a5d9db873cc1204a3ee49f2",
+      "title": "Create FBT MCF Order",
+      "path": "/fbt/202607/mcf_outbound_orders",
+      "method": "POST",
+      "documentPath": "create-fbt-mcf-order-202607",
+      "updateTime": "1791720178",
+      "contentLength": 7973,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a6078f450de4a048f2abbcb",
+      "title": "Search Goods Info",
+      "path": "/fbt/202607/goods/search",
+      "method": "POST",
+      "documentPath": "search-goods-info-202607",
+      "updateTime": "1791720171",
+      "contentLength": 16929,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a6973e563a9f5049762b8b2",
+      "title": "Update FBT Goods Info",
+      "path": "/fbt/202607/goods/update_goods_info",
+      "method": "POST",
+      "documentPath": "update-fbt-goods-info-202607",
+      "updateTime": "1791720175",
+      "contentLength": 13488,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a6978c03eb8de0492e7b1b1",
+      "title": "Create FBT Goods",
+      "path": "/fbt/202607/goods/create_goods",
+      "method": "POST",
+      "documentPath": "create-fbt-goods-202607",
+      "updateTime": "1791720167",
+      "contentLength": 14096,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b1fb1daac69f002821c6ed0",
+      "title": "Get FBT Account List",
+      "path": null,
+      "method": null,
+      "documentPath": "get-fbt-account-list-202612",
+      "updateTime": "1797239258",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b28c8d111bc5f02b2eda483",
+      "title": "List Inbound Order ETA Weeks",
+      "path": null,
+      "method": null,
+      "documentPath": "list-inbound-order-eta-weeks-202612",
+      "updateTime": "1797834961",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b28c8d3d4426202bf51c5ee",
+      "title": "Update Inbound Order ETA",
+      "path": null,
+      "method": null,
+      "documentPath": "update-inbound-order-eta-202612",
+      "updateTime": "1797834963",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b28c8d4ee384902ba8201ab",
+      "title": "Update Inbound Order Shipping Method",
+      "path": null,
+      "method": null,
+      "documentPath": "update-inbound-order-shipping-method-202612",
+      "updateTime": "1797834964",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650b1e47defece02be7e755e",
+      "title": "Logistic API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "logistic-api-overview",
+      "updateTime": "1744285934",
+      "contentLength": 5302,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6aaa628bd7ff2a0502429f4f",
+      "title": "Additional Notes",
+      "path": null,
+      "method": null,
+      "documentPath": "1cjht3qx",
+      "updateTime": "1789551276",
+      "contentLength": 3204,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a44c534b9e53b04ea7d4be6",
+      "title": "Action_Code_Name",
+      "path": null,
+      "method": null,
+      "documentPath": "37tihrdq",
+      "updateTime": "1782891887",
+      "contentLength": 5932,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650aa418defece02be6e66b6",
+      "title": "Get Warehouse List",
+      "path": "/logistics/202309/warehouses",
+      "method": "GET",
+      "documentPath": "get-warehouse-list-202309",
+      "updateTime": "1797923257",
+      "contentLength": 8240,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650aa3f0defece02be6e5ffb",
+      "title": "Get Global Seller Warehouses",
+      "path": "/logistics/202309/global_warehouses",
+      "method": "GET",
+      "documentPath": "get-global-seller-warehouses-202309",
+      "updateTime": "1796897504",
+      "contentLength": 3289,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650aa46ebace3e02b75d9afa",
+      "title": "Get Warehouse Delivery Options",
+      "path": "/logistics/202309/warehouses/{warehouse_id}/delivery_options",
+      "method": "GET",
+      "documentPath": "get-warehouse-delivery-options-202309",
+      "updateTime": "1797923297",
+      "contentLength": 5875,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650aa48d4a0bb702c06d85cd",
+      "title": "Get Shipping Providers",
+      "path": "/logistics/202309/delivery_options/{delivery_option_id}/shipping_providers",
+      "method": "GET",
+      "documentPath": "get-shipping-providers-202309",
+      "updateTime": "1797923294",
+      "contentLength": 4423,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "691bd4c7502f2b04ad27432f",
+      "title": "Get Shipping Template Availability",
+      "path": "/logistics/202510/seller_templates",
+      "method": "GET",
+      "documentPath": "get-shipping-template-availability-202510",
+      "updateTime": "1796897526",
+      "contentLength": 5625,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a03237809fe9104a1192bcf",
+      "title": "Get Logistics Tracking",
+      "path": "/logistics/202604/orders/{order_id}/tracking",
+      "method": "GET",
+      "documentPath": "get-logistics-tracking-202604",
+      "updateTime": "1796897538",
+      "contentLength": 5608,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a3bcad5c254ef04a0957ee5",
+      "title": "Check Shipping Template Existence",
+      "path": "/logistics/202606/seller_template/template_exist",
+      "method": "GET",
+      "documentPath": "check-shipping-template-existence-202606",
+      "updateTime": "1796897546",
+      "contentLength": 3582,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650b2001bace3e02b76db38a",
+      "title": "Return, refund, and cancel API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "return-refund-and-cancel-api-overview",
+      "updateTime": "1783532367",
+      "contentLength": 23566,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67e61d87fcf2dd04c982ef1d",
+      "title": "Return reasons",
+      "path": null,
+      "method": null,
+      "documentPath": "return-reasons",
+      "updateTime": "1778211336",
+      "contentLength": 36660,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67e61e7b8ceb0d04a320061e",
+      "title": "Refund reasons",
+      "path": null,
+      "method": null,
+      "documentPath": "refund-reasons",
+      "updateTime": "1771467135",
+      "contentLength": 37028,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67e61eee427345048595487d",
+      "title": "Cancel reasons",
+      "path": null,
+      "method": null,
+      "documentPath": "cancel-reasons",
+      "updateTime": "1793925205",
+      "contentLength": 56702,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650ab658defece02be706f98",
+      "title": "Get Reject Reasons",
+      "path": "/return_refund/202309/reject_reasons",
+      "method": "GET",
+      "documentPath": "get-reject-reasons-202309",
+      "updateTime": "1777662076",
+      "contentLength": 4428,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650ab6c2c16ffe02b8f2efcf",
+      "title": "Approve Return",
+      "path": "/return_refund/202309/returns/{return_id}/approve",
+      "method": "POST",
+      "documentPath": "approve-return-202309",
+      "updateTime": "1795531334",
+      "contentLength": 6917,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650ab6eff1fd3102b92e6a92",
+      "title": "Approve Cancellation",
+      "path": "/return_refund/202309/cancellations/{cancel_id}/approve",
+      "method": "POST",
+      "documentPath": "approve-cancellation-202309",
+      "updateTime": "1795531290",
+      "contentLength": 4999,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650ab6df0fcef602bf34528f",
+      "title": "Reject Cancellation",
+      "path": "/return_refund/202309/cancellations/{cancel_id}/reject",
+      "method": "POST",
+      "documentPath": "reject-cancellation-202309",
+      "updateTime": "1795531295",
+      "contentLength": 6619,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6662ab77a69f5502c38443eb",
+      "title": "Upload Return Shipping Information",
+      "path": "/return_refund/202405/returns/shipping_documents",
+      "method": "POST",
+      "documentPath": "upload-return-shipping-information-202405",
+      "updateTime": "1797923520",
+      "contentLength": 4613,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69844a11eeba77049695c7f6",
+      "title": "Get Decision Eligibility",
+      "path": "/return_refund/202601/decision_eligibility",
+      "method": "GET",
+      "documentPath": "get-decision-eligibility-202601",
+      "updateTime": "1795531372",
+      "contentLength": 6197,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69c30707eb0f6d049ac764cf",
+      "title": "Calculate Refund",
+      "path": "/return_refund/202602/refunds/calculate",
+      "method": "POST",
+      "documentPath": "calculate-refund-202602",
+      "updateTime": "1795531400",
+      "contentLength": 7197,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69c30707909b3e049e3d774e",
+      "title": "Cancel Order",
+      "path": "/return_refund/202602/cancellations",
+      "method": "POST",
+      "documentPath": "cancel-order-202602",
+      "updateTime": "1797923190",
+      "contentLength": 7410,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69c307096453bb04a3dd9fff",
+      "title": "Create Return",
+      "path": "/return_refund/202602/returns",
+      "method": "POST",
+      "documentPath": "create-return-202602",
+      "updateTime": "1797923517",
+      "contentLength": 9020,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69c3070b793bf0048dbd74e6",
+      "title": "Search Cancellations",
+      "path": "/return_refund/202602/cancellations/search",
+      "method": "POST",
+      "documentPath": "search-cancellations-202602",
+      "updateTime": "1797923453",
+      "contentLength": 15407,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69c3070c66dee40493fdfe2e",
+      "title": "Get Aftersale Eligibility",
+      "path": "/return_refund/202602/orders/{order_id}/aftersale_eligibility",
+      "method": "GET",
+      "documentPath": "get-aftersale-eligibility-202602",
+      "updateTime": "1795531395",
+      "contentLength": 6316,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a4d1a3f73cc1204a35b0254",
+      "title": "Get Available Review Decisions",
+      "path": "/return_refund/202606/review_decision",
+      "method": "GET",
+      "documentPath": "get-available-review-decisions-202606",
+      "updateTime": "1795531523",
+      "contentLength": 8477,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a60345d4c0d61049eb123dc",
+      "title": "Reject Return",
+      "path": "/return_refund/202606/returns/{return_id}/reject",
+      "method": "POST",
+      "documentPath": "reject-return-202606",
+      "updateTime": "1795531515",
+      "contentLength": 9074,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6ac6ab5b24067204d4c9316c",
+      "title": "Review Aftersales Requests",
+      "path": "/return_refund/202609/aftersales/review",
+      "method": "POST",
+      "documentPath": "review-aftersales-requests-202609",
+      "updateTime": "1795531484",
+      "contentLength": 9275,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b18f98611bc5f02b24ffb52",
+      "title": "Get Return Records",
+      "path": "/return_refund/202610/returns/{return_id}/records",
+      "method": "GET",
+      "documentPath": "get-return-records-202610",
+      "updateTime": "1796798862",
+      "contentLength": 7163,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18f987d6b36402ab1d9535",
+      "title": "Search Returns",
+      "path": "/return_refund/202610/returns/search",
+      "method": "POST",
+      "documentPath": "search-returns-202610",
+      "updateTime": "1797923446",
+      "contentLength": 26995,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18f989c68db202a73943e3",
+      "title": "Search Aftersales Requests",
+      "path": "/return_refund/202610/aftersales/search",
+      "method": "POST",
+      "documentPath": "search-aftersales-requests-202610",
+      "updateTime": "1797920187",
+      "contentLength": 33897,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18f98aee384902bae52227",
+      "title": "Search Return Merchandise Authorizations",
+      "path": "/return_refund/202610/rma/search",
+      "method": "POST",
+      "documentPath": "search-return-merchandise-authorizations-202610",
+      "updateTime": "1797920158",
+      "contentLength": 31550,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650b1f13c16ffe02b8012c2e",
+      "title": "Finance API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "finance-api-overview",
+      "updateTime": "1754486113",
+      "contentLength": 9358,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a676f0fcef602bf2b91f0",
+      "title": "Get Statements",
+      "path": "/finance/202309/statements",
+      "method": "GET",
+      "documentPath": "get-statements-202309",
+      "updateTime": "1797923304",
+      "contentLength": 8844,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650a675af1fd3102b925d283",
+      "title": "Get Seller Financial Transactions",
+      "path": "/finance/202309/withdrawals",
+      "method": "GET",
+      "documentPath": "get-seller-financial-transactions-202309",
+      "updateTime": "1797923504",
+      "contentLength": 6902,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6789a057b59cf903096d991b",
+      "title": "Get Transactions by Order",
+      "path": "/finance/202501/orders/{order_id}/statement_transactions",
+      "method": "GET",
+      "documentPath": "get-transactions-by-order-202501",
+      "updateTime": "1797923507",
+      "contentLength": 32890,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6789c0c11882810314794094",
+      "title": "Get Transactions by Statement",
+      "path": "/finance/202501/statements/{statement_id}/statement_transactions",
+      "method": "GET",
+      "documentPath": "get-transactions-by-statement-202501",
+      "updateTime": "1797923492",
+      "contentLength": 44463,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68886ace1564fc04a94bd525",
+      "title": "Get Unsettled Transactions",
+      "path": "/finance/202507/orders/unsettled",
+      "method": "GET",
+      "documentPath": "get-unsettled-transactions-202507",
+      "updateTime": "1797923270",
+      "contentLength": 34927,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a27b22ba6ff06049bbbd584",
+      "title": "Get Payments",
+      "path": "/finance/202605/payments",
+      "method": "GET",
+      "documentPath": "get-payments-202605",
+      "updateTime": "1797923460",
+      "contentLength": 7413,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ab389ec34aa1a04d67c2ddf",
+      "title": "Get TradeIn Account Transactions",
+      "path": "/finance/202609/account_transactions",
+      "method": "GET",
+      "documentPath": "get-tradein-account-transactions-202609",
+      "updateTime": "1797923464",
+      "contentLength": 6444,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ab389eced465d04cc47fb6f",
+      "title": "Get TradeIn Supplier Account Balance",
+      "path": "/finance/202609/account_balances",
+      "method": "GET",
+      "documentPath": "get-tradein-supplier-account-balance-202609",
+      "updateTime": "1797923504",
+      "contentLength": 3687,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6621101aba28f302e0dd73b0",
+      "title": "Get Video Performances",
+      "path": "/analytics/202403/videos/performances",
+      "method": "GET",
+      "documentPath": "get-video-performances-202403",
+      "updateTime": "1795530856",
+      "contentLength": 5302,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6960b45077208005023ef4ee",
+      "title": "Get Shop Performance Per Hour",
+      "path": "/analytics/202510/shop/performance/{date}/performance_per_hour",
+      "method": "GET",
+      "documentPath": "get-shop-performance-per-hour-202510",
+      "updateTime": "1795531010",
+      "contentLength": 10816,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6960b461ea9d0304fa3fdc68",
+      "title": "Get Shop LIVE Minute Performance",
+      "path": "/analytics/202510/shop_lives/{live_id}/performance_per_minutes",
+      "method": "GET",
+      "documentPath": "get-shop-live-minute-performance-202510",
+      "updateTime": "1795531015",
+      "contentLength": 11120,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6960b462df300104a67e1138",
+      "title": "Get Shop LIVE Products Performance List",
+      "path": "/analytics/202512/shop/{live_id}/products_performance",
+      "method": "GET",
+      "documentPath": "get-shop-live-products-performance-list-202512",
+      "updateTime": "1795531046",
+      "contentLength": 7599,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6960bc17fc4f4304a0f3a345",
+      "title": "Get Shop Product Performance Detail",
+      "path": "/analytics/202509/shop_products/{product_id}/performance",
+      "method": "GET",
+      "documentPath": "get-shop-product-performance-detail-202509",
+      "updateTime": "1797923391",
+      "contentLength": 11557,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6960bc1de5e8220502f47d17",
+      "title": "Get Shop SKU Performance Detail",
+      "path": "/analytics/202509/shop_skus/{sku_id}/performance",
+      "method": "GET",
+      "documentPath": "get-shop-sku-performance-detail-202509",
+      "updateTime": "1797923478",
+      "contentLength": 6822,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6960bc2adf300104a67e5b8f",
+      "title": "Get Shop Video Performance Details",
+      "path": "/analytics/202509/shop_videos/{video_id}/performance",
+      "method": "GET",
+      "documentPath": "get-shop-video-performance-details-202509",
+      "updateTime": "1795530999",
+      "contentLength": 10429,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6960bc2be5e8220502f47dd2",
+      "title": "Get Shop Video Product Performance List",
+      "path": "/analytics/202509/shop_videos/{video_id}/products/performance",
+      "method": "GET",
+      "documentPath": "get-shop-video-product-performance-list-202509",
+      "updateTime": "1795531004",
+      "contentLength": 7666,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69b038821a56ef049904b84c",
+      "title": "Get Live Room View Trends",
+      "path": "/analytics/202502/live_rooms/{live_room_id}/view_trend_performances",
+      "method": "GET",
+      "documentPath": "get-live-room-view-trends-202502",
+      "updateTime": "1795530927",
+      "contentLength": 4022,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69b038844f98ab049e71d2bb",
+      "title": "Get Live Room Traffic Performance",
+      "path": "/analytics/202502/live_rooms/{live_room_id}/traffic_performances",
+      "method": "GET",
+      "documentPath": "get-live-room-traffic-performance-202502",
+      "updateTime": "1795530916",
+      "contentLength": 3921,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69b038855c0b5c049281e488",
+      "title": "Get Live Room User Portraits",
+      "path": "/analytics/202502/live_rooms/{live_room_id}/user_portraits",
+      "method": "GET",
+      "documentPath": "get-live-room-user-portraits-202502",
+      "updateTime": "1795530922",
+      "contentLength": 7172,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69b038854f98ab049e71d2d8",
+      "title": "Get Live Room Product Stats",
+      "path": "/analytics/202502/live_rooms/{live_room_id}/product_stats",
+      "method": "GET",
+      "documentPath": "get-live-room-product-stats-202502",
+      "updateTime": "1795530909",
+      "contentLength": 5832,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69b038861a56ef049904b938",
+      "title": "Get Live Room Interactive Trends",
+      "path": "/analytics/202502/live_rooms/{live_room_id}/interactive_trend_performances",
+      "method": "GET",
+      "documentPath": "get-live-room-interactive-trends-202502",
+      "updateTime": "1795530902",
+      "contentLength": 3825,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69b038875c0b5c049281e4ef",
+      "title": "Get Live Room GMV and Order Trends",
+      "path": "/analytics/202502/live_rooms/{live_room_id}/gmv_trend_performances",
+      "method": "GET",
+      "documentPath": "get-live-room-gmv-and-order-trends-202502",
+      "updateTime": "1795530887",
+      "contentLength": 4125,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69b0389520af8e048fcadff7",
+      "title": "Get Live Room Core Stats",
+      "path": "/analytics/202502/live_rooms/{live_room_id}/core_stats",
+      "method": "GET",
+      "documentPath": "get-live-room-core-stats-202502",
+      "updateTime": "1795530879",
+      "contentLength": 5667,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69dcd2423eb85504999284a9",
+      "title": "Get Bestselling Products",
+      "path": "/analytics/202511/products/bestselling",
+      "method": "GET",
+      "documentPath": "get-bestselling-products-202511",
+      "updateTime": "1795531035",
+      "contentLength": 5674,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69dcd2420ca484049fdad3e4",
+      "title": "Get Bestselling Creators",
+      "path": "/analytics/202511/creators/bestselling",
+      "method": "GET",
+      "documentPath": "get-bestselling-creators-202511",
+      "updateTime": "1795531021",
+      "contentLength": 5117,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69dcd244f180ee049b58ea05",
+      "title": "Get Bestselling Videos",
+      "path": "/analytics/202511/videos/bestselling",
+      "method": "GET",
+      "documentPath": "get-bestselling-videos-202511",
+      "updateTime": "1795531041",
+      "contentLength": 5381,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69dcd244f76068049e1fd8a6",
+      "title": "Get Bestselling LIVE Sessions",
+      "path": "/analytics/202511/lives/bestselling",
+      "method": "GET",
+      "documentPath": "get-bestselling-live-sessions-202511",
+      "updateTime": "1795531028",
+      "contentLength": 5137,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a0eaab9f76068049e936023",
+      "title": "Get Shop Video Performance List",
+      "path": "/analytics/202605/shop_videos/performance",
+      "method": "GET",
+      "documentPath": "get-shop-video-performance-list-202605",
+      "updateTime": "1797923462",
+      "contentLength": 10577,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ab9f2dc013b0a04cf48a9b8",
+      "title": "Get Shop LIVE Performance Overview",
+      "path": "/analytics/202609/shop_lives/overview_performance",
+      "method": "GET",
+      "documentPath": "get-shop-live-performance-overview-202609",
+      "updateTime": "1797923479",
+      "contentLength": 8084,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ab9f3aa7272ae04a0284ced",
+      "title": "Get Shop Videos Performance Details",
+      "path": "/analytics/202609/shop_videos/batch_performance",
+      "method": "GET",
+      "documentPath": "get-shop-videos-performance-details-202609",
+      "updateTime": "1794554323",
+      "contentLength": 9046,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ab9f46fed465d04cc7f7712",
+      "title": "Get Shop LIVE Performance List",
+      "path": "/analytics/202609/shop_lives/performance",
+      "method": "GET",
+      "documentPath": "get-shop-live-performance-list-202609",
+      "updateTime": "1793696477",
+      "contentLength": 14832,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ab9f4a5abf7b104cb3b2874",
+      "title": "Get Shop Performance",
+      "path": "/analytics/202609/shop/performance",
+      "method": "GET",
+      "documentPath": "get-shop-performance-202609",
+      "updateTime": "1795699602",
+      "contentLength": 16821,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ab9f4ac11ba7f04ce33315a",
+      "title": "Get Shop Video Performance Overview",
+      "path": "/analytics/202609/shop_videos/overview_performance",
+      "method": "GET",
+      "documentPath": "get-shop-video-performance-overview-202609",
+      "updateTime": "1793696210",
+      "contentLength": 7568,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae7ff3cfb72d502b2a4cdca",
+      "title": "Get ACC Audience Preference Summary",
+      "path": "/analytics/202610/acc/preferences/summary",
+      "method": "GET",
+      "documentPath": "get-acc-audience-preference-summary-202610",
+      "updateTime": "1793589058",
+      "contentLength": 23992,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae7ff7b63514b02a141b98d",
+      "title": "Get Off Site Audience Insights",
+      "path": "/analytics/202610/off_site/insights",
+      "method": "GET",
+      "documentPath": "get-off-site-audience-insights-202610",
+      "updateTime": "1794490065",
+      "contentLength": 14756,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae7ff7efb72d502b2a4cfce",
+      "title": "Get ACC Audience Overview",
+      "path": "/analytics/202610/acc/overview",
+      "method": "GET",
+      "documentPath": "get-acc-audience-overview-202610",
+      "updateTime": "1793589125",
+      "contentLength": 13006,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae7ffb73ee0ab02ba92a148",
+      "title": "Get Off Site Performance Overview",
+      "path": "/analytics/202610/off_site/overview",
+      "method": "GET",
+      "documentPath": "get-off-site-performance-overview-202610",
+      "updateTime": "1794489181",
+      "contentLength": 11083,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae7ffc619ea7c02af0eb9b4",
+      "title": "Get Shop Off Site Pixels",
+      "path": "/analytics/202610/off_site/pixels",
+      "method": "GET",
+      "documentPath": "get-shop-off-site-pixels-202610",
+      "updateTime": "1793589198",
+      "contentLength": 3810,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae7ffdb8698c502866842c6",
+      "title": "Get ACC Brands",
+      "path": "/analytics/202610/acc/brands",
+      "method": "GET",
+      "documentPath": "get-acc-brands-202610",
+      "updateTime": "1793589216",
+      "contentLength": 5210,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae7fff0c8106502b4313422",
+      "title": "Get ACC Audience Penetration",
+      "path": "/analytics/202610/acc/penetration",
+      "method": "GET",
+      "documentPath": "get-acc-audience-penetration-202610",
+      "updateTime": "1793589237",
+      "contentLength": 10501,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae7fff38ae13702eb3fb532",
+      "title": "Get ACC Audience Preference List",
+      "path": "/analytics/202610/acc/preferences",
+      "method": "GET",
+      "documentPath": "get-acc-audience-preference-list-202610",
+      "updateTime": "1796283270",
+      "contentLength": 14835,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae80007c8106502b4313636",
+      "title": "Get ACC LIVE Sales Factors",
+      "path": "/analytics/202610/acc/preferences/live/factors",
+      "method": "GET",
+      "documentPath": "get-acc-live-sales-factors-202610",
+      "updateTime": "1793589260",
+      "contentLength": 9357,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae80031a9c07802b60da21d",
+      "title": "Get Off Site Performance Details",
+      "path": "/analytics/202610/off_site/details",
+      "method": "GET",
+      "documentPath": "get-off-site-performance-details-202610",
+      "updateTime": "1796283259",
+      "contentLength": 11059,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ae800413ee0ab02ba92a78b",
+      "title": "Get ACC Top Sales Categories",
+      "path": "/analytics/202610/acc/preferences/product/categories",
+      "method": "GET",
+      "documentPath": "get-acc-top-sales-categories-202610",
+      "updateTime": "1793589319",
+      "contentLength": 10326,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6af2c22b911f3802b024036b",
+      "title": "Get SPS Benefits",
+      "path": null,
+      "method": null,
+      "documentPath": "get-sps-benefits-202610",
+      "updateTime": "1794294315",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afe3bdf66bf07029b581ca1",
+      "title": "Get AI Report Campaign Periods",
+      "path": null,
+      "method": null,
+      "documentPath": "get-ai-report-campaign-periods-202611",
+      "updateTime": "1795046367",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afe3be1455ea5029e3fcb23",
+      "title": "Get AI Report Catalog",
+      "path": null,
+      "method": null,
+      "documentPath": "get-ai-report-catalog-202611",
+      "updateTime": "1795046369",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afe3be309a36902c1876797",
+      "title": "Get AI Report Query Rules",
+      "path": null,
+      "method": null,
+      "documentPath": "get-ai-report-query-rules-202611",
+      "updateTime": "1795046371",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afe3be5820d34029e5b5cb4",
+      "title": "Query AI Report Data",
+      "path": null,
+      "method": null,
+      "documentPath": "query-ai-report-data-202611",
+      "updateTime": "1795046373",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afe3be766bf07029b581cb3",
+      "title": "Search AI Report Dimension Options",
+      "path": null,
+      "method": null,
+      "documentPath": "search-ai-report-dimension-options-202611",
+      "updateTime": "1795046375",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6afe3bea194f8502bad1acd1",
+      "title": "Validate AI Report Query Configuration",
+      "path": null,
+      "method": null,
+      "documentPath": "validate-ai-report-query-configuration-202611",
+      "updateTime": "1795046378",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b1108b1ec0a9702c6a58238",
+      "title": "Get Shop Product Category Options",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-product-category-options-202611",
+      "updateTime": "1796278450",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b1108b5ec0a9702c6a582d4",
+      "title": "Get Shop Products Metric Performance Details",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-products-metric-performance-details-202611",
+      "updateTime": "1796278453",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b1108b80c443102b12ea9d0",
+      "title": "Get Shop Product Performance Overview",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-product-performance-overview-202611",
+      "updateTime": "1796278456",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b1108baec0a9702c6a582e4",
+      "title": "Get Shop Product Basic Details",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-product-basic-details-202611",
+      "updateTime": "1796278458",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b1108bc20082a02b50df77a",
+      "title": "Get Shop Product Performance By Channel",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-product-performance-by-channel-202611",
+      "updateTime": "1796278460",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b111c4dd4426202bf62ac08",
+      "title": "Get Shop SKU Performance List",
+      "path": "/analytics/202611/shop_skus/performance",
+      "method": "GET",
+      "documentPath": "get-shop-sku-performance-list-202611",
+      "updateTime": "1797923449",
+      "contentLength": 9347,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b111c521d873202ae28cfdc",
+      "title": "Get Shop Product Performance List",
+      "path": "/analytics/202611/shop_products/performance",
+      "method": "GET",
+      "documentPath": "get-shop-product-performance-list-202611",
+      "updateTime": "1796718242",
+      "contentLength": 44781,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b124e3bd4426202bf6df959",
+      "title": "Get Product Score List",
+      "path": null,
+      "method": null,
+      "documentPath": "get-product-score-list-202611",
+      "updateTime": "1796361787",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b124e42ee384902ba9f367a",
+      "title": "Get Product Score Overview",
+      "path": null,
+      "method": null,
+      "documentPath": "get-product-score-overview-202611",
+      "updateTime": "1796361794",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b124e45050df802903e27b5",
+      "title": "Get Product Score Diagnosis",
+      "path": null,
+      "method": null,
+      "documentPath": "get-product-score-diagnosis-202611",
+      "updateTime": "1796361797",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b124e47ec0a9702c6b16da6",
+      "title": "Get Product Score Trend",
+      "path": null,
+      "method": null,
+      "documentPath": "get-product-score-trend-202611",
+      "updateTime": "1796361799",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b12671462c0e8029858cbae",
+      "title": "Get SPS Metrics",
+      "path": null,
+      "method": null,
+      "documentPath": "get-sps-metrics-202611",
+      "updateTime": "1796368149",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b12671bd6b36402abd89413",
+      "title": "Get SPS Metric Diagnosis",
+      "path": null,
+      "method": null,
+      "documentPath": "get-sps-metric-diagnosis-202611",
+      "updateTime": "1796368155",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b12671d6e0fd402c14b3141",
+      "title": "Get SPS Metric Problem Details",
+      "path": null,
+      "method": null,
+      "documentPath": "get-sps-metric-problem-details-202611",
+      "updateTime": "1796368157",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b1267202f6e3602b3cd9d9e",
+      "title": "Get SPS Metric Top Items",
+      "path": null,
+      "method": null,
+      "documentPath": "get-sps-metric-top-items-202611",
+      "updateTime": "1796368160",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b126722ec0a9702c6b280fe",
+      "title": "Get SPS Overview",
+      "path": null,
+      "method": null,
+      "documentPath": "get-sps-overview-202611",
+      "updateTime": "1796368162",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b167950ec0a9702c6e0540e",
+      "title": "Get Shop Page Performance Details",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-page-performance-details-202611",
+      "updateTime": "1796634960",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b1679530c443102b169869f",
+      "title": "Get Shop Page Performance Overview",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-page-performance-overview-202611",
+      "updateTime": "1796634963",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b16795562c0e8029886999e",
+      "title": "Get Shop Subscription Performance Overview",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-subscription-performance-overview-202611",
+      "updateTime": "1796634965",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b167958bada7002898f011d",
+      "title": "Get Shop Subscription Product Performance List",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-subscription-product-performance-list-202611",
+      "updateTime": "1796634969",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b16795d2f6e3602b3fb6418",
+      "title": "Get Shop Subscription Retention Analysis",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-subscription-retention-analysis-202611",
+      "updateTime": "1796634973",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b16795fac69f00282beb8e3",
+      "title": "Get Shop Tab Overview",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-tab-overview-202611",
+      "updateTime": "1796634975",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18ce9f11bc5f02b24e35c1",
+      "title": "Get Annual Campaign List",
+      "path": null,
+      "method": null,
+      "documentPath": "get-annual-campaign-list-202611",
+      "updateTime": "1796787871",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18cea1050df8029082a144",
+      "title": "Get Annual Campaign Summary",
+      "path": null,
+      "method": null,
+      "documentPath": "get-annual-campaign-summary-202611",
+      "updateTime": "1796787873",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18cea320082a02b55e6aa4",
+      "title": "Get Promotion List",
+      "path": null,
+      "method": null,
+      "documentPath": "get-promotion-list-202611",
+      "updateTime": "1796787875",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18cea61d873202ae784aa6",
+      "title": "Get Promotion Summary",
+      "path": null,
+      "method": null,
+      "documentPath": "get-promotion-summary-202611",
+      "updateTime": "1796787878",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18cea80c443102b17eed75",
+      "title": "Get Promotion Products List",
+      "path": null,
+      "method": null,
+      "documentPath": "get-promotion-products-list-202611",
+      "updateTime": "1796787880",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18ceaa1d873202ae784ab6",
+      "title": "Get Promotion Tool Ranking",
+      "path": null,
+      "method": null,
+      "documentPath": "get-promotion-tool-ranking-202611",
+      "updateTime": "1796787882",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18ceadc68db202a7377562",
+      "title": "Get Shop Ranking",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-ranking-202611",
+      "updateTime": "1796787885",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b1fb1d6dc9bcd02b9015319",
+      "title": "Get FBT Goods List",
+      "path": null,
+      "method": null,
+      "documentPath": "get-fbt-goods-list-202612",
+      "updateTime": "1797239254",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b1fb1d8d4426202bffad72b",
+      "title": "Get FBT Key Metrics",
+      "path": null,
+      "method": null,
+      "documentPath": "get-fbt-key-metrics-202612",
+      "updateTime": "1797239256",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b222c2acf4457029cba6aa2",
+      "title": "Get Customer Needs Rankings",
+      "path": null,
+      "method": null,
+      "documentPath": "get-customer-needs-rankings-202611",
+      "updateTime": "1797401642",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b222c2cdc9bcd02b918b642",
+      "title": "Get Customer Need Keywords",
+      "path": null,
+      "method": null,
+      "documentPath": "get-customer-need-keywords-202611",
+      "updateTime": "1797401644",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b222c2dc68db202a7977708",
+      "title": "Get Customer Need Performance",
+      "path": null,
+      "method": null,
+      "documentPath": "get-customer-need-performance-202611",
+      "updateTime": "1797401645",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b222c2fdc9bcd02b918b68b",
+      "title": "Get Customer Need Trending Products",
+      "path": null,
+      "method": null,
+      "documentPath": "get-customer-need-trending-products-202611",
+      "updateTime": "1797401647",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b222c35f3b96d02a9492d1a",
+      "title": "Get Search Keyword Rankings",
+      "path": null,
+      "method": null,
+      "documentPath": "get-search-keyword-rankings-202611",
+      "updateTime": "1797401653",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b222c36f3b96d02a9492d50",
+      "title": "Get Search Keyword Trends",
+      "path": null,
+      "method": null,
+      "documentPath": "get-search-keyword-trends-202611",
+      "updateTime": "1797401655",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b222c38ac69f0028233e92e",
+      "title": "Get Search Ranking Options",
+      "path": null,
+      "method": null,
+      "documentPath": "get-search-ranking-options-202611",
+      "updateTime": "1797401656",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b222c3a6e0fd402c1eee4ad",
+      "title": "Get Search Product Rankings",
+      "path": null,
+      "method": null,
+      "documentPath": "get-search-product-rankings-202611",
+      "updateTime": "1797401658",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b222c3bc68db202a79778cd",
+      "title": "Get Search Shop Rankings",
+      "path": null,
+      "method": null,
+      "documentPath": "get-search-shop-rankings-202611",
+      "updateTime": "1797401659",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b24d805ec0a9702c6701adf",
+      "title": "Get Shop LIVE High-Value Audience Ranking",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-live-high-value-audience-ranking-202612",
+      "updateTime": "1797576709",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b24d807cf4457029cd4f8e2",
+      "title": "Get Shop LIVE Audience Diagnosis",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-live-audience-diagnosis-202612",
+      "updateTime": "1797576711",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b24d808e17f5802b0556a47",
+      "title": "Get Shop LIVE Traffic Performance",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-live-traffic-performance-202612",
+      "updateTime": "1797576712",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b24d80acf4457029cd4f8f4",
+      "title": "Get Shop Video Content Diagnosis",
+      "path": null,
+      "method": null,
+      "documentPath": "get-shop-video-content-diagnosis-202612",
+      "updateTime": "1797576714",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "659645f9a46cdd02bc8aeacf",
+      "title": "Customer Service API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "customer-service-api-overview",
+      "updateTime": "1795601447",
+      "contentLength": 85876,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69843337c13fe304996fa8fb",
+      "title": "Message Types",
+      "path": null,
+      "method": null,
+      "documentPath": "6y23rc6a",
+      "updateTime": "1792135598",
+      "contentLength": 14576,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69ba2b3f28d41304ee5dc3c9",
+      "title": "Post-sales Solutions for Customer Services",
+      "path": null,
+      "method": null,
+      "documentPath": "gx13i64p",
+      "updateTime": "1773808836",
+      "contentLength": 51323,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a5a0bf1fd3102b9245b8d",
+      "title": "Create Conversation",
+      "path": "/customer_service/202309/conversations",
+      "method": "POST",
+      "documentPath": "create-conversation-202309",
+      "updateTime": "1780478253",
+      "contentLength": 4454,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a589f0fcef602bf29fecf",
+      "title": "Get Conversations",
+      "path": "/customer_service/202309/conversations",
+      "method": "GET",
+      "documentPath": "get-conversations-202309",
+      "updateTime": "1795531169",
+      "contentLength": 12804,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650a587edefece02be664cd2",
+      "title": "Get Conversation Messages",
+      "path": "/customer_service/202309/conversations/{conversation_id}/messages",
+      "method": "GET",
+      "documentPath": "get-conversation-messages-202309",
+      "updateTime": "1795531144",
+      "contentLength": 14172,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650a599d0fcef602bf2a1dc8",
+      "title": "Upload Image for Buyer Messages",
+      "path": "/customer_service/202309/images/upload",
+      "method": "POST",
+      "documentPath": "upload-image-for-buyer-messages-202309",
+      "updateTime": "1795531177",
+      "contentLength": 4301,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a59f7c16ffe02b8e8db3f",
+      "title": "Mark Buyer Messages as Read",
+      "path": "/customer_service/202309/conversations/{conversation_id}/messages/read",
+      "method": "POST",
+      "documentPath": "mark-buyer-messages-as-read-202309",
+      "updateTime": "1795531162",
+      "contentLength": 3838,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650a58d2bace3e02b7556575",
+      "title": "Get Agent Settings",
+      "path": "/customer_service/202309/agents/settings",
+      "method": "GET",
+      "documentPath": "get-agent-settings-202309",
+      "updateTime": "1780478251",
+      "contentLength": 4027,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "650a59870fcef602bf2a1d79",
+      "title": "Update Agent Settings",
+      "path": "/customer_service/202309/agents/settings",
+      "method": "PUT",
+      "documentPath": "update-agent-settings-202309",
+      "updateTime": "1795531138",
+      "contentLength": 4199,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66bec10859f0b0030018e518",
+      "title": "Get Customer Service Performance",
+      "path": "/customer_service/202407/performance",
+      "method": "GET",
+      "documentPath": "get-customer-service-performance-202407",
+      "updateTime": "1795531184",
+      "contentLength": 5673,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6965d5217460e504a0842889",
+      "title": "Get Conversation",
+      "path": "/customer_service/202601/conversations/{conversation_id}",
+      "method": "GET",
+      "documentPath": "get-conversation-202601",
+      "updateTime": "1795531189",
+      "contentLength": 7111,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69b8b66ed52e58049da9ce83",
+      "title": "Search Sessions",
+      "path": "/customer_service/202602/sessions/search",
+      "method": "POST",
+      "documentPath": "search-sessions-202602",
+      "updateTime": "1795531195",
+      "contentLength": 6311,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a0c1ff36b0f3804893b8dc4",
+      "title": "End Session",
+      "path": "/customer_service/202605/conversations/{conversation_id}/sessions/{session_id}/end",
+      "method": "POST",
+      "documentPath": "end-session-202605",
+      "updateTime": "1781162018",
+      "contentLength": 3539,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a1ff121795c140490537a5c",
+      "title": "Send Message",
+      "path": "/customer_service/202606/conversations/{conversation_id}/messages",
+      "method": "POST",
+      "documentPath": "send-message-202606",
+      "updateTime": "1780478259",
+      "contentLength": 7149,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6780b7711e46ed030c38f38a",
+      "title": "Customer engagement API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "customer-engagement-api-overview",
+      "updateTime": "1760572806",
+      "contentLength": 58755,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67777e44223fde02fdfdc157",
+      "title": "Get Message Templates",
+      "path": "/customer_engagement/202412/message_templates",
+      "method": "GET",
+      "documentPath": "get-message-templates-202412",
+      "updateTime": "1795531110",
+      "contentLength": 6078,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "67777e436b61b002f60f01da",
+      "title": "Create Engagement Task",
+      "path": "/customer_engagement/202412/engagement_tasks",
+      "method": "POST",
+      "documentPath": "create-engagement-task-202412",
+      "updateTime": "1795531104",
+      "contentLength": 5725,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67777e448e882e030d29676e",
+      "title": "Send Engagement Message",
+      "path": "/customer_engagement/202412/messages",
+      "method": "POST",
+      "documentPath": "send-engagement-message-202412",
+      "updateTime": "1795531115",
+      "contentLength": 5132,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67777e44b482920307dd4dd8",
+      "title": "Get Engagement Task Performances",
+      "path": "/customer_engagement/202412/performances",
+      "method": "POST",
+      "documentPath": "get-engagement-task-performances-202412",
+      "updateTime": "1795531121",
+      "contentLength": 5217,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "67c7f62965c8c504be41ad68",
+      "title": "Create Custom Engagement Task",
+      "path": "/customer_engagement/202502/engagement_tasks/custom",
+      "method": "POST",
+      "documentPath": "create-custom-engagement-task-202502",
+      "updateTime": "1795531127",
+      "contentLength": 6698,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67c7f629ed0d9a04bb0de2ca",
+      "title": "Get Engagement Feature Permissions",
+      "path": "/customer_engagement/202502/permissions",
+      "method": "GET",
+      "documentPath": "get-engagement-feature-permissions-202502",
+      "updateTime": "1795531132",
+      "contentLength": 3707,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b25abf310721602a3498de1",
+      "title": "Import Product Reviews",
+      "path": "/review_rating/202612/product_reviews",
+      "method": "POST",
+      "documentPath": "import-product-reviews-202612",
+      "updateTime": "1797630976",
+      "contentLength": 12161,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6699d29e98b0a502f8a8d9bf",
+      "title": "Affiliate Creator API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "affiliate-creator-api-overview",
+      "updateTime": "1789982476",
+      "contentLength": 50787,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68c8c96f1b95f60490f53135",
+      "title": "Get Creator Profile",
+      "path": "/affiliate_creator/202508/profiles",
+      "method": "GET",
+      "documentPath": "get-creator-profile-202508",
+      "updateTime": "1795530216",
+      "contentLength": 5378,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "66716aa181afa902e6730421",
+      "title": "Get Showcase Products",
+      "path": "/affiliate_creator/202405/showcases/products",
+      "method": "GET",
+      "documentPath": "get-showcase-products-202405",
+      "updateTime": "1795530110",
+      "contentLength": 9985,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "66716aa10743dd02de79d06d",
+      "title": "Add Showcase Products",
+      "path": "/affiliate_creator/202405/showcases/products/add",
+      "method": "POST",
+      "documentPath": "add-showcase-products-202405",
+      "updateTime": "1795530104",
+      "contentLength": 4338,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67243c225befc003193cba84",
+      "title": "Remove Showcase Products",
+      "path": "/affiliate_creator/202409/showcases/products",
+      "method": "DELETE",
+      "documentPath": "remove-showcase-products-202409",
+      "updateTime": "1795530126",
+      "contentLength": 3748,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67243c226672ad0308826bc1",
+      "title": "Move Showcase Products to the Top",
+      "path": "/affiliate_creator/202409/showcases/products/top",
+      "method": "POST",
+      "documentPath": "move-showcase-products-to-the-top-202409",
+      "updateTime": "1795530136",
+      "contentLength": 3861,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66716aa1cf2e2202c8d88292",
+      "title": "Search Open Collaboration Products",
+      "path": "/affiliate_creator/202405/open_collaborations/products/search",
+      "method": "POST",
+      "documentPath": "search-open-collaboration-products-202405",
+      "updateTime": "1795530091",
+      "contentLength": 10155,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68d4e70c0b3977048877ec65",
+      "title": "Get Open Collaboration Product List By Product Ids",
+      "path": "/affiliate_creator/202509/open_collaborations/products",
+      "method": "POST",
+      "documentPath": "get-open-collaboration-product-list-by-product-ids-202509",
+      "updateTime": "1795530221",
+      "contentLength": 7028,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "66716aa26733ff02c2cb566a",
+      "title": "Search Creator Target Collaborations",
+      "path": "/affiliate_creator/202405/target_collaborations/search",
+      "method": "POST",
+      "documentPath": "search-creator-target-collaborations-202405",
+      "updateTime": "1795530115",
+      "contentLength": 6367,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "676bcf96fc4daa0304233925",
+      "title": "Search Creator Sample Applications",
+      "path": "/affiliate_creator/202412/sample_applications/search",
+      "method": "POST",
+      "documentPath": "search-creator-sample-applications-202412",
+      "updateTime": "1795530150",
+      "contentLength": 10744,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "676bcf96fa3d9d030617fb0d",
+      "title": "Get Creator Sample Application Detail",
+      "path": "/affiliate_creator/202412/sample_applications/single_query",
+      "method": "POST",
+      "documentPath": "get-creator-sample-application-detail-202412",
+      "updateTime": "1797923502",
+      "contentLength": 8588,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "67287d619ba2a002fe590322",
+      "title": "Creator Search Sample Application Fulfillments",
+      "path": "/affiliate_creator/202409/sample_applications/fulfillments/search",
+      "method": "POST",
+      "documentPath": "creator-search-sample-application-fulfillments-202409",
+      "updateTime": "1795530121",
+      "contentLength": 6808,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68465b060dbfb004a8c313b6",
+      "title": "Generate General Sharing Links",
+      "path": "/affiliate_creator/202505/affiliate_sharing_links/general_publishers/generate_batch",
+      "method": "POST",
+      "documentPath": "generate-general-sharing-links-202505",
+      "updateTime": "1797234928",
+      "contentLength": 12350,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68465b06308777049593710e",
+      "title": "Generate Publisher Sharing Links in Batch",
+      "path": "/affiliate_creator/202504/affiliate_sharing_links/publisher/{publisher_id}/generate_batch",
+      "method": "POST",
+      "documentPath": "generate-publisher-sharing-links-in-batch-202504",
+      "updateTime": "1797234928",
+      "contentLength": 13165,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68465b06e7fab5049885d940",
+      "title": "Search Affiliate Orders by Creator",
+      "path": "/affiliate_creator/202505/orders/trace/search",
+      "method": "POST",
+      "documentPath": "search-affiliate-orders-by-creator-202505",
+      "updateTime": "1797923516",
+      "contentLength": 15309,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6736985bd99b7d02fd715482",
+      "title": "Search Creator Affiliate Orders",
+      "path": "/affiliate_creator/202410/orders/search",
+      "method": "POST",
+      "documentPath": "search-creator-affiliate-orders-202410",
+      "updateTime": "1795530144",
+      "contentLength": 16401,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "676bcf96c3ba9502fd8d8016",
+      "title": "Check Creator Sample Eligibility",
+      "path": "/affiliate_creator/202412/samples/labels",
+      "method": "GET",
+      "documentPath": "check-creator-sample-eligibility-202412",
+      "updateTime": "1797923389",
+      "contentLength": 6504,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68f067f52720d80497108dd3",
+      "title": "Upload Shoppable Video File",
+      "path": "/affiliate_creator/202505/videos/video_files",
+      "method": "POST",
+      "documentPath": "upload-shoppable-video-file-202505",
+      "updateTime": "1795530210",
+      "contentLength": 3641,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68f0680b028a11048cc346a7",
+      "title": "Get Shop Products",
+      "path": "/affiliate_creator/202509/shop_products",
+      "method": "GET",
+      "documentPath": "get-shop-products-202509",
+      "updateTime": "1795530227",
+      "contentLength": 5492,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68f0680d4a248104942b640b",
+      "title": "Get Shoppable Video Status",
+      "path": "/affiliate_creator/202509/videos/{video_id}/status",
+      "method": "GET",
+      "documentPath": "get-shoppable-video-status-202509",
+      "updateTime": "1795530233",
+      "contentLength": 3638,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69252a78aa386e04d7f2533e",
+      "title": "Create Video Precheck Task",
+      "path": "/affiliate_creator/202511/videos/precheck_task",
+      "method": "POST",
+      "documentPath": "create-video-precheck-task-202511",
+      "updateTime": "1797923392",
+      "contentLength": 5430,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6980f08d513435049da5ca24",
+      "title": "Get Shoppable Video Precheck Result",
+      "path": "/affiliate_creator/202601/videos/precheck_tasks/{task_id}",
+      "method": "GET",
+      "documentPath": "get-shoppable-video-precheck-result-202601",
+      "updateTime": "1797923137",
+      "contentLength": 5315,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "698ed23381c992049d61120d",
+      "title": "Upload Shoppable Photo File",
+      "path": "/affiliate_creator/202511/photos/photo_files",
+      "method": "POST",
+      "documentPath": "upload-shoppable-photo-file-202511",
+      "updateTime": "1797923494",
+      "contentLength": 3452,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a335dc2f180ee049bf09ed6",
+      "title": "Map Tokopedia to TikTok Shop Product IDs",
+      "path": "/affiliate_creator/202606/toko_product_mappers",
+      "method": "GET",
+      "documentPath": "map-tokopedia-to-tiktok-shop-product-ids-202606",
+      "updateTime": "1795530277",
+      "contentLength": 3487,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a4c67493eb8de0492e3f652",
+      "title": "Get Tokopedia and TikTok Shop Product ID Mappings",
+      "path": "/affiliate_creator/202607/map_toko_product",
+      "method": "POST",
+      "documentPath": "get-tokopedia-and-tiktok-shop-product-id-mappings-202607",
+      "updateTime": "1795530286",
+      "contentLength": 3471,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a580ff129718c0499cbf9dd",
+      "title": "Post Shoppable Video",
+      "path": "/affiliate_creator/202607/videos",
+      "method": "POST",
+      "documentPath": "post-shoppable-video-202607",
+      "updateTime": "1797923460",
+      "contentLength": 7479,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6ad0a577abf7b104cb0960b4",
+      "title": "Post Shoppable Photos",
+      "path": "/affiliate_creator/202610/photos",
+      "method": "POST",
+      "documentPath": "post-shoppable-photos-202610",
+      "updateTime": "1797923374",
+      "contentLength": 7305,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6699d2a896c80602ff5d1f2a",
+      "title": "Affiliate Partner API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "affiliate-partner-api-overview",
+      "updateTime": "1789982494",
+      "contentLength": 50786,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66727bd093cc5f02c16f0b79",
+      "title": "Create Affiliate Partner Campaign",
+      "path": "/affiliate_partner/202405/campaigns",
+      "method": "POST",
+      "documentPath": "create-affiliate-partner-campaign-202405",
+      "updateTime": "1795530340",
+      "contentLength": 8199,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66727bd09962ee02c1988d79",
+      "title": "Edit Affiliate Partner Campaign",
+      "path": "/affiliate_partner/202405/campaigns/{campaign_id}/partial_edit",
+      "method": "POST",
+      "documentPath": "edit-affiliate-partner-campaign-202405",
+      "updateTime": "1795530299",
+      "contentLength": 7787,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66727bd0bca9d202c1fb15f5",
+      "title": "Publish Affiliate Partner Campaign",
+      "path": "/affiliate_partner/202405/campaigns/{campaign_id}/publish",
+      "method": "POST",
+      "documentPath": "publish-affiliate-partner-campaign-202405",
+      "updateTime": "1795530329",
+      "contentLength": 3828,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66727bd025bbe502c8fcc7ad",
+      "title": "Review Affiliate Partner Campaign Product",
+      "path": "/affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/review",
+      "method": "POST",
+      "documentPath": "review-affiliate-partner-campaign-product-202405",
+      "updateTime": "1795530324",
+      "contentLength": 4727,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66727bd077604602e54ba210",
+      "title": "Generate Affiliate Partner Campaign Product Link",
+      "path": "/affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/promotion_link/generate",
+      "method": "POST",
+      "documentPath": "generate-affiliate-partner-campaign-product-link-202405",
+      "updateTime": "1797923208",
+      "contentLength": 5249,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66727bd077604602e54ba201",
+      "title": "Get Affiliate Partner Campaign Detail",
+      "path": "/affiliate_partner/202405/campaigns/{campaign_id}",
+      "method": "GET",
+      "documentPath": "get-affiliate-partner-campaign-detail-202405",
+      "updateTime": "1797923516",
+      "contentLength": 6890,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "66727bd089c1c102c80c1eda",
+      "title": "Get Affiliate Partner Campaign List",
+      "path": "/affiliate_partner/202405/campaigns",
+      "method": "GET",
+      "documentPath": "get-affiliate-partner-campaign-list-202405",
+      "updateTime": "1797923439",
+      "contentLength": 7141,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "66727bd0c65d5702c9d6b00d",
+      "title": "Get Affiliate Partner Campaign Product List",
+      "path": "/affiliate_partner/202405/campaigns/{campaign_id}/products",
+      "method": "GET",
+      "documentPath": "get-affiliate-partner-campaign-product-list-202405",
+      "updateTime": "1797923523",
+      "contentLength": 11747,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "67c675c06704d704a6e1a151",
+      "title": "Get Campaign Product Performance List",
+      "path": "/affiliate_partner/202501/campaigns/{campaign_id}/products/performance",
+      "method": "GET",
+      "documentPath": "get-campaign-product-performance-list-202501",
+      "updateTime": "1795530370",
+      "contentLength": 9484,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68465b060dbfb004a8c313c6",
+      "title": "Generate Campaign Product Promotion Links in Batch",
+      "path": "/affiliate_partner/202505/campaigns/{campaign_id}/products/promotion_links/generate_batch",
+      "method": "POST",
+      "documentPath": "generate-campaign-product-promotion-links-in-batch-202505",
+      "updateTime": "1795530418",
+      "contentLength": 5047,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68c8c9ed5514fb049cae029f",
+      "title": "Get Creator Performance for Campaign Product",
+      "path": "/affiliate_partner/202508/campaigns/{campaign_id}/products/{product_id}/performance",
+      "method": "GET",
+      "documentPath": "get-creator-performance-for-campaign-product-202508",
+      "updateTime": "1797923400",
+      "contentLength": 7332,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68c8c9f099b6170496e5441f",
+      "title": "Get Affiliate Campaign Creator Product Content Statistics",
+      "path": "/affiliate_partner/202508/campaigns/{campaign_id}/products/{product_id}/creator/{creator_temp_id}/content/statistics",
+      "method": "GET",
+      "documentPath": "get-affiliate-campaign-creator-product-content-statistics-202508",
+      "updateTime": "1797923479",
+      "contentLength": 6786,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68c8ca1999b6170496e546a8",
+      "title": "Get Affiliate Campaign Creator Product Sample Status",
+      "path": "/affiliate_partner/202508/campaigns/{campaign_id}/products/{product_id}/creator/{creator_temp_id}/content/statistics/sample/status",
+      "method": "GET",
+      "documentPath": "get-affiliate-campaign-creator-product-sample-status-202508",
+      "updateTime": "1797923511",
+      "contentLength": 5446,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69c3d3c04412170497214481",
+      "title": "Search CAP Affiliate Orders",
+      "path": "/affiliate_partner/202603/cap_order/search",
+      "method": "POST",
+      "documentPath": "search-cap-affiliate-orders-202603",
+      "updateTime": "1797923163",
+      "contentLength": 21224,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69c3d3c26453bb04a3ed0513",
+      "title": "Search TAP Affiliate Orders",
+      "path": "/affiliate_partner/202603/orders/search",
+      "method": "POST",
+      "documentPath": "search-tap-affiliate-orders-202603",
+      "updateTime": "1797923138",
+      "contentLength": 16652,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18f47320082a02b55ff57a",
+      "title": "List Product Campaign Candidates",
+      "path": null,
+      "method": null,
+      "documentPath": "list-product-campaign-candidates-202612",
+      "updateTime": "1796797555",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18f475bada700289a5ec22",
+      "title": "Get Seller Campaign Join Configuration",
+      "path": null,
+      "method": null,
+      "documentPath": "get-seller-campaign-join-configuration-202612",
+      "updateTime": "1796797557",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18f476d4426202bfb40ac9",
+      "title": "Search Available Products",
+      "path": null,
+      "method": null,
+      "documentPath": "search-available-products-202612",
+      "updateTime": "1796797558",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18f4780c443102b180790d",
+      "title": "Join Platform Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "join-platform-campaign-202612",
+      "updateTime": "1796797560",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b18f47a20082a02b55ff60a",
+      "title": "Batch Add Selected Products",
+      "path": null,
+      "method": null,
+      "documentPath": "batch-add-selected-products-202612",
+      "updateTime": "1796797562",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b18f47cd6b36402ab1d5e40",
+      "title": "Create Selected Product Promotion Link",
+      "path": null,
+      "method": null,
+      "documentPath": "create-selected-product-promotion-link-202612",
+      "updateTime": "1796797564",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b18f47dac69f00282d5b174",
+      "title": "Remove Selected Product",
+      "path": null,
+      "method": null,
+      "documentPath": "remove-selected-product-202612",
+      "updateTime": "1796797565",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b18f480ee384902bae4ed58",
+      "title": "Search Selected Products",
+      "path": null,
+      "method": null,
+      "documentPath": "search-selected-products-202612",
+      "updateTime": "1796797570",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b18f4856e0fd402c1904ffc",
+      "title": "Join Seller Campaign",
+      "path": null,
+      "method": null,
+      "documentPath": "join-seller-campaign-202612",
+      "updateTime": "1796797573",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6697960798b0a502f89e3d00",
+      "title": "Affiliate Seller API overview",
+      "path": null,
+      "method": null,
+      "documentPath": "affiliate-seller-api-overview",
+      "updateTime": "1790005868",
+      "contentLength": 50787,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "672c6484c7ef47030de95f1f",
+      "title": "Get Open Collaboration Settings",
+      "path": "/affiliate_seller/202409/open_collaboration_settings",
+      "method": "GET",
+      "documentPath": "get-open-collaboration-settings-202409",
+      "updateTime": "1795530500",
+      "contentLength": 4090,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6656d987a0778602df27629e",
+      "title": "Edit Open Collaboration Settings",
+      "path": "/affiliate_seller/202405/open_collaboration_settings",
+      "method": "POST",
+      "documentPath": "edit-open-collaboration-settings-202405",
+      "updateTime": "1774409926",
+      "contentLength": 4285,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67287d60741d9402f83bf8ce",
+      "title": "Get Open Collaboration Sample Rules",
+      "path": "/affiliate_seller/202410/open_collaborations/sample_rules",
+      "method": "GET",
+      "documentPath": "get-open-collaboration-sample-rules-202410",
+      "updateTime": "1797923373",
+      "contentLength": 7139,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "67287d63696a9f02ffc05923",
+      "title": "Edit Open Collaboration Sample Rule",
+      "path": "/affiliate_seller/202410/open_collaborations/sample_rules",
+      "method": "POST",
+      "documentPath": "edit-open-collaboration-sample-rule-202410",
+      "updateTime": "1796214407",
+      "contentLength": 7175,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "677ce46dc3ba9502fd020bd9",
+      "title": "Create Open Collaboration",
+      "path": "/affiliate_seller/202412/open_collaborations",
+      "method": "POST",
+      "documentPath": "create-open-collaboration-202412",
+      "updateTime": "1795530579",
+      "contentLength": 4609,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "677ce46d8e882e030d4dec7a",
+      "title": "Search Open Collaborations",
+      "path": "/affiliate_seller/202412/open_collaborations/search",
+      "method": "POST",
+      "documentPath": "search-open-collaborations-202412",
+      "updateTime": "1795530588",
+      "contentLength": 9285,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "672c6485614cfe03224a6577",
+      "title": "Remove Open Collaboration",
+      "path": "/affiliate_seller/202409/open_collaborations/products/{product_id}",
+      "method": "DELETE",
+      "documentPath": "remove-open-collaboration-202409",
+      "updateTime": "1795530506",
+      "contentLength": 4208,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68c8c9f13f568504acb98d7c",
+      "title": "Get Open Collaboration Creator Content Details",
+      "path": "/affiliate_seller/202508/open_collaborations/creator_content_details",
+      "method": "GET",
+      "documentPath": "get-open-collaboration-creator-content-details-202508",
+      "updateTime": "1795530644",
+      "contentLength": 6439,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "66716aa19a01ec02e5b90513",
+      "title": "Seller Search Open Collaboration Products",
+      "path": "/affiliate_seller/202405/open_collaborations/products/search",
+      "method": "POST",
+      "documentPath": "seller-search-open-collaboration-products-202405",
+      "updateTime": "1795530493",
+      "contentLength": 10742,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68c8c9dba6ae03049b83ebc6",
+      "title": "Remove Creator From Open Collaboration Product",
+      "path": "/affiliate_seller/202508/open_collaborations/{open_collaboration_id}/remove_creator",
+      "method": "POST",
+      "documentPath": "remove-creator-from-open-collaboration-product-202508",
+      "updateTime": "1795530662",
+      "contentLength": 4293,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68c8c9d91ead21048edf5571",
+      "title": "Create Target Collaboration",
+      "path": "/affiliate_seller/202508/target_collaborations",
+      "method": "POST",
+      "documentPath": "create-target-collaboration-202508",
+      "updateTime": "1797923442",
+      "contentLength": 11760,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68c8c9db1b95f60490f5355e",
+      "title": "Search Target Collaborations",
+      "path": "/affiliate_seller/202508/target_collaborations/search",
+      "method": "POST",
+      "documentPath": "search-target-collaborations-202508",
+      "updateTime": "1797305822",
+      "contentLength": 9853,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68c8c9ddd435d6049a1ebd59",
+      "title": "Update Target Collaboration",
+      "path": "/affiliate_seller/202508/target_collaborations/{target_collaboration_id}",
+      "method": "PUT",
+      "documentPath": "update-target-collaboration-202508",
+      "updateTime": "1797923483",
+      "contentLength": 14176,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6729857b6672ad030898ba8b",
+      "title": "Remove Target Collaboration",
+      "path": "/affiliate_seller/202409/target_collaborations/{target_collaboration_id}",
+      "method": "DELETE",
+      "documentPath": "remove-target-collaboration-202409",
+      "updateTime": "1787896381",
+      "contentLength": 3550,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68c8c9eb35ae0604895ad5a6",
+      "title": "Query Target Collaboration Detail",
+      "path": "/affiliate_seller/202508/target_collaborations/{target_collaboration_id}",
+      "method": "GET",
+      "documentPath": "query-target-collaboration-detail-202508",
+      "updateTime": "1797923458",
+      "contentLength": 16904,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6791db764ddec3030b395150",
+      "title": "Get Conversation List",
+      "path": "/affiliate_seller/202412/conversations",
+      "method": "GET",
+      "documentPath": "get-conversation-list-202412",
+      "updateTime": "1797923288",
+      "contentLength": 5813,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6791db7678625303154781d4",
+      "title": "Get Creator Conversation Messages",
+      "path": "/affiliate_seller/202412/conversation/{conversation_id}/messages",
+      "method": "GET",
+      "documentPath": "get-creator-conversation-messages-202412",
+      "updateTime": "1797923319",
+      "contentLength": 6065,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6791db78bd083702fd2d3a47",
+      "title": "Get Latest Unread Messages",
+      "path": "/affiliate_seller/202412/conversations/messages/list/newest",
+      "method": "GET",
+      "documentPath": "get-latest-unread-messages-202412",
+      "updateTime": "1795530564",
+      "contentLength": 4656,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68c8c9ec5c61db0495090a2c",
+      "title": "Get or Create Creator Conversation",
+      "path": "/affiliate_seller/202508/conversations",
+      "method": "POST",
+      "documentPath": "get-or-create-creator-conversation-202508",
+      "updateTime": "1797923423",
+      "contentLength": 5666,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "690d5b20e059b3049f13fac2",
+      "title": "Upload Message Image",
+      "path": "/affiliate_seller/202511/images/upload",
+      "method": "POST",
+      "documentPath": "upload-message-image-202511",
+      "updateTime": "1795530725",
+      "contentLength": 3744,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6791db76bd083702fd2d3a37",
+      "title": "Send IM Message",
+      "path": "/affiliate_seller/202412/conversations/{conversation_id}/messages",
+      "method": "POST",
+      "documentPath": "send-im-message-202412",
+      "updateTime": "1797923417",
+      "contentLength": 6314,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6791db761882810314a991a8",
+      "title": "Mark Conversations as Read",
+      "path": "/affiliate_seller/202412/conversatons/read",
+      "method": "POST",
+      "documentPath": "mark-conversations-as-read-202412",
+      "updateTime": "1797923513",
+      "contentLength": 4047,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "68c8c9ec35ae0604895ad5b7",
+      "title": "Search Sample Applications",
+      "path": "/affiliate_seller/202508/sample_applications/search",
+      "method": "POST",
+      "documentPath": "search-sample-applications-202508",
+      "updateTime": "1797923322",
+      "contentLength": 16088,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "687dc7d2150e8c04904469b5",
+      "title": "Review a Sample Application",
+      "path": "/affiliate_seller/202507/sample_applications/{application_id}/review",
+      "method": "POST",
+      "documentPath": "review-a-sample-application-202507",
+      "updateTime": "1795530605",
+      "contentLength": 4790,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "67287d5fe32c7f030d61c4e1",
+      "title": "Search Sample Application Fulfillments",
+      "path": "/affiliate_seller/202409/sample_applications/{application_id}/fulfillments/search",
+      "method": "POST",
+      "documentPath": "search-sample-application-fulfillments-202409",
+      "updateTime": "1797923432",
+      "contentLength": 6076,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "68d4e70b174916049db1c6c3",
+      "title": "Generate Target Collaboration Link",
+      "path": "/affiliate_seller/202509/target_collaboration/{target_collaboration_id}/link",
+      "method": "POST",
+      "documentPath": "generate-target-collaboration-link-202509",
+      "updateTime": "1774410696",
+      "contentLength": 3905,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69391189e7414a07534f140d",
+      "title": "Seller Get Sample Request Deeplink",
+      "path": "/affiliate_seller/202512/sample_applications/deeplink",
+      "method": "GET",
+      "documentPath": "seller-get-sample-request-deeplink-202512",
+      "updateTime": "1795530732",
+      "contentLength": 5121,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6722babac7ef47030dc00d11",
+      "title": "Search Seller Affiliate Orders",
+      "path": "/affiliate_seller/202410/orders/search",
+      "method": "POST",
+      "documentPath": "search-seller-affiliate-orders-202410",
+      "updateTime": "1795530532",
+      "contentLength": 15393,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69d76e0909fe9104a1d0d20e",
+      "title": "Create Compass Offline Export Task",
+      "path": "/affiliate_seller/202603/compass/offline_task",
+      "method": "POST",
+      "documentPath": "create-compass-offline-export-task-202603",
+      "updateTime": "1795530757",
+      "contentLength": 4473,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "69d76e0ac254ef04a0978a04",
+      "title": "Get Compass Task List",
+      "path": "/affiliate_seller/202603/compass/offline_tasks",
+      "method": "GET",
+      "documentPath": "get-compass-task-list-202603",
+      "updateTime": "1795530762",
+      "contentLength": 4060,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "69d76e0b795c1404903d2c6e",
+      "title": "Download Compass Task File",
+      "path": "/affiliate_seller/202603/compass/offline_tasks/{task_id}/file",
+      "method": "GET",
+      "documentPath": "download-compass-task-file-202603",
+      "updateTime": "1795530767",
+      "contentLength": 3573,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a28e0b26b0f380489195cb2",
+      "title": "Check Target Collaboration Conflicts",
+      "path": "/affiliate_seller/202605/target_collaborations/conflicts/check",
+      "method": "POST",
+      "documentPath": "check-target-collaboration-conflicts-202605",
+      "updateTime": "1797305823",
+      "contentLength": 4876,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a28e0b3b59ee4049ef4d3d5",
+      "title": "Resolve Target Collaboration Conflicts",
+      "path": "/affiliate_seller/202605/target_collaborations/conflicts/resolve",
+      "method": "POST",
+      "documentPath": "resolve-target-collaboration-conflicts-202605",
+      "updateTime": "1795530780",
+      "contentLength": 4922,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a7e88f5ab579f049ca09267",
+      "title": "Get Weekly Creator Outreach Records",
+      "path": "/affiliate_seller/202608/creator_outreach/records/query",
+      "method": "POST",
+      "documentPath": "get-weekly-creator-outreach-records-202608",
+      "updateTime": "1795530804",
+      "contentLength": 4341,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a7e88f6ee3a7804abb15744",
+      "title": "Get Inbox Category Counts",
+      "path": "/affiliate_seller/202608/conversations/group_counts",
+      "method": "GET",
+      "documentPath": "get-inbox-category-counts-202608",
+      "updateTime": "1795530798",
+      "contentLength": 3467,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a7e88f8bdb9cd047fe72c69",
+      "title": "Update Conversation Status",
+      "path": "/affiliate_seller/202608/conversations/{conversation_id}/status",
+      "method": "POST",
+      "documentPath": "update-conversation-status-202608",
+      "updateTime": "1787310765",
+      "contentLength": 3845,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a7e8904c22b1d049e735fe2",
+      "title": "Query Creator Promotion Details in Target Collaboration",
+      "path": "/affiliate_seller/202608/target_collaborations/creator_promotion_details/query",
+      "method": "POST",
+      "documentPath": "query-creator-promotion-details-in-target-collaboration-202608",
+      "updateTime": "1795530846",
+      "contentLength": 7981,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a83f49efdcbda0489749bac",
+      "title": "Upload Message Image V2",
+      "path": "/affiliate_seller/202608/media/upload",
+      "method": "POST",
+      "documentPath": "upload-message-image-v2-202608",
+      "updateTime": "1797485173",
+      "contentLength": 4068,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6a86e596af18c004bd11df79",
+      "title": "Get Weekly Creator Outreach Quota",
+      "path": "/affiliate_seller/202607/creator_outreach/quota",
+      "method": "GET",
+      "documentPath": "get-weekly-creator-outreach-quota-202607",
+      "updateTime": "1797923382",
+      "contentLength": 6611,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a86ed79c6ee7e04d0e8f6b6",
+      "title": "Get Marketplace Creator Performance",
+      "path": "/affiliate_seller/202608/marketplace_creators/{creator_user_id}",
+      "method": "GET",
+      "documentPath": "get-marketplace-creator-performance-202608",
+      "updateTime": "1797923400",
+      "contentLength": 23532,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a86ed7cee3a7804abf35d39",
+      "title": "Get Creator Marketplace Advanced Search Filters",
+      "path": "/affiliate_seller/202608/marketplace_creators/search/filter",
+      "method": "POST",
+      "documentPath": "get-creator-marketplace-advanced-search-filters-202608",
+      "updateTime": "1795530818",
+      "contentLength": 5589,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6a86ed7cbdb9cd047f292e48",
+      "title": "Search Creators in Creator Marketplace",
+      "path": "/affiliate_seller/202608/marketplace_creators/search",
+      "method": "POST",
+      "documentPath": "search-creators-in-creator-marketplace-202608",
+      "updateTime": "1797923362",
+      "contentLength": 20659,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6ad07b7b26401b04cdc8c13c",
+      "title": "Check Creator Outreach Eligibility",
+      "path": null,
+      "method": null,
+      "documentPath": "check-creator-outreach-eligibility-202610",
+      "updateTime": "1792047995",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b100d623254d502acc0692f",
+      "title": "Search Refundable Sample Applications",
+      "path": null,
+      "method": null,
+      "documentPath": "search-refundable-sample-applications-202612",
+      "updateTime": "1796214114",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b13362911bc5f02b2140119",
+      "title": "Search Seller Partner Campaigns",
+      "path": null,
+      "method": null,
+      "documentPath": "search-seller-partner-campaigns-202612",
+      "updateTime": "1796421161",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b13362b62c0e8029861f5fc",
+      "title": "Get Seller Partner Campaign Detail",
+      "path": null,
+      "method": null,
+      "documentPath": "get-seller-partner-campaign-detail-202612",
+      "updateTime": "1796421163",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b13362c11bc5f02b2140128",
+      "title": "Get Seller Partner Campaign Candidate Products",
+      "path": null,
+      "method": null,
+      "documentPath": "get-seller-partner-campaign-candidate-products-202612",
+      "updateTime": "1796421164",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b13362eac69f002829a0ae8",
+      "title": "Get Seller Partner Campaign Registered Products",
+      "path": null,
+      "method": null,
+      "documentPath": "get-seller-partner-campaign-registered-products-202612",
+      "updateTime": "1796421166",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b13362fbada7002896a2b02",
+      "title": "Register Seller Partner Campaign Products",
+      "path": null,
+      "method": null,
+      "documentPath": "register-seller-partner-campaign-products-202612",
+      "updateTime": "1796421167",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b20bdbcec0a9702c647ee46",
+      "title": "Check Seller Target Collaboration Eligibility",
+      "path": null,
+      "method": null,
+      "documentPath": "check-seller-target-collaboration-eligibility-202612",
+      "updateTime": "1797307836",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "6b20bdbe10721602a319917b",
+      "title": "Query Target Collaboration Commission History",
+      "path": null,
+      "method": null,
+      "documentPath": "query-target-collaboration-commission-history-202612",
+      "updateTime": "1797307838",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b20bdc03254d502ac6cf421",
+      "title": "Query Target Collaboration Content List",
+      "path": null,
+      "method": null,
+      "documentPath": "query-target-collaboration-content-list-202612",
+      "updateTime": "1797307840",
+      "contentLength": 0,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "6b20bdc194710d02a04742d2",
+      "title": "Recommend Creators for Target Collaboration",
+      "path": null,
+      "method": null,
+      "documentPath": "recommend-creators-for-target-collaboration-202612",
+      "updateTime": "1797307841",
+      "contentLength": 0,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "650ac12b4a0bb702c070e7c3",
+      "title": "Confirm Package Shipment",
+      "path": "/supply_chain/202309/packages/sync",
+      "method": "POST",
+      "documentPath": "confirm-package-shipment-202309",
+      "updateTime": "1797577780",
+      "contentLength": 7571,
+      "readOnlyCandidate": false
+    },
+    {
+      "documentId": "66d16405e584c402ffabf9b2",
+      "title": "Get Size Groups",
+      "path": "/gs_full_service_commodity/202408/size_groups",
+      "method": "GET",
+      "documentPath": "get-size-groups-202408",
+      "updateTime": "1795504106",
+      "contentLength": 3805,
+      "readOnlyCandidate": true
+    },
+    {
+      "documentId": "694385796ae5d8050a8e3248",
+      "title": "Upload File Init",
+      "path": "/open/202512/file/init",
+      "method": "POST",
+      "documentPath": "upload-file-init-202512",
+      "updateTime": "1795531284",
+      "contentLength": 5225,
+      "readOnlyCandidate": false
+    }
+  ]
+}

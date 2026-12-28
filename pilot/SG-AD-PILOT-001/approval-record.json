@@ -1,0 +1,28 @@
+{
+  "schema_version": "sg-ad-pilot-approval-record-v1",
+  "experiment_id": "SG-AD-PILOT-001",
+  "status": "pending",
+  "parameter_card_path": "pilot/SG-AD-PILOT-001/parameter-card.json",
+  "approved_parameter_card_sha256": null,
+  "approved_by": null,
+  "approved_at": null,
+  "approval_text": null,
+  "confirmation_checklist": {
+    "final_sku_confirmed": false,
+    "ad_account_currency_timezone_confirmed": false,
+    "objective_optimization_attribution_confirmed": false,
+    "creative_and_authorization_confirmed": false,
+    "platform_minimum_budget_and_legal_duration_confirmed": false,
+    "daily_and_total_cash_caps_confirmed": false,
+    "operator_approver_stop_operator_confirmed": false,
+    "official_ad_data_access_confirmed": false,
+    "preflight_report_reviewed": false
+  },
+  "launch_limits": {
+    "currency": "SGD",
+    "authorized_max_cash_spend_minor": "5000",
+    "no_budget_override": true,
+    "no_automatic_next_round": true
+  },
+  "notes": "This file is not an approval while status is pending. A later approval must bind the final parameter-card SHA-256 and cannot expand the S$50 cash cap."
+}

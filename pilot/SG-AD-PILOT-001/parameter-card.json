@@ -1,0 +1,165 @@
+{
+  "schema_version": "sg-ad-pilot-parameter-card-v1",
+  "experiment_id": "SG-AD-PILOT-001",
+  "status": "draft_pending_approval",
+  "created_at": "2026-12-22T11:18:00Z",
+  "updated_at": "2026-12-22T11:22:04Z",
+  "authorization": {
+    "scope": "SG single-store advertising technical micro-pilot",
+    "currency": "SGD",
+    "authorized_max_cash_spend_minor": "5000",
+    "technical_checkpoint_minor": "2500",
+    "grants_coupons_subsidies_expand_cap": false,
+    "preparation_authorized": true,
+    "launch_authorized_by_this_card": false,
+    "basis": "context/decisions/DEC-0003-sg-ad-tech-pilot.md"
+  },
+  "scope": {
+    "shop_count": 1,
+    "sku_count": 1,
+    "campaign_count": 1,
+    "ad_group_count": 1,
+    "ad_count": 1,
+    "creative_count": 1
+  },
+  "shop": {
+    "shop_id": "8647084055408379024",
+    "shop_name": "Beauty with you",
+    "region": "SG",
+    "currency": "SGD"
+  },
+  "sku": {
+    "sku_id": null,
+    "seller_sku": null,
+    "sku_name": null,
+    "candidate_rank": null,
+    "selection_reason": null,
+    "manual_eligibility_verified": false,
+    "purchasable_verified": false,
+    "inventory_verified": false,
+    "ad_eligible_verified": false
+  },
+  "ad_account": {
+    "ad_account_id": null,
+    "ad_account_name": null,
+    "currency": null,
+    "timezone": null,
+    "timezone_confirmed": false
+  },
+  "ad_entities": {
+    "campaign_id": null,
+    "campaign_name": null,
+    "ad_group_id": null,
+    "ad_group_name": null,
+    "ad_id": null,
+    "ad_name": null,
+    "objective": null,
+    "optimization_event": null,
+    "attribution_window": null,
+    "conversion_target": null,
+    "created": false,
+    "enabled": false
+  },
+  "product_mapping": {
+    "product_id": null,
+    "ad_account_product_anchor_id": null,
+    "anchor_verified": false
+  },
+  "creative": {
+    "creative_id": null,
+    "asset_name": null,
+    "asset_sha256": null,
+    "landing_destination": null,
+    "use_authorized": false,
+    "frozen": false
+  },
+  "budget": {
+    "preferred_days": 7,
+    "planned_days": null,
+    "daily_budget_minor": null,
+    "platform_total_budget_cap_minor": null,
+    "platform_minimum_daily_budget_minor": null,
+    "duration_decision_basis": null,
+    "platform_rule_confirmed": false,
+    "total_budget_enforcement_confirmed": false,
+    "cash_spend_stop_confirmed": false,
+    "billing_currency": "SGD",
+    "technical_checkpoint_action": "inspect data, mapping, and anomalies only; do not increase budget",
+    "hard_stop_action": "stop at cumulative authorized cash spend of S$50"
+  },
+  "execution": {
+    "planned_start_at": null,
+    "operator": null,
+    "approver": null,
+    "stop_operator": null,
+    "stop_method": null,
+    "stop_method_verified": false
+  },
+  "freeze": {
+    "price": true,
+    "promotion": true,
+    "commission": true,
+    "product_configuration": true,
+    "creative": true,
+    "targeting": true,
+    "objective": true,
+    "optimization_event": true,
+    "attribution_window": true,
+    "change_policy": "any necessary change is logged and may invalidate the single-variable run"
+  },
+  "measurement": {
+    "shop_baseline": "existing P1A platform data for the selected SKU",
+    "ad_data_path": null,
+    "ad_data_access_verified": false,
+    "official_export_required": true,
+    "canonical_contract": "pilot/SG-AD-PILOT-001/contracts/ad-daily-report-v1.md",
+    "ad_business_date_field": "business_date",
+    "shop_event_dates_kept_separate": true,
+    "required_ad_fields": [
+      "cash_spend_minor",
+      "reported_spend_minor",
+      "grant_applied_minor",
+      "coupon_applied_minor",
+      "subsidy_applied_minor",
+      "impressions",
+      "clicks",
+      "conversions",
+      "attributed_orders",
+      "attributed_gmv_minor"
+    ],
+    "post_stop_wait": "wait for the actual Ads Manager attribution window and completed-refund maturity",
+    "grant_or_coupon_effect_on_authorization": "never expands the S$50 cash cap"
+  },
+  "claims": {
+    "allow_true_profit": false,
+    "allow_break_even_roas": false,
+    "allow_pure_paid_incrementality": false,
+    "platform_roas_label": "Ads Manager reported ROAS, not profit"
+  },
+  "evidence_bindings": {
+    "design": {
+      "path": "docs/superpowers/specs/2026-12-22-sg-single-store-ad-micro-pilot-design.md",
+      "sha256": "5bfafaf490a0c66047f4207ee1c3634f3693a1489f70b36582a6f582da8fe14f"
+    },
+    "candidate_baseline": {
+      "path": "reports/SG-ad-pilot-candidates.json",
+      "sha256": "4dbf9a8657122797814656e54368e2e01b9f05025452b1ae8a620bdc76320500"
+    },
+    "creative_authorization": null,
+    "platform_budget_rule": null,
+    "ad_data_access": null
+  },
+  "approval": {
+    "record_path": "pilot/SG-AD-PILOT-001/approval-record.json",
+    "entity_creation_record_path": "pilot/SG-AD-PILOT-001/creation-approval-record.json",
+    "required_before_entity_creation": true,
+    "required_before_spend": true,
+    "status": "pending"
+  },
+  "limits": [
+    "true procurement, labor, storage, contribution profit, bank receipt, and net profit remain null",
+    "absence of recent refunds is not evidence of low risk",
+    "platform settlement contribution is not profit",
+    "one completed order line is not one unit"
+  ]
+}

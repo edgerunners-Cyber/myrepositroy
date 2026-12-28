@@ -1,0 +1,64 @@
+import { closePool, getPool } from '../lib/postgres.mjs';
+
+async function main() {
+  const pool = getPool();
+  const account = await pool.query(
+    `SELECT source_account_id::text, provider_code, enabled
+       FROM wms.source_account
+      WHERE provider_code = 'boostware'
+      ORDER BY created_at
+      LIMIT 1`,
+  );
+  const runs = await pool.query(
+    `SELECT dataset, status, started_at, completed_at, page_count,
+            request_count, record_count, inserted_count, unchanged_count,
+            failed_count, error_code
+       FROM wms.sync_run
+      ORDER BY started_at DESC
+      LIMIT 12`,
+  );
+  const observations = await pool.query(
+    `SELECT 'merchant' AS dataset, count(*)::bigint AS rows FROM wms.merchant_observation
+     UNION ALL SELECT 'warehouse', count(*)::bigint FROM wms.warehouse_source_record
+     UNION ALL SELECT 'item', count(*)::bigint FROM wms.item_source_record
+     UNION ALL SELECT 'inventory_balance', count(*)::bigint FROM wms.inventory_balance_observation
+     UNION ALL SELECT 'asn', count(*)::bigint FROM wms.inbound_order_observation
+     UNION ALL SELECT 'outbound_order', count(*)::bigint FROM wms.outbound_order_observation
+     UNION ALL SELECT 'package', count(*)::bigint FROM wms.shipment_package_observation
+     UNION ALL SELECT 'return', count(*)::bigint FROM wms.return_order_observation
+     ORDER BY dataset`,
+  );
+  const currentViews = await pool.query(
+    `SELECT 'merchant' AS dataset, count(*)::bigint AS rows FROM wms.merchant_current_v1
+     UNION ALL SELECT 'warehouse', count(*)::bigint FROM wms.warehouse_current_v1
+     UNION ALL SELECT 'item', count(*)::bigint FROM wms.item_current_v1
+     UNION ALL SELECT 'inventory_balance', count(*)::bigint FROM wms.inventory_balance_current_v1
+     UNION ALL SELECT 'asn', count(*)::bigint FROM wms.inbound_order_current_v1
+     UNION ALL SELECT 'outbound_order', count(*)::bigint FROM wms.outbound_order_current_v1
+     UNION ALL SELECT 'package', count(*)::bigint FROM wms.shipment_package_current_v1
+     UNION ALL SELECT 'return', count(*)::bigint FROM wms.return_order_current_v1
+     ORDER BY dataset`,
+  );
+  const objects = await pool.query(
+    `SELECT count(*)::bigint AS objects,
+            COALESCE(sum(byte_size), 0)::bigint AS bytes
+       FROM wms_raw.object`,
+  );
+  process.stdout.write(
+    `${JSON.stringify({
+      ok: true,
+      checked_at: new Date().toISOString(),
+      account: account.rows[0] ?? null,
+      runs: runs.rows,
+      observation_versions: observations.rows,
+      current_views: currentViews.rows,
+      raw_objects: objects.rows[0],
+    })}\n`,
+  );
+}
+
+try {
+  await main();
+} finally {
+  await closePool();
+}

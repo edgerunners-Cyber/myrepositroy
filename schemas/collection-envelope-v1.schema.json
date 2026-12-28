@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.codex/schemas/collection-envelope-v1.schema.json",
+  "title": "Standard read-only collection envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "envelopeId",
+    "connector",
+    "source",
+    "operation",
+    "dataset",
+    "resource",
+    "fetchedAt",
+    "response",
+    "pagination",
+    "raw",
+    "records"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "collection-envelope.v1" },
+    "envelopeId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "connector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,62}$" },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "accountRef"],
+      "properties": {
+        "system": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,62}$" },
+        "accountRef": { "type": "string", "pattern": "^[0-9]{1,30}$" }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "method", "endpoint"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,100}$" },
+        "method": { "const": "GET" },
+        "endpoint": {
+          "type": "string",
+          "pattern": "^/[A-Za-z0-9_./{}-]{1,500}$"
+        }
+      }
+    },
+    "dataset": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{1,120}$"
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "conversationId": { "type": ["string", "null"], "pattern": "^[0-9]{1,30}$" }
+      }
+    },
+    "fetchedAt": { "type": "string", "format": "date-time" },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["httpStatus", "apiCode", "apiMessage", "requestId"],
+      "properties": {
+        "httpStatus": { "type": "integer", "minimum": 100, "maximum": 599 },
+        "apiCode": { "type": ["integer", "null"] },
+        "apiMessage": { "type": ["string", "null"], "maxLength": 500 },
+        "requestId": { "type": ["string", "null"], "maxLength": 200 }
+      }
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pageNumber", "nextCursor"],
+      "properties": {
+        "pageNumber": { "type": "integer", "minimum": 1 },
+        "nextCursor": { "type": ["string", "null"], "maxLength": 1000 }
+      }
+    },
+    "raw": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "byteLength", "contentType"],
+      "properties": {
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "byteLength": { "type": "integer", "minimum": 0, "maximum": 5242880 },
+        "contentType": { "const": "application/json" }
+      }
+    },
+    "records": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "maxProperties": 32
+      }
+    }
+  }
+}

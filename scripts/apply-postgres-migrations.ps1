@@ -1,0 +1,105 @@
+param(
+    [string]$Database = 'tiktok_shop_platform',
+    [string]$Port = '55432',
+    [string]$ToolsRoot = 'D:\codex\tools\postgresql-18.7\pgsql',
+    [string]$ProjectRoot = 'D:\codex\projects\tiktok-shop-data-platform'
+)
+
+$ErrorView = 'ConciseView'
+Add-Type -AssemblyName System.Security.Cryptography.ProtectedData -ErrorAction Stop
+
+$vaultPath = Join-Path $ProjectRoot '.secrets\postgresql\postgres-superuser.dpapi'
+$psql = Join-Path $ToolsRoot 'bin\psql.exe'
+$createdb = Join-Path $ToolsRoot 'bin\createdb.exe'
+
+if (-not (Test-Path -LiteralPath $vaultPath -PathType Leaf)) {
+    throw "PostgreSQL credential vault missing: $vaultPath"
+}
+if (-not (Test-Path -LiteralPath $psql -PathType Leaf)) {
+    throw "psql missing: $psql"
+}
+
+$cipher = [IO.File]::ReadAllBytes($vaultPath)
+$plain = $null
+try {
+    $plainBytes = [Security.Cryptography.ProtectedData]::Unprotect(
+        $cipher,
+        $null,
+        [Security.Cryptography.DataProtectionScope]::CurrentUser
+    )
+    try {
+        $plain = [Text.Encoding]::UTF8.GetString($plainBytes)
+    }
+    finally {
+        [Array]::Clear($plainBytes, 0, $plainBytes.Length)
+    }
+    $env:PGPASSWORD = $plain
+
+    $exists = & $psql -X -h 127.0.0.1 -p $Port -U postgres -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname = '$Database'"
+    if ($LASTEXITCODE -ne 0) {
+        throw "database check failed with exit code $LASTEXITCODE"
+    }
+    if (($exists | Out-String).Trim() -ne '1') {
+        & $createdb -h 127.0.0.1 -p $Port -U postgres -E UTF8 -T template0 $Database
+        if ($LASTEXITCODE -ne 0) {
+            throw "createdb failed with exit code $LASTEXITCODE"
+        }
+    }
+
+    $migrationRoots = @(
+        [pscustomobject]@{
+            layer = 'data_platform'
+            path = Join-Path $ProjectRoot 'database\migrations'
+        },
+        [pscustomobject]@{
+            layer = 'business_platform'
+            path = Join-Path $ProjectRoot 'business-platform\migrations'
+        },
+        [pscustomobject]@{
+            layer = 'tool_factory'
+            path = Join-Path $ProjectRoot 'tool-factory\migrations'
+        },
+        [pscustomobject]@{
+            layer = 'operations_platform'
+            path = Join-Path $ProjectRoot 'operations-platform\migrations'
+        }
+    )
+    $migrations = @(
+        $migrationRoots | ForEach-Object {
+            $layer = $_.layer
+            $root = $_.path
+            if (-not (Test-Path -LiteralPath $root -PathType Container)) {
+                throw "Migration directory missing: $root"
+            }
+            Get-ChildItem -LiteralPath $root -File -Filter '*.sql' |
+                Sort-Object Name |
+                ForEach-Object {
+                    [pscustomobject]@{
+                        layer = $layer
+                        name = $_.Name
+                        full_name = $_.FullName
+                    }
+                }
+        }
+    )
+    $applied = @()
+    foreach ($migration in $migrations) {
+        & $psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $Port -U postgres -d $Database -f $migration.full_name
+        if ($LASTEXITCODE -ne 0) {
+            throw "migration failed: $($migration.layer)/$($migration.name), exit code $LASTEXITCODE"
+        }
+        $applied += "$($migration.layer)/$($migration.name)"
+    }
+
+    [pscustomobject]@{
+        database = $Database
+        applied = $applied
+        ok = $true
+    } | ConvertTo-Json -Compress
+}
+finally {
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    if ($cipher) {
+        [Array]::Clear($cipher, 0, $cipher.Length)
+    }
+}

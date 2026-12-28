@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="operator-csrf" content="__CSRF_TOKEN__">
+  <title>受控操作台</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f4f6f8;
+      --panel: #ffffff;
+      --ink: #18212b;
+      --muted: #5d6875;
+      --line: #d6dde4;
+      --accent: #0b6b57;
+      --danger: #a12626;
+      --warn: #8a5a00;
+      --soft: #eef6f3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main { max-width: 1180px; margin: 0 auto; padding: 22px; }
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    h3 { margin: 0 0 4px; font-size: 15px; }
+    p { margin: 0; }
+    .muted { color: var(--muted); }
+    .grid { display: grid; gap: 16px; }
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(24, 33, 43, .04);
+    }
+    .wide { grid-column: 1 / -1; }
+    .stack { display: grid; gap: 12px; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge.danger { color: var(--danger); background: #fbeeee; }
+    .badge.warn { color: var(--warn); background: #fff6df; }
+    .meta {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 3px 10px;
+      margin: 10px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .meta dd { margin: 0; overflow-wrap: anywhere; }
+    .meta dt { font-weight: 600; }
+    label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+    input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 9px;
+      color: var(--ink);
+      background: #fff;
+      font: inherit;
+    }
+    button {
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 7px 11px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #fff; color: var(--accent); }
+    button.danger { border-color: var(--danger); background: var(--danger); }
+    button.ghost-danger { background: #fff; color: var(--danger); border-color: var(--danger); }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .feedback {
+      min-height: 24px;
+      margin-bottom: 14px;
+      padding: 8px 11px;
+      border-radius: 7px;
+      background: #e9f2f8;
+      color: #174b6a;
+    }
+    .feedback:empty { display: none; }
+    .empty { color: var(--muted); padding: 10px 0; }
+    code { overflow-wrap: anywhere; }
+    @media (max-width: 760px) {
+      main { padding: 14px; }
+      .two { grid-template-columns: 1fr; }
+      header { align-items: stretch; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>受控操作台</h1>
+        <p class="muted">人工只做核对、批准、拒绝和下单指令。外部写入由独立控制面执行并回读。</p>
+      </div>
+      <button id="refresh" type="button" class="secondary">刷新当前状态</button>
+    </header>
+
+    <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+
+    <section class="grid two">
+      <article class="panel">
+        <h2>待审批业务卡</h2>
+        <p class="muted">批准时绑定当前卡片哈希和到期时间，不按标题模糊匹配。</p>
+        <div id="approvals" class="stack"></div>
+      </article>
+
+      <article class="panel">
+        <h2>创建人工指令</h2>
+        <p class="muted">只创建待处理业务卡，不直接调用 TikTok 或 Boostware。</p>
+        <form id="command-form" class="stack">
+          <label>指令类型
+            <select id="command-type" required></select>
+          </label>
+          <label>店铺 ID
+            <input id="command-shop" value="8647084055408379024" inputmode="numeric" autocomplete="off" required>
+          </label>
+          <label>业务引用 ID
+            <input id="command-reference" placeholder="数字业务 ID 或 UUID" autocomplete="off" required>
+          </label>
+          <div class="actions">
+            <button id="command-submit" type="submit">创建业务卡</button>
+          </div>
+        </form>
+      </article>
+
+      <article class="panel wide">
+        <h2>结果待人工确认</h2>
+        <p class="muted">外部结果不明时不会自动重试。先请求官方回读，再确认实际状态。</p>
+        <div id="safety-events" class="stack"></div>
+      </article>
+
+      <article class="panel wide">
+        <h2>最近结果摘要</h2>
+        <p class="muted">只显示公开摘要、状态和结果码，不显示日志、堆栈或原始载荷。</p>
+        <div id="recent-results" class="stack"></div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const csrfToken = document.querySelector('meta[name="operator-csrf"]').content;
+    const feedback = document.getElementById('feedback');
+    const approvalsElement = document.getElementById('approvals');
+    const safetyElement = document.getElementById('safety-events');
+    const resultsElement = document.getElementById('recent-results');
+    const refreshButton = document.getElementById('refresh');
+    const commandForm = document.getElementById('command-form');
+    const commandType = document.getElementById('command-type');
+    const commandShop = document.getElementById('command-shop');
+    const commandReference = document.getElementById('command-reference');
+    const commandSubmit = document.getElementById('command-submit');
+
+    let actionInFlight = false;
+
+    function setFeedback(message) {
+      feedback.textContent = message;
+    }
+
+    function addText(parent, tagName, text, className = '') {
+      const element = document.createElement(tagName);
+      element.textContent = text;
+      if (className) element.className = className;
+      parent.append(element);
+      return element;
+    }
+
+    function addMeta(list, label, value) {
+      addText(list, 'dt', label);
+      addText(list, 'dd', value);
+    }
+
+    function formatTime(value) {
+      if (!value) return '无';
+      const parsed = new Date(value);
+      return Number.isNaN(parsed.getTime()) ? '时间无效' : parsed.toLocaleString('zh-CN');
+    }
+
+    function idempotencyKey() {
+      return `operator-${crypto.randomUUID()}`;
+    }
+
+    async function apiGet(path) {
+      const response = await fetch(path, {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      const body = await response.json();
+      if (!response.ok || body.ok !== true) {
+        throw new Error(body.code || 'OPERATOR_READ_FAILED');
+      }
+      return body;
+    }
+
+    async function apiPost(path, body) {
+      const response = await fetch(path, {
+        method: 'POST',
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey(),
+          'X-Operator-Request': '1',
+          'X-CSRF-Token': csrfToken,
+        },
+        body: JSON.stringify(body),
+      });
+      const payload = await response.json();
+      if (!response.ok || payload.ok !== true) {
+        throw new Error(payload.code || 'OPERATOR_REQUEST_FAILED');
+      }
+      return payload;
+    }
+
+    async function runAction(label, work) {
+      if (actionInFlight) return;
+      actionInFlight = true;
+      refreshButton.disabled = true;
+      commandSubmit.disabled = true;
+      setFeedback(`${label}处理中。`);
+      try {
+        const result = await work();
+        setFeedback(`${label}完成：${result}`);
+      } catch (error) {
+        const code = typeof error?.message === 'string'
+          ? error.message.replace(/[^A-Z0-9_.:-]/gi, '_').slice(0, 120)
+          : 'OPERATOR_REQUEST_FAILED';
+        setFeedback(`${label}未完成，安全码：${code}。请刷新后核对当前状态。`);
+      } finally {
+        actionInFlight = false;
+        refreshButton.disabled = false;
+        commandSubmit.disabled = false;
+        await refreshState(false);
+      }
+    }
+
+    function renderApprovals(items) {
+      approvalsElement.replaceChildren();
+      if (items.length === 0) {
+        addText(approvalsElement, 'div', '当前没有待审批业务卡。', 'empty');
+        return;
+      }
+      items.forEach((item) => {
+        const card = addText(approvalsElement, 'section', '', 'card');
+        const head = document.createElement('div');
+        head.className = 'card-head';
+        addText(head, 'h3', item.summary);
+        addText(
+          head,
+          'span',
+          item.expired ? '已过期' : `风险 ${item.riskLevel}`,
+          item.expired ? 'badge danger' : 'badge',
+        );
+        card.append(head);
+
+        const meta = document.createElement('dl');
+        meta.className = 'meta';
+        addMeta(meta, '审批 ID', item.approvalId);
+        addMeta(meta, '卡片 ID', item.cardId);
+        addMeta(meta, '卡片类型', item.cardType);
+        addMeta(meta, '策略', item.policyCode);
+        addMeta(meta, '到期时间', formatTime(item.expiresAt));
+        addMeta(meta, '卡片哈希', item.cardSha256);
+        card.append(meta);
+
+        const reasonLabel = document.createElement('label');
+        reasonLabel.textContent = '人工决定原因';
+        const reasonInput = document.createElement('input');
+        reasonInput.maxLength = 500;
+        reasonInput.placeholder = '核对依据与决定原因';
+        reasonInput.autocomplete = 'off';
+        reasonLabel.append(reasonInput);
+        card.append(reasonLabel);
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+        const approve = document.createElement('button');
+        approve.type = 'button';
+        approve.textContent = '精确批准';
+        approve.disabled = item.expired;
+        const reject = document.createElement('button');
+        reject.type = 'button';
+        reject.className = 'ghost-danger';
+        reject.textContent = '拒绝';
+        reject.disabled = item.expired;
+        actions.append(approve, reject);
+        card.append(actions);
+
+        const decide = (decision) => {
+          const reason = reasonInput.value.trim();
+          if (!reason) {
+            setFeedback('请填写人工决定原因。');
+            reasonInput.focus();
+            return;
+          }
+          const prompt = decision === 'approved'
+            ? '确认精确批准当前卡片哈希和到期时间？批准后可能进入受控派发队列。'
+            : '确认拒绝当前业务卡？';
+          if (!window.confirm(prompt)) return;
+          approve.disabled = true;
+          reject.disabled = true;
+          void runAction('审批决定', async () => {
+            const payload = await apiPost(
+              `/api/approvals/${encodeURIComponent(item.approvalId)}/decision`,
+              {
+                decision,
+                expectedCardSha256: item.cardSha256,
+                expectedExpiresAt: item.expiresAt,
+                reason,
+              },
+            );
+            return `${payload.result.decision} / ${payload.result.outcome}`;
+          });
+        };
+        approve.addEventListener('click', () => decide('approved'));
+        reject.addEventListener('click', () => decide('rejected'));
+      });
+    }
+
+    function renderSafetyEvents(items) {
+      safetyElement.replaceChildren();
+      if (items.length === 0) {
+        addText(safetyElement, 'div', '当前没有待确认的安全事件。', 'empty');
+        return;
+      }
+      items.forEach((item) => {
+        const card = addText(safetyElement, 'section', '', 'card');
+        const head = document.createElement('div');
+        head.className = 'card-head';
+        addText(head, 'h3', '外部写入结果不明');
+        addText(head, 'span', item.status, 'badge warn');
+        card.append(head);
+
+        const meta = document.createElement('dl');
+        meta.className = 'meta';
+        addMeta(meta, '安全事件 ID', item.safetyEventId);
+        addMeta(meta, '业务卡 ID', item.cardId);
+        addMeta(meta, '派发 ID', item.dispatchId);
+        addMeta(meta, '执行 ID', item.executionId);
+        addMeta(meta, '事件类型', item.kind);
+        addMeta(meta, '发现时间', formatTime(item.createdAt));
+        card.append(meta);
+
+        const reasonLabel = document.createElement('label');
+        reasonLabel.textContent = '安全处置原因';
+        const reasonInput = document.createElement('input');
+        reasonInput.maxLength = 500;
+        reasonInput.placeholder = '说明回读证据或人工核对结论';
+        reasonInput.autocomplete = 'off';
+        reasonLabel.append(reasonInput);
+        card.append(reasonLabel);
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+        const definitions = [
+          ['request_readback', '请求官方回读', 'secondary'],
+          ['confirm_applied', '确认已生效', 'danger'],
+          ['confirm_not_applied', '确认未生效', 'ghost-danger'],
+        ];
+        const buttons = definitions.map(([action, label, className]) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = className;
+          button.textContent = label;
+          button.addEventListener('click', () => {
+            const reason = reasonInput.value.trim();
+            if (!reason) {
+              setFeedback('请填写安全处置原因。');
+              reasonInput.focus();
+              return;
+            }
+            if (
+              action !== 'request_readback'
+              && !window.confirm('确认人工核对结论？该操作会关闭或阻断当前安全事件。')
+            ) {
+              return;
+            }
+            buttons.forEach((candidate) => { candidate.disabled = true; });
+            void runAction('安全事件处置', async () => {
+              const payload = await apiPost(
+                `/api/safety-events/${encodeURIComponent(item.safetyEventId)}/action`,
+                { action, reason },
+              );
+              return `${payload.result.status}；自动重试允许=false`;
+            });
+          });
+          actions.append(button);
+          return button;
+        });
+        card.append(actions);
+      });
+    }
+
+    function renderRecentResults(items) {
+      resultsElement.replaceChildren();
+      if (items.length === 0) {
+        addText(resultsElement, 'div', '当前没有派发结果。', 'empty');
+        return;
+      }
+      items.forEach((item) => {
+        const card = addText(resultsElement, 'section', '', 'card');
+        const head = document.createElement('div');
+        head.className = 'card-head';
+        addText(head, 'h3', item.summary);
+        const terminal = ['succeeded', 'completed'].includes(item.outcome)
+          || ['completed'].includes(item.cardStatus);
+        addText(
+          head,
+          'span',
+          item.outcome || '等待结果',
+          terminal ? 'badge' : 'badge warn',
+        );
+        card.append(head);
+
+        const meta = document.createElement('dl');
+        meta.className = 'meta';
+        addMeta(meta, '业务卡 ID', item.cardId);
+        addMeta(meta, '派发 ID', item.dispatchId);
+        addMeta(meta, '卡片状态', item.cardStatus);
+        addMeta(meta, '派发状态', item.dispatchStatus);
+        addMeta(meta, '结果码', item.outcome || '等待结果');
+        addMeta(meta, '时间', formatTime(item.at));
+        card.append(meta);
+      });
+    }
+
+    function renderCommands(commands) {
+      const current = commandType.value;
+      commandType.replaceChildren();
+      commands.forEach((command) => {
+        const option = document.createElement('option');
+        option.value = command;
+        option.textContent = command;
+        commandType.append(option);
+      });
+      if (commands.includes(current)) commandType.value = current;
+    }
+
+    function renderState(state) {
+      renderApprovals(state.pendingApprovals || []);
+      renderSafetyEvents(state.safetyEvents || []);
+      renderRecentResults(state.recentResults || []);
+      renderCommands(state.commands || []);
+    }
+
+    async function refreshState(showError = true) {
+      if (actionInFlight) return;
+      refreshButton.disabled = true;
+      try {
+        const payload = await apiGet('/api/state');
+        renderState(payload.state);
+      } catch (error) {
+        if (showError) {
+          const code = typeof error?.message === 'string'
+            ? error.message.replace(/[^A-Z0-9_.:-]/gi, '_').slice(0, 120)
+            : 'OPERATOR_READ_FAILED';
+          setFeedback(`状态读取失败，安全码：${code}。`);
+        }
+      } finally {
+        if (!actionInFlight) refreshButton.disabled = false;
+      }
+    }
+
+    commandForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const command = commandType.value;
+      const shopId = commandShop.value.trim();
+      const referenceId = commandReference.value.trim();
+      if (!command || !shopId || !referenceId) {
+        setFeedback('请填写完整指令信息。');
+        return;
+      }
+      commandSubmit.disabled = true;
+      void runAction('创建人工指令', async () => {
+        const payload = await apiPost('/api/commands', {
+          command,
+          shopId,
+          referenceId,
+        });
+        commandReference.value = '';
+        return `${payload.result.cardId}；executionAuthorized=false`;
+      });
+    });
+
+    refreshButton.addEventListener('click', () => {
+      setFeedback('');
+      void refreshState(true);
+    });
+
+    void refreshState(true);
+  </script>
+</body>
+</html>

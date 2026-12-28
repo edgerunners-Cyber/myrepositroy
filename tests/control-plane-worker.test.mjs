@@ -1,0 +1,432 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ControlPlaneWorker } from '../lib/control-plane-worker.mjs';
+import { ControlPlaneHealth } from '../lib/control-plane-health.mjs';
+import {
+  LocalReadOnlyRecoveryHandlers,
+  OperationsWorker,
+} from '../operations-platform/worker.mjs';
+
+function fakeClient({ locked = true, queryError = null } = {}) {
+  const queries = [];
+  let released = 0;
+  const releaseArgs = [];
+  return {
+    queries,
+    releaseArgs,
+    get released() {
+      return released;
+    },
+    async query(sql, params) {
+      queries.push({ sql, params });
+      if (sql.includes('pg_try_advisory_lock')) {
+        if (queryError) throw queryError;
+        return { rows: [{ locked }] };
+      }
+      if (sql.includes('pg_advisory_unlock')) {
+        return { rows: [{ unlocked: true }] };
+      }
+      throw new Error(`Unexpected query: ${sql}`);
+    },
+    release(...args) {
+      released += 1;
+      releaseArgs.push(args);
+    },
+  };
+}
+
+function fakeFactory(events, { recoverError = null } = {}) {
+  let executions = 0;
+  return {
+    get executions() {
+      return executions;
+    },
+    async recoverInterrupted() {
+      events.push('recover');
+      if (recoverError) throw recoverError;
+      return { recoveredUnknown: 0 };
+    },
+    async receiveQueuedDispatches() {
+      events.push('receive');
+      return ['dispatch-1'];
+    },
+    async executeOne() {
+      events.push('execute');
+      executions += 1;
+      return { outcome: 'succeeded' };
+    },
+    async deliverResults() {
+      events.push('deliver');
+      return { delivered: 1 };
+    },
+    async runOnce() {
+      events.push('tool-run-once-forbidden');
+    },
+  };
+}
+
+function fakeOperations(events) {
+  let ingests = 0;
+  return {
+    get ingests() {
+      return ingests;
+    },
+    async ingestCurrentSignals() {
+      events.push('ingest');
+      ingests += 1;
+      return { inspected: 1, signals: 1 };
+    },
+    async runOnce(options) {
+      events.push('handle');
+      assert.deepEqual(options, { ingest: false });
+      return { handled: [] };
+    },
+  };
+}
+
+test('worker follows strict sequence and executes at most one approved job', async () => {
+  const client = fakeClient();
+  const events = [];
+  const factory = fakeFactory(events);
+  const operations = fakeOperations(events);
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: factory,
+    operationsWorker: operations,
+  });
+  const result = await worker.runOnce();
+  assert.equal(result.locked, true);
+  assert.equal(result.processed, true);
+  assert.deepEqual(events, [
+    'recover',
+    'receive',
+    'execute',
+    'deliver',
+    'ingest',
+    'handle',
+  ]);
+  assert.equal(factory.executions, 1);
+  assert.equal(operations.ingests, 1);
+  assert.equal(client.released, 1);
+  assert.equal(
+    client.queries.filter(({ sql }) => sql.includes('pg_advisory_unlock')).length,
+    1,
+  );
+});
+
+test('worker includes business routing, stage timings and health snapshot', async () => {
+  const client = fakeClient();
+  const events = [];
+  const businessWorker = {
+    async runOnce() {
+      events.push('business-route');
+      return { inspected: 1, routed: 1, failed: 0 };
+    },
+  };
+  const health = {
+    async snapshot() {
+      events.push('health');
+      return { receivedSignals: 0 };
+    },
+  };
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    businessWorker,
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    health,
+  });
+  const result = await worker.runOnce();
+  assert.deepEqual(events, [
+    'business-route',
+    'recover',
+    'receive',
+    'execute',
+    'deliver',
+    'ingest',
+    'handle',
+    'health',
+  ]);
+  assert.equal(result.routed.routed, 1);
+  assert.deepEqual(result.health, { receivedSignals: 0 });
+  for (const name of [
+    'businessRoute',
+    'toolRecover',
+    'toolReceive',
+    'toolExecute',
+    'toolDeliver',
+    'operationsIngest',
+    'operationsHandle',
+    'healthSnapshot',
+  ]) {
+    assert.equal(typeof result.stageMs[name], 'number');
+    assert.equal(result.stageMs[name] >= 0, true);
+  }
+});
+
+test('control-plane health normalizes counts and oldest-work ages', async () => {
+  const health = new ControlPlaneHealth({
+    pool: {
+      async query() {
+        return {
+          rows: [{
+            received_signals: '3',
+            oldest_received_at: new Date(Date.now() - 10_000).toISOString(),
+            open_cards: '2',
+            pending_approvals: '1',
+            oldest_approval_at: null,
+            queued_dispatches: '0',
+            oldest_dispatch_at: null,
+            open_safety_events: '0',
+            risky_results: '0',
+            blocked_jobs: '0',
+            undelivered_results: '0',
+            operations_signals_24h: '4',
+            open_cases: '1',
+            oldest_case_at: null,
+          }],
+        };
+      },
+    },
+  });
+  const snapshot = await health.snapshot();
+  assert.equal(snapshot.receivedSignals, 3);
+  assert.equal(snapshot.openCards, 2);
+  assert.equal(snapshot.pendingApprovals, 1);
+  assert.equal(snapshot.operationsSignals24h, 4);
+  assert.equal(snapshot.oldestApprovalAgeSeconds, null);
+  assert.equal(snapshot.oldestReceivedAgeSeconds >= 9, true);
+});
+
+test('worker skips all work and releases client when lock is held', async () => {
+  const client = fakeClient({ locked: false });
+  const events = [];
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+  });
+  assert.deepEqual(await worker.runOnce(), { locked: false, processed: false });
+  assert.deepEqual(events, []);
+  assert.equal(client.released, 1);
+  assert.equal(
+    client.queries.filter(({ sql }) => sql.includes('pg_advisory_unlock')).length,
+    0,
+  );
+});
+
+test('worker releases advisory lock and connection when dispatch stage throws', async () => {
+  const client = fakeClient();
+  const events = [];
+  const failure = new Error('synthetic recovery failure');
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events, { recoverError: failure }),
+    operationsWorker: fakeOperations(events),
+  });
+  await assert.rejects(() => worker.runOnce(), (error) => error === failure);
+  assert.deepEqual(events, ['recover']);
+  assert.equal(client.released, 1);
+  assert.equal(
+    client.queries.filter(({ sql }) => sql.includes('pg_advisory_unlock')).length,
+    1,
+  );
+});
+
+test('worker always releases connection when lock query fails', async () => {
+  const client = fakeClient({ queryError: new Error('database unavailable') });
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory([]),
+    operationsWorker: fakeOperations([]),
+  });
+  await assert.rejects(() => worker.runOnce(), /database unavailable/);
+  assert.equal(client.released, 1);
+  assert.equal(
+    client.queries.filter(({ sql }) => sql.includes('pg_advisory_unlock')).length,
+    0,
+  );
+});
+
+test('operations runOnce can skip a duplicate signal scan', async () => {
+  const queries = [];
+  const operationsWorker = new OperationsWorker({
+    pool: {
+      async query(sql) {
+        queries.push(sql);
+        if (sql.includes('FROM operations.case_file')) {
+          return { rows: [{ case_id: 'case-1' }] };
+        }
+        throw new Error(`Unexpected query: ${sql}`);
+      },
+    },
+    operations: {
+      async receiveSignal() {
+        throw new Error('receiveSignal must not run');
+      },
+      async handleCase(caseId) {
+        return { caseId, status: 'resolved' };
+      },
+    },
+  });
+  const result = await operationsWorker.runOnce({ ingest: false });
+  assert.deepEqual(result.ingested, { inspected: 0, signals: 0 });
+  assert.equal(result.handled.length, 1);
+  assert.equal(queries.length, 1);
+  assert.match(queries[0], /FROM operations\.case_file/);
+});
+
+test('worker reports failed advisory unlock instead of silently continuing', async () => {
+  const client = fakeClient();
+  const originalQuery = client.query;
+  client.query = async (sql, params) => {
+    if (sql.includes('pg_advisory_unlock')) {
+      return { rows: [{ unlocked: false }] };
+    }
+    return originalQuery(sql, params);
+  };
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory([]),
+    operationsWorker: fakeOperations([]),
+  });
+  await assert.rejects(
+    () => worker.runOnce(),
+    /advisory lock was not held at release/,
+  );
+  assert.equal(client.released, 1);
+  assert.equal(client.releaseArgs.length, 1);
+  assert.match(client.releaseArgs[0][0].message, /advisory lock was not held/);
+});
+
+test('operations ingest projects tool failures and collection anomalies idempotently', async () => {
+  const received = [];
+  const worker = new OperationsWorker({
+    pool: {
+      async query(sql) {
+        if (sql.includes("WHERE status = 'blocked_mapping'")) {
+          return {
+            rows: [{
+              job_id: '00000000-0000-4000-8000-000000000001',
+              plan_sha256: 'a'.repeat(64),
+              created_at: '2026-12-28T01:00:00.000Z',
+            }],
+          };
+        }
+        if (sql.includes("outcome IN ('outcome_unknown', 'failed_readback')")) {
+          return {
+            rows: [
+              {
+                execution_id: '00000000-0000-4000-8000-000000000002',
+                outcome: 'outcome_unknown',
+                finished_at: '2026-12-28T02:00:00.000Z',
+              },
+              {
+                execution_id: '00000000-0000-4000-8000-000000000003',
+                outcome: 'failed_readback',
+                finished_at: '2026-12-28T03:00:00.000Z',
+              },
+            ],
+          };
+        }
+        if (sql.includes('FROM tool_factory.result_outbox')) {
+          return {
+            rows: [{
+              result_id: '00000000-0000-4000-8000-000000000004',
+              delivery_attempts: 1,
+              created_at: '2026-12-28T04:00:00.000Z',
+            }],
+          };
+        }
+        if (sql.includes('FROM meta.ingestion_run')) {
+          return {
+            rows: [{
+              run_id: '00000000-0000-4000-8000-000000000005',
+              status: 'partial',
+              started_at: '2026-12-28T05:00:00.000Z',
+              completed_at: '2026-12-28T05:05:00.000Z',
+            }],
+          };
+        }
+        throw new Error(`Unexpected query: ${sql}`);
+      },
+    },
+    operations: {
+      async receiveSignal(input) {
+        received.push(input);
+        return { duplicate: false };
+      },
+    },
+  });
+  const result = await worker.ingestCurrentSignals();
+  assert.deepEqual(result, { inspected: 5, signals: 5 });
+  assert.deepEqual(
+    received.map(({ category, evidence, severity }) => ({
+      category,
+      code: evidence.code,
+      severity,
+    })),
+    [
+      {
+        category: 'mapping_blocked',
+        code: 'MAPPING_NOT_APPROVED',
+        severity: undefined,
+      },
+      {
+        category: 'outcome_unknown',
+        code: 'EXTERNAL_WRITE_OUTCOME_UNKNOWN',
+        severity: 'critical',
+      },
+      {
+        category: 'readback_failed',
+        code: 'OFFICIAL_READBACK_NOT_CONFIRMED',
+        severity: 'error',
+      },
+      {
+        category: 'result_delivery_failed',
+        code: 'RESULT_RECEIPT_DELIVERY_FAILED',
+        severity: undefined,
+      },
+      {
+        category: 'collection_anomaly',
+        code: 'COLLECTION_RUN_PARTIAL',
+        severity: 'warning',
+      },
+    ],
+  );
+  assert.equal(new Set(received.map(({ idempotencyKey }) => idempotencyKey)).size, 5);
+});
+
+test('read-only recovery never performs an external write and reports pending work', async () => {
+  const queries = [];
+  const handlers = new LocalReadOnlyRecoveryHandlers({
+    pool: {
+      async query(sql, params) {
+        queries.push({ sql, params });
+        if (sql.includes('JOIN operations.signal')) {
+          return {
+            rows: [{
+              idempotency_key:
+                'result-delivery:00000000-0000-4000-8000-000000000004',
+            }],
+          };
+        }
+        if (sql.includes('SELECT delivered_at FROM tool_factory.result_outbox')) {
+          return { rows: [{ delivered_at: null }] };
+        }
+        throw new Error(`Unexpected query: ${sql}`);
+      },
+    },
+    redeliverResults: async () => {},
+  });
+  const result = await handlers.resultDeliveryFailed({
+    caseId: '00000000-0000-4000-8000-000000000006',
+  });
+  assert.equal(result.healthy, false);
+  assert.equal(result.externalWritePerformed, false);
+  assert.match(result.evidenceSha256, /^[0-9a-f]{64}$/);
+  assert.equal(
+    queries.filter(({ sql }) => /INSERT|UPDATE|DELETE/i.test(sql)).length,
+    0,
+  );
+});

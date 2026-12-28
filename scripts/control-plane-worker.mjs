@@ -1,0 +1,176 @@
+import { CoreDpapiCredentialVault } from '../lib/core/dpapi-credential-vault.mjs';
+import { CoreEncryptedPayloadStore } from '../lib/core/encrypted-payload-store.mjs';
+import { closePool, getPool } from '../lib/postgres.mjs';
+import { ControlPlaneWorker } from '../lib/control-plane-worker.mjs';
+import { ControlPlaneHealth } from '../lib/control-plane-health.mjs';
+import { createWmsRuntime } from '../lib/wms/runtime.mjs';
+import { BusinessPlatformService } from '../business-platform/service.mjs';
+import { BusinessPlatformWorker } from '../business-platform/worker.mjs';
+import { OperationsPlatformService } from '../operations-platform/service.mjs';
+import {
+  LocalReadOnlyRecoveryHandlers,
+  OperationsWorker,
+} from '../operations-platform/worker.mjs';
+import {
+  OfficialToolReadback,
+  OfficialToolSender,
+} from '../tool-factory/official-adapters.mjs';
+import {
+  BusinessDispatchSource,
+  PostgresWmsMappingVerifier,
+  ToolFactoryService,
+} from '../tool-factory/service.mjs';
+
+const args = new Set(process.argv.slice(2));
+const knownArgs = new Set(['--once', '--watch']);
+const unknownArgs = [...args].filter(
+  (argument) => !knownArgs.has(argument) && !argument.startsWith('--interval-ms='),
+);
+if (unknownArgs.length > 0) {
+  process.stderr.write(`Unknown argument: ${unknownArgs[0]}\n`);
+  process.exit(2);
+}
+
+const intervalArg = process.argv
+  .slice(2)
+  .find((argument) => argument.startsWith('--interval-ms='));
+const intervalMs = intervalArg
+  ? Number(intervalArg.slice('--interval-ms='.length))
+  : 15_000;
+if (
+  !Number.isSafeInteger(intervalMs)
+  || intervalMs < 1_000
+  || intervalMs > 3_600_000
+) {
+  process.stderr.write('--interval-ms must be an integer from 1000 to 3600000\n');
+  process.exit(2);
+}
+
+function printJson(value) {
+  process.stdout.write(`${JSON.stringify(value)}\n`);
+}
+
+function safeError(error) {
+  const code = typeof error?.code === 'string'
+    ? error.code.replace(/[^A-Za-z0-9_.:-]/g, '_').slice(0, 120)
+    : 'CONTROL_PLANE_WORKER_FAILED';
+  const message = typeof error?.message === 'string'
+    ? error.message.replace(/[\r\n]+/g, ' ').slice(0, 500)
+    : 'Unknown worker error';
+  return { code, message };
+}
+
+function delay(milliseconds, signal) {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+    const timer = setTimeout(done, milliseconds);
+    function done() {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }
+    function onAbort() {
+      clearTimeout(timer);
+      done();
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function createRuntime(pool) {
+  const vault = new CoreDpapiCredentialVault();
+  const coreStore = new CoreEncryptedPayloadStore({
+    vault,
+    table: 'meta.encrypted_payload',
+  });
+  const businessStore = new CoreEncryptedPayloadStore({
+    vault,
+    table: 'business_platform.encrypted_payload',
+  });
+  const toolStore = new CoreEncryptedPayloadStore({
+    vault,
+    table: 'tool_factory.encrypted_payload',
+  });
+  void coreStore;
+
+  const businessPlatform = new BusinessPlatformService({
+    pool,
+    encryptedStore: businessStore,
+  });
+  const businessWorker = new BusinessPlatformWorker({
+    pool,
+    business: businessPlatform,
+  });
+  const wms = createWmsRuntime({ pool });
+  const prepareBoostwareToken = async () => wms.tokenManager.getAccessToken();
+  const sender = new OfficialToolSender({ prepareBoostwareToken });
+  const readback = new OfficialToolReadback({ prepareBoostwareToken });
+  const toolFactory = new ToolFactoryService({
+    pool,
+    encryptedStore: toolStore,
+    dispatchSource: new BusinessDispatchSource({
+      businessPool: pool,
+      businessStore,
+    }),
+    sender,
+    readback,
+    mappingVerifier: new PostgresWmsMappingVerifier({ pool }),
+    resultReceiver: businessPlatform,
+  });
+  const operations = new OperationsPlatformService({
+    pool,
+    businessPlatform,
+    handlers: new LocalReadOnlyRecoveryHandlers({
+      pool,
+      redeliverResults: () => toolFactory.deliverResults(),
+    }).handlers(),
+  });
+  const operationsWorker = new OperationsWorker({ pool, operations });
+  const health = new ControlPlaneHealth({ pool });
+  return new ControlPlaneWorker({
+    pool,
+    businessWorker,
+    toolFactory,
+    operationsWorker,
+    health,
+  });
+}
+
+const stopping = new AbortController();
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    if (!stopping.signal.aborted) stopping.abort();
+  });
+}
+
+const watch = args.has('--watch');
+let worker;
+let firstRun = true;
+try {
+  const pool = getPool();
+  worker = createRuntime(pool);
+  while (!stopping.signal.aborted && (watch || firstRun)) {
+    firstRun = false;
+    try {
+      const result = await worker.runOnce();
+      process.exitCode = 0;
+      printJson({ ok: true, result });
+    } catch (error) {
+      process.exitCode = 1;
+      printJson({ ok: false, error: safeError(error) });
+      if (!watch) break;
+    }
+    if (watch && !stopping.signal.aborted) {
+      await delay(intervalMs, stopping.signal);
+    }
+  }
+} catch (error) {
+  process.exitCode = 1;
+  process.stderr.write(
+    `control-plane worker failed: ${safeError(error).code}: ${safeError(error).message}\n`,
+  );
+} finally {
+  await closePool();
+}

@@ -1,0 +1,138 @@
+{
+  "fetchedAtUtc": "2026-12-22T08:13:45.218Z",
+  "documents": [
+    {
+      "name": "shop.authorization",
+      "id": "63fd7426715d622a338c4b31",
+      "title": "Get Authorized Shop",
+      "firstLine": "# Path: /api/shop/get_authorized_shop",
+      "contentLength": 4723
+    },
+    {
+      "name": "shop.active",
+      "id": "63fd7426715d622a338c4b3d",
+      "title": "Get Active Shop List",
+      "firstLine": "# Path: /api/seller/global/active_shops",
+      "contentLength": 3645
+    },
+    {
+      "name": "product.list",
+      "id": "63fd742b715d622a338c4bc2",
+      "title": "Get Product List",
+      "firstLine": "# Path: /api/products/search",
+      "contentLength": 10700
+    },
+    {
+      "name": "product.detail",
+      "id": "64a2797f4b474b0283d38e4b",
+      "title": "Get Product Detail",
+      "firstLine": "# Path: /api/products/details",
+      "contentLength": 13379
+    },
+    {
+      "name": "global-product.list",
+      "id": "63fd7435715d622a338c4d0f",
+      "title": "Get Global Product List",
+      "firstLine": "# Path: /api/product/global_products/search",
+      "contentLength": 8088
+    },
+    {
+      "name": "global-product.detail-202306",
+      "id": "64a278140a6c530282522a4a",
+      "title": "Get Global Product Detail",
+      "firstLine": "# Path: /api/product/global_products",
+      "contentLength": 8325
+    },
+    {
+      "name": "order.list",
+      "id": "63fd742f715d622a338c4c13",
+      "title": "Get Order List",
+      "firstLine": "# Path: /api/orders/search",
+      "contentLength": 6983
+    },
+    {
+      "name": "order.detail",
+      "id": "649a5eeb38158c02a43fc6b5",
+      "title": "Get Order Detail",
+      "firstLine": "# Path: /api/orders/detail/query",
+      "contentLength": 17532
+    },
+    {
+      "name": "return.list-v2",
+      "id": "64cb45ab526f390284d1e185",
+      "title": "Get Reverse Order List(V2)",
+      "firstLine": "# Path: /api/reverse/reverse_order/list",
+      "contentLength": 10227
+    },
+    {
+      "name": "package.detail",
+      "id": "63fd7431715d622a338c4c5e",
+      "title": "Get Package Detail",
+      "firstLine": "# Path: /api/fulfillment/detail",
+      "contentLength": 6794
+    },
+    {
+      "name": "package.search",
+      "id": "63fd7430715d622a338c4c4f",
+      "title": "Search Package",
+      "firstLine": "# Path: /api/fulfillment/search",
+      "contentLength": 5475
+    },
+    {
+      "name": "finance.settlements",
+      "id": "63fd7434715d622a338c4cd0",
+      "title": "Get Settlements",
+      "firstLine": "# Path: /api/finance/settlements/search",
+      "contentLength": 16698
+    },
+    {
+      "name": "finance.transactions",
+      "id": "63fd7434715d622a338c4cd3",
+      "title": "Get Transactions",
+      "firstLine": "# Path: /api/finance/transactions/search",
+      "contentLength": 5016
+    },
+    {
+      "name": "promotion.list",
+      "id": "63fd7439715d622a338c4d75",
+      "title": "Get Promotion List",
+      "firstLine": "# Path: /api/promotion/activity/list",
+      "contentLength": 5594
+    },
+    {
+      "name": "promotion.detail",
+      "id": "63fd7439715d622a338c4d7e",
+      "title": "Get Promotion Details",
+      "firstLine": "# Path: /api/promotion/activity/get",
+      "contentLength": 6490
+    },
+    {
+      "name": "category.list-202303",
+      "id": "647050199fe1f7028441a35f",
+      "title": "Get Categories",
+      "firstLine": "# Path: /api/products/categories",
+      "contentLength": 6245
+    },
+    {
+      "name": "brand.list",
+      "id": "63fd742c715d622a338c4bd7",
+      "title": "Get Brands",
+      "firstLine": "# Path: /api/products/brands",
+      "contentLength": 6157
+    },
+    {
+      "name": "warehouse.list",
+      "id": "63fd7432715d622a338c4c94",
+      "title": "Get Warehouse List",
+      "firstLine": "# Path: /api/logistics/get_warehouse_list",
+      "contentLength": 6351
+    },
+    {
+      "name": "signature",
+      "id": "63fd743c715d622a338c4e5d",
+      "title": "How to call TikTok Shop Open API",
+      "firstLine": "TikTok Shop Partner Center builds RESTful style API based on HTTP. This document will focus on the following topics for the developers before invoking the API.",
+      "contentLength": 6629
+    }
+  ]
+}

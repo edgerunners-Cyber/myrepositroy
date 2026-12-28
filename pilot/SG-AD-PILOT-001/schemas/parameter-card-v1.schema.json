@@ -1,0 +1,672 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sg-ad-pilot-parameter-card-v1.schema.json",
+  "title": "SG single-store advertising technical pilot parameter card",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "status",
+    "created_at",
+    "updated_at",
+    "authorization",
+    "scope",
+    "shop",
+    "sku",
+    "ad_account",
+    "ad_entities",
+    "product_mapping",
+    "creative",
+    "budget",
+    "execution",
+    "freeze",
+    "measurement",
+    "claims",
+    "evidence_bindings",
+    "approval",
+    "limits"
+  ],
+  "$defs": {
+    "nonEmpty": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nullableNonEmpty": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "nullableTimestamp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "nullablePositiveMinor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "evidenceBinding": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "sg-ad-pilot-parameter-card-v1"
+    },
+    "experiment_id": {
+      "const": "SG-AD-PILOT-001"
+    },
+    "status": {
+      "enum": [
+        "draft_pending_approval",
+        "frozen_for_paused_creation",
+        "frozen_pending_approval"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "currency",
+        "authorized_max_cash_spend_minor",
+        "technical_checkpoint_minor",
+        "grants_coupons_subsidies_expand_cap",
+        "preparation_authorized",
+        "launch_authorized_by_this_card",
+        "basis"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "currency": {
+          "const": "SGD"
+        },
+        "authorized_max_cash_spend_minor": {
+          "const": "5000"
+        },
+        "technical_checkpoint_minor": {
+          "const": "2500"
+        },
+        "grants_coupons_subsidies_expand_cap": {
+          "const": false
+        },
+        "preparation_authorized": {
+          "const": true
+        },
+        "launch_authorized_by_this_card": {
+          "const": false
+        },
+        "basis": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shop_count",
+        "sku_count",
+        "campaign_count",
+        "ad_group_count",
+        "ad_count",
+        "creative_count"
+      ],
+      "properties": {
+        "shop_count": {
+          "const": 1
+        },
+        "sku_count": {
+          "const": 1
+        },
+        "campaign_count": {
+          "const": 1
+        },
+        "ad_group_count": {
+          "const": 1
+        },
+        "ad_count": {
+          "const": 1
+        },
+        "creative_count": {
+          "const": 1
+        }
+      }
+    },
+    "shop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shop_id",
+        "shop_name",
+        "region",
+        "currency"
+      ],
+      "properties": {
+        "shop_id": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "shop_name": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "region": {
+          "const": "SG"
+        },
+        "currency": {
+          "const": "SGD"
+        }
+      }
+    },
+    "sku": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sku_id",
+        "seller_sku",
+        "sku_name",
+        "candidate_rank",
+        "selection_reason",
+        "manual_eligibility_verified",
+        "purchasable_verified",
+        "inventory_verified",
+        "ad_eligible_verified"
+      ],
+      "properties": {
+        "sku_id": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "seller_sku": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "sku_name": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "candidate_rank": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "selection_reason": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "manual_eligibility_verified": {
+          "type": "boolean"
+        },
+        "purchasable_verified": {
+          "type": "boolean"
+        },
+        "inventory_verified": {
+          "type": "boolean"
+        },
+        "ad_eligible_verified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ad_account": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ad_account_id",
+        "ad_account_name",
+        "currency",
+        "timezone",
+        "timezone_confirmed"
+      ],
+      "properties": {
+        "ad_account_id": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "ad_account_name": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "currency": {
+          "enum": [
+            "SGD",
+            null
+          ]
+        },
+        "timezone": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "timezone_confirmed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ad_entities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "campaign_id",
+        "campaign_name",
+        "ad_group_id",
+        "ad_group_name",
+        "ad_id",
+        "ad_name",
+        "objective",
+        "optimization_event",
+        "attribution_window",
+        "conversion_target",
+        "created",
+        "enabled"
+      ],
+      "properties": {
+        "campaign_id": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "campaign_name": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "ad_group_id": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "ad_group_name": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "ad_id": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "ad_name": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "objective": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "optimization_event": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "attribution_window": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "conversion_target": {
+          "enum": [
+            "TikTok Shop purchase",
+            null
+          ]
+        },
+        "created": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "const": false
+        }
+      }
+    },
+    "product_mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product_id",
+        "ad_account_product_anchor_id",
+        "anchor_verified"
+      ],
+      "properties": {
+        "product_id": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "ad_account_product_anchor_id": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "anchor_verified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "creative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "creative_id",
+        "asset_name",
+        "asset_sha256",
+        "landing_destination",
+        "use_authorized",
+        "frozen"
+      ],
+      "properties": {
+        "creative_id": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "asset_name": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "asset_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "landing_destination": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "use_authorized": {
+          "type": "boolean"
+        },
+        "frozen": {
+          "type": "boolean"
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preferred_days",
+        "planned_days",
+        "daily_budget_minor",
+        "platform_total_budget_cap_minor",
+        "platform_minimum_daily_budget_minor",
+        "duration_decision_basis",
+        "platform_rule_confirmed",
+        "total_budget_enforcement_confirmed",
+        "cash_spend_stop_confirmed",
+        "billing_currency",
+        "technical_checkpoint_action",
+        "hard_stop_action"
+      ],
+      "properties": {
+        "preferred_days": {
+          "const": 7
+        },
+        "planned_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 7
+        },
+        "daily_budget_minor": {
+          "$ref": "#/$defs/nullablePositiveMinor"
+        },
+        "platform_total_budget_cap_minor": {
+          "$ref": "#/$defs/nullablePositiveMinor"
+        },
+        "platform_minimum_daily_budget_minor": {
+          "$ref": "#/$defs/nullablePositiveMinor"
+        },
+        "duration_decision_basis": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "platform_rule_confirmed": {
+          "type": "boolean"
+        },
+        "total_budget_enforcement_confirmed": {
+          "type": "boolean"
+        },
+        "cash_spend_stop_confirmed": {
+          "type": "boolean"
+        },
+        "billing_currency": {
+          "const": "SGD"
+        },
+        "technical_checkpoint_action": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "hard_stop_action": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "planned_start_at",
+        "operator",
+        "approver",
+        "stop_operator",
+        "stop_method",
+        "stop_method_verified"
+      ],
+      "properties": {
+        "planned_start_at": {
+          "$ref": "#/$defs/nullableTimestamp"
+        },
+        "operator": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "approver": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "stop_operator": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "stop_method": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "stop_method_verified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "freeze": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "price",
+        "promotion",
+        "commission",
+        "product_configuration",
+        "creative",
+        "targeting",
+        "objective",
+        "optimization_event",
+        "attribution_window",
+        "change_policy"
+      ],
+      "properties": {
+        "price": {
+          "const": true
+        },
+        "promotion": {
+          "const": true
+        },
+        "commission": {
+          "const": true
+        },
+        "product_configuration": {
+          "const": true
+        },
+        "creative": {
+          "const": true
+        },
+        "targeting": {
+          "const": true
+        },
+        "objective": {
+          "const": true
+        },
+        "optimization_event": {
+          "const": true
+        },
+        "attribution_window": {
+          "const": true
+        },
+        "change_policy": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shop_baseline",
+        "ad_data_path",
+        "ad_data_access_verified",
+        "official_export_required",
+        "canonical_contract",
+        "ad_business_date_field",
+        "shop_event_dates_kept_separate",
+        "required_ad_fields",
+        "post_stop_wait",
+        "grant_or_coupon_effect_on_authorization"
+      ],
+      "properties": {
+        "shop_baseline": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "ad_data_path": {
+          "$ref": "#/$defs/nullableNonEmpty"
+        },
+        "ad_data_access_verified": {
+          "type": "boolean"
+        },
+        "official_export_required": {
+          "const": true
+        },
+        "canonical_contract": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "ad_business_date_field": {
+          "const": "business_date"
+        },
+        "shop_event_dates_kept_separate": {
+          "const": true
+        },
+        "required_ad_fields": {
+          "type": "array",
+          "minItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        },
+        "post_stop_wait": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "grant_or_coupon_effect_on_authorization": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allow_true_profit",
+        "allow_break_even_roas",
+        "allow_pure_paid_incrementality",
+        "platform_roas_label"
+      ],
+      "properties": {
+        "allow_true_profit": {
+          "const": false
+        },
+        "allow_break_even_roas": {
+          "const": false
+        },
+        "allow_pure_paid_incrementality": {
+          "const": false
+        },
+        "platform_roas_label": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
+    "evidence_bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "design",
+        "candidate_baseline",
+        "creative_authorization",
+        "platform_budget_rule",
+        "ad_data_access"
+      ],
+      "properties": {
+        "design": {
+          "$ref": "#/$defs/evidenceBinding"
+        },
+        "candidate_baseline": {
+          "$ref": "#/$defs/evidenceBinding"
+        },
+        "creative_authorization": {
+          "$ref": "#/$defs/evidenceBinding"
+        },
+        "platform_budget_rule": {
+          "$ref": "#/$defs/evidenceBinding"
+        },
+        "ad_data_access": {
+          "$ref": "#/$defs/evidenceBinding"
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_path",
+        "entity_creation_record_path",
+        "required_before_entity_creation",
+        "required_before_spend",
+        "status"
+      ],
+      "properties": {
+        "record_path": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "entity_creation_record_path": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "required_before_entity_creation": {
+          "const": true
+        },
+        "required_before_spend": {
+          "const": true
+        },
+        "status": {
+          "const": "pending"
+        }
+      }
+    },
+    "limits": {
+      "type": "array",
+      "minItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/nonEmpty"
+      }
+    }
+  }
+}

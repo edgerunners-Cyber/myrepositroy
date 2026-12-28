@@ -1,0 +1,564 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { WmsMappingService } from '../lib/wms/core/mapping-service.mjs';
+import {
+  auditWmsConnectionCoverage,
+  normalizeConnectionCoverage,
+  wmsConnectionCoverageInternals,
+} from '../lib/wms/core/connection-coverage.mjs';
+import {
+  WMS_RECONCILIATION_CODES,
+  wmsReconciliationInternals,
+} from '../lib/wms/core/reconciliation-service.mjs';
+
+const {
+  compareFulfillment,
+  compareInventory,
+  scaled4,
+  scaledText,
+  summarize,
+} = wmsReconciliationInternals;
+
+function mockPool() {
+  const queries = [];
+  let connected = 0;
+  const client = {
+    query: async (sql) => {
+      queries.push(sql);
+      return { rows: [] };
+    },
+    release: () => {},
+  };
+  return {
+    queries,
+    get connected() {
+      return connected;
+    },
+    pool: {
+      query: async () => ({ rows: [] }),
+      connect: async () => {
+        connected += 1;
+        return client;
+      },
+    },
+  };
+}
+
+function compare({
+  tiktok = [],
+  items = [],
+  balances = [],
+  mappings = [],
+  authorities = [],
+  maxAgeMinutes = 30,
+} = {}) {
+  return compareInventory({
+    tiktok,
+    items,
+    balances,
+    mappings,
+    authorities,
+    now: new Date('2026-12-28T03:00:00.000Z'),
+    maxAgeMinutes,
+  });
+}
+
+const fresh = '2026-12-28T02:55:00.000Z';
+const stale = '2026-12-28T02:00:00.000Z';
+const mapping = {
+  mapping_id: 11,
+  tiktok_product_id: 'tp-1',
+  tiktok_sku_id: 'ts-1',
+  external_product_id: 'wp-1',
+  external_sku: 'ws-1',
+  evidence: { rule: 'exact_sku_match_only' },
+  reviewed_by: 'owner',
+  reviewed_at: fresh,
+};
+const tiktokSku = {
+  product_id: 'tp-1',
+  sku_id: 'ts-1',
+  seller_sku: 'SKU-A',
+  inventory_quantity: '10',
+  record_hash: 'a'.repeat(64),
+  fetched_at: fresh,
+};
+const wmsItem = {
+  observation_id: 21,
+  external_product_id: 'wp-1',
+  external_sku: 'ws-1',
+  record_hash: 'b'.repeat(64),
+  fetched_at: fresh,
+};
+const authority = {
+  authority_id: 31,
+  inventory_segment: 'sellable',
+  external_warehouse_id: 'warehouse-1',
+};
+const balance = {
+  observation_id: 41,
+  external_warehouse_id: 'warehouse-1',
+  external_product_id: 'wp-1',
+  external_sku: 'ws-1',
+  available_quantity: '10.0000',
+  record_hash: 'c'.repeat(64),
+  fetched_at: fresh,
+};
+const codes = (compared) => compared.results.map((row) => row.result_code);
+
+test('SKU mapping review rejects batch IDs before opening a transaction', async () => {
+  const mocked = mockPool();
+  const service = new WmsMappingService({ pool: mocked.pool });
+  await assert.rejects(
+    service.reviewSkuMapping({
+      mappingIds: ['1', '2'],
+      decision: 'approved',
+      reviewedBy: 'owner',
+      evidence: { ticket: 'review-1' },
+    }),
+    /batch review is forbidden/,
+  );
+  assert.equal(mocked.connected, 0);
+  assert.deepEqual(mocked.queries, []);
+});
+
+test('SKU mapping review requires reviewer and evidence', async () => {
+  const mocked = mockPool();
+  const service = new WmsMappingService({ pool: mocked.pool });
+  await assert.rejects(
+    service.reviewSkuMapping({
+      mappingId: '11',
+      decision: 'approved',
+      reviewedBy: ' ',
+      evidence: { ticket: 'review-1' },
+    }),
+    /reviewedBy must be a non-empty string/,
+  );
+  await assert.rejects(
+    service.reviewSkuMapping({
+      mappingId: '11',
+      decision: 'approved',
+      reviewedBy: 'owner',
+      evidence: {},
+    }),
+    /evidence must be a non-empty object/,
+  );
+  assert.equal(mocked.connected, 0);
+});
+
+test('approved inventory authority requires explicit warehouse scope', async () => {
+  const queries = [];
+  const client = {
+    query: async (sql) => {
+      queries.push(sql);
+      if (sql.includes('SELECT authority_id')) {
+        return {
+          rows: [{
+            authority_id: '31',
+            status: 'proposed',
+            shop_id: 'shop-1',
+            physical_warehouse_id: null,
+            external_warehouse_id: null,
+          }],
+        };
+      }
+      return { rows: [] };
+    },
+    release: () => {},
+  };
+  const service = new WmsMappingService({
+    pool: { query: async () => ({ rows: [] }), connect: async () => client },
+  });
+
+  await assert.rejects(
+    service.reviewInventoryAuthority({
+      mappingId: '31',
+      decision: 'approved',
+      reviewedBy: 'owner',
+      evidence: { ticket: 'review-2' },
+    }),
+    /requires warehouse scope/,
+  );
+  assert.equal(queries.some((sql) => /\bUPDATE\s+wms\.inventory_authority/.test(sql)), false);
+  assert.equal(queries.some((sql) => /ROLLBACK/.test(sql)), true);
+});
+
+test('exact WMS candidate generation is unique, read-only and never auto-approved', async () => {
+  const queries = [];
+  const pool = {
+    connect: async () => ({}),
+    query: async (sql, params = []) => {
+      queries.push({ sql, params });
+      return { rows: [] };
+    },
+  };
+  const service = new WmsMappingService({ pool });
+  await service.proposeExactSkuMappings({
+    shopId: 'shop-1',
+    sourceAccountId: '00000000-0000-0000-0000-000000000001',
+  });
+  await service.proposeExactOrderLinks({
+    shopId: 'shop-1',
+    sourceAccountId: '00000000-0000-0000-0000-000000000001',
+  });
+  await service.proposeExactPackageLinks({
+    shopId: 'shop-1',
+    sourceAccountId: '00000000-0000-0000-0000-000000000001',
+  });
+
+  const [sku, order, shipment] = queries.map((item) => item.sql);
+  assert.equal(queries.length, 3);
+  assert.equal(sku.includes('matched_value'), false);
+  assert.equal(sku.includes("'approved'"), true);
+  assert.match(sku, /tiktok_candidate_count = 1[\s\S]*wms_candidate_count = 1/);
+  assert.match(sku, /status IN \('proposed', 'approved'\)/);
+  assert.match(sku, /status IN \('rejected', 'retired'\)/);
+  assert.match(order, /WHERE source_account_id = \$2::uuid\s+AND marketplace = 'TIKTOK'/);
+  assert.match(order, /t\.order_id = w\.order_number/);
+  assert.match(order, /status IN \([\s\S]*'proposed', 'approved', 'rejected', 'retired'/);
+  assert.match(order, /'proposed',[\s\S]*now\(\)/);
+  assert.match(shipment, /core\.order_package_snapshot/);
+  assert.match(shipment, /core\.fulfillment_package_snapshot/);
+  assert.match(shipment, /t\.package_id = w\.marketplace_package_id/);
+  assert.match(shipment, /status IN \([\s\S]*'proposed', 'approved', 'rejected', 'retired'/);
+  assert.match(shipment, /'proposed',[\s\S]*now\(\)/);
+});
+
+test('connection coverage is counts-only and audit performs SELECT queries only', async () => {
+  const selected = normalizeConnectionCoverage({
+    sku: {
+      tiktok_total: '10',
+      wms_total: '9',
+      unique_candidates: '4',
+      approved: '0',
+      seller_sku: 'SECRET_SKU',
+      evidence: 'SECRET_EVIDENCE',
+    },
+    return: {
+      tiktok_total: '3',
+      wms_total: '2',
+      direct_candidates: '2',
+      direct_identifier_available: true,
+    },
+    inventoryAuthority: {
+      inventory_warehouses: '5',
+      covered_warehouses: '2',
+      warehouse_id: 'SECRET_WAREHOUSE',
+    },
+  });
+  assert.equal(selected.sku.unique_candidates, 4);
+  assert.equal(selected.sku.unmatched_tiktok_records, 0);
+  assert.equal(selected.return.direct_candidates, 2);
+  assert.equal(selected.return.direct_identifier_available, false);
+  assert.equal(selected.return.requires_parent_order_link, true);
+  assert.equal(selected.inventoryAuthority.missing_warehouses, 3);
+  assert.equal(JSON.stringify(selected).includes('SECRET'), false);
+
+  const queries = [];
+  const result = await auditWmsConnectionCoverage({
+    shopId: 'shop-1',
+    sourceAccountId: '00000000-0000-0000-0000-000000000001',
+    pool: {
+      query: async (sql) => {
+        queries.push(sql);
+        return { rows: [] };
+      },
+    },
+  });
+  assert.equal(queries.length, 5);
+  assert.equal(
+    queries.every(
+      (sql) =>
+        /\bSELECT\b/.test(sql) &&
+        !/\b(INSERT|UPDATE|DELETE|MERGE|TRUNCATE)\b/.test(sql) &&
+        !/work_order/i.test(sql),
+    ),
+    true,
+  );
+  assert.equal(result.return.direct_identifier_available, false);
+  assert.equal(
+    Object.values(wmsConnectionCoverageInternals).every(
+      (sql) => !/\b(INSERT|UPDATE|DELETE|MERGE|TRUNCATE)\b/.test(sql),
+    ),
+    true,
+  );
+});
+
+test('inventory comparison reports both unmapped sides', () => {
+  const compared = compare({ tiktok: [tiktokSku], items: [wmsItem] });
+  const found = codes(compared);
+  assert.equal(found.includes(WMS_RECONCILIATION_CODES.unmappedTikTokSku), true);
+  assert.equal(found.includes(WMS_RECONCILIATION_CODES.unmappedWmsSku), true);
+  assert.equal(compared.source_counts.approved_mappings, 0);
+});
+
+test('reconciliation summary counts unmatched rows without NaN', () => {
+  const summary = summarize([
+    { result_code: WMS_RECONCILIATION_CODES.unmappedTikTokSku },
+    { result_code: WMS_RECONCILIATION_CODES.unmappedWmsSku },
+    { result_code: WMS_RECONCILIATION_CODES.sourceStale },
+  ]);
+  assert.deepEqual(summary, {
+    matchedCount: 0,
+    differenceCount: 1,
+    unmatchedCount: 2,
+    byCode: {
+      [WMS_RECONCILIATION_CODES.unmappedTikTokSku]: 1,
+      [WMS_RECONCILIATION_CODES.unmappedWmsSku]: 1,
+      [WMS_RECONCILIATION_CODES.sourceStale]: 1,
+    },
+  });
+
+  assert.deepEqual(
+    summarize(
+      [{ result_code: WMS_RECONCILIATION_CODES.unmappedTikTokSku }],
+      { matchedCount: 2, differenceCount: 0, unmatchedCount: 0 },
+    ),
+    {
+      matchedCount: 2,
+      differenceCount: 0,
+      unmatchedCount: 0,
+      byCode: { [WMS_RECONCILIATION_CODES.unmappedTikTokSku]: 1 },
+    },
+  );
+});
+
+test('inventory comparison reports stale, scope and null values separately', () => {
+  const staleResult = compare({
+    tiktok: [{ ...tiktokSku, fetched_at: stale }],
+    items: [wmsItem],
+    balances: [balance],
+    mappings: [mapping],
+    authorities: [authority],
+  });
+  assert.equal(codes(staleResult).includes(WMS_RECONCILIATION_CODES.sourceStale), true);
+
+  const scopeResult = compare({
+    tiktok: [tiktokSku],
+    items: [wmsItem],
+    mappings: [mapping],
+  });
+  assert.equal(
+    codes(scopeResult).includes(WMS_RECONCILIATION_CODES.warehouseScopeMismatch),
+    true,
+  );
+
+  const nullResult = compare({
+    tiktok: [tiktokSku],
+    items: [wmsItem],
+    balances: [{ ...balance, available_quantity: null }],
+    mappings: [mapping],
+    authorities: [authority],
+  });
+  assert.equal(codes(nullResult).includes(WMS_RECONCILIATION_CODES.nullValue), true);
+});
+
+test('inventory comparison uses exact fixed-point arithmetic and reports mismatch', () => {
+  assert.equal(scaled4('10.0000'), scaled4('10'));
+  assert.notEqual(scaled4('9.9999'), scaled4('10'));
+  assert.equal(scaledText(scaled4('9.9999')), '9.9999');
+
+  const equalResult = compare({
+    tiktok: [tiktokSku],
+    items: [wmsItem],
+    balances: [balance],
+    mappings: [mapping],
+    authorities: [authority],
+  });
+  assert.equal(
+    codes(equalResult).includes(WMS_RECONCILIATION_CODES.quantityMismatch),
+    false,
+  );
+
+  const mismatchResult = compare({
+    tiktok: [tiktokSku],
+    items: [wmsItem],
+    balances: [{ ...balance, available_quantity: '9.9999' }],
+    mappings: [mapping],
+    authorities: [authority],
+  });
+  assert.equal(
+    codes(mismatchResult).includes(WMS_RECONCILIATION_CODES.quantityMismatch),
+    true,
+  );
+});
+
+test('outbound reconciliation requires explicit approved links and preserves null quantities', () => {
+  const compared = compareFulfillment('outbound_order', {
+    headers: [{
+      external_order_id: 'wo-1',
+      order_number: 'tk-1',
+      fetched_at: fresh,
+    }],
+    lines: [{
+      external_order_id: 'wo-1',
+      external_line_id: 'wol-1',
+      ordered_quantity: '2.0000',
+      allocated_quantity: null,
+      shipped_quantity: null,
+      cancelled_quantity: null,
+      fetched_at: fresh,
+    }],
+    packages: [{
+      external_package_id: 'wp-1',
+      external_order_id: 'wo-1',
+      fetched_at: fresh,
+    }],
+    tiktokOrders: [{ order_id: 'tk-1' }],
+    links: [{
+      link_id: 1,
+      left_domain: 'wms',
+      left_record_type: 'outbound_order',
+      left_record_key: 'tk-1',
+      right_domain: 'tiktok',
+      right_record_type: 'order',
+      right_record_key: 'tk-1',
+      status: 'approved',
+    }],
+    now: new Date('2026-12-28T03:00:00.000Z'),
+    maxAgeMinutes: 30,
+  });
+  assert.equal(compared.matchedCount, 1);
+  assert.equal(compared.unmatchedCount, 0);
+  assert.equal(
+    codes(compared).includes(WMS_RECONCILIATION_CODES.approvedLinkMissing),
+    false,
+  );
+  assert.equal(
+    codes(compared).includes(WMS_RECONCILIATION_CODES.fieldMissing),
+    true,
+  );
+});
+
+test('outbound reconciliation does not match unapproved or fuzzy identifiers', () => {
+  const compared = compareFulfillment('outbound_order', {
+    headers: [{
+      external_order_id: 'wo-1',
+      order_number: 'wo-1',
+      fetched_at: fresh,
+    }],
+    lines: [{
+      external_order_id: 'wo-1',
+      external_line_id: 'wol-1',
+      ordered_quantity: '2.0000',
+      allocated_quantity: '2.0000',
+      shipped_quantity: '2.0000',
+      cancelled_quantity: '0.0000',
+      fetched_at: fresh,
+    }],
+    packages: [{
+      external_package_id: 'wo-1',
+      external_order_id: 'wo-1',
+      fetched_at: fresh,
+    }],
+    tiktokOrders: [{ order_id: 'wo-1' }],
+    links: [{
+      link_id: 1,
+      left_domain: 'wms',
+      left_record_type: 'outbound_order',
+      left_record_key: 'wo-1',
+      right_domain: 'tiktok',
+      right_record_type: 'order',
+      right_record_key: 'wo-1',
+      status: 'proposed',
+    }],
+    now: new Date('2026-12-28T03:00:00.000Z'),
+    maxAgeMinutes: 30,
+  });
+  assert.equal(compared.matchedCount, 0);
+  assert.equal(compared.unmatchedCount, 1);
+  assert.equal(
+    codes(compared).includes(WMS_RECONCILIATION_CODES.approvedLinkMissing),
+    true,
+  );
+  assert.equal(
+    codes(compared).includes(WMS_RECONCILIATION_CODES.orphanRecord),
+    false,
+  );
+});
+
+test('return reconciliation reports missing receipt identifiers instead of guessing links', () => {
+  const compared = compareFulfillment('return', {
+    headers: [{
+      external_return_id: 'wr-1',
+      external_original_order_id: 'wo-1',
+      external_warehouse_id: 'wh-1',
+      fetched_at: fresh,
+    }],
+    lines: [{
+      external_return_id: 'wr-1',
+      external_return_line_id: 'wrl-1',
+      requested_quantity: '1.0000',
+      received_quantity: '1.0000',
+      accepted_quantity: '1.0000',
+      rejected_quantity: '0.0000',
+      quarantined_quantity: null,
+      fetched_at: fresh,
+    }],
+    receiptLines: [{
+      external_grr_id: 'grr-1',
+      external_receipt_line_id: 'grrl-1',
+      external_return_id: 'wr-1',
+      external_return_line_id: null,
+      received_quantity: '1.0000',
+      accepted_quantity: '1.0000',
+      rejected_quantity: '0.0000',
+      quarantined_quantity: null,
+      fetched_at: fresh,
+    }],
+    tiktokReturns: [{ return_id: 'tk-r-1' }],
+    links: [],
+    now: new Date('2026-12-28T03:00:00.000Z'),
+    maxAgeMinutes: 30,
+  });
+  const missing = compared.results.filter(
+    (row) => row.result_code === WMS_RECONCILIATION_CODES.fieldMissing,
+  );
+  assert.equal(
+    missing.some(
+      (row) =>
+        row.record_type === 'wms_return_receipt_line' &&
+        row.expected_facts.field === 'external_return_line_id',
+    ),
+    true,
+  );
+  assert.equal(
+    compared.results.some(
+      (row) =>
+        row.result_code === WMS_RECONCILIATION_CODES.orphanRecord &&
+        row.record_type === 'wms_return_receipt_line',
+    ),
+    false,
+  );
+});
+
+test('inbound reconciliation reports orphan lines and zero-line headers separately', () => {
+  const compared = compareFulfillment('inbound', {
+    headers: [
+      { external_asn_id: 'asn-1', fetched_at: fresh },
+      { external_asn_id: 'asn-2', fetched_at: fresh },
+    ],
+    lines: [{
+      external_asn_id: 'missing-asn',
+      external_line_id: 'asnl-1',
+      expected_quantity: '1.0000',
+      received_quantity: '1.0000',
+      accepted_quantity: '1.0000',
+      rejected_quantity: '0.0000',
+      quarantined_quantity: null,
+      fetched_at: fresh,
+    }],
+    receiptLines: [],
+    now: new Date('2026-12-28T03:00:00.000Z'),
+    maxAgeMinutes: 30,
+  });
+  assert.equal(
+    codes(compared).includes(WMS_RECONCILIATION_CODES.orphanRecord),
+    true,
+  );
+  assert.equal(
+    codes(compared).includes(WMS_RECONCILIATION_CODES.childRecordMissing),
+    true,
+  );
+  assert.equal(compared.matchedCount, 0);
+});

@@ -1,0 +1,400 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codex.local/schemas/ads/file-exports/tiktok-seller-center-gmv-max-creative-report-zh-cn-v1.schema.json",
+  "title": "TikTok Seller Center GMV Max creative report (zh-CN file export) canonical row v1",
+  "description": "Canonical row derived from one creative-material row in a TikTok Seller Center GMV Max Creative data workbook. The contract preserves source decimal strings, identifiers as text, null placeholders, and source-reported zero ratios that have no economic denominator.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "decimalAmount": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$"
+    },
+    "nullableRate": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_id",
+    "intake_id",
+    "report_family",
+    "campaign_id",
+    "campaign_id_source",
+    "campaign_id_filename_match",
+    "reported_window_start",
+    "reported_window_end",
+    "window_source",
+    "window_boundary_semantics",
+    "source_sheet",
+    "source_row_number",
+    "creative_id",
+    "creative_id_raw",
+    "creative_material",
+    "campaign_name",
+    "platform_product_id",
+    "product_title",
+    "tiktok_account_raw",
+    "creative_type",
+    "creative_type_raw",
+    "publish_time_local_text",
+    "publish_time_raw",
+    "publish_time_timezone_semantics",
+    "reported_cost_amount",
+    "attributed_sku_order_count",
+    "reported_average_order_cost_amount",
+    "reported_gross_revenue_amount",
+    "reported_roi",
+    "zero_order_cost_ratios_source_zero",
+    "product_ad_impressions",
+    "product_ad_clicks",
+    "product_ad_ctr",
+    "ad_conversion_rate",
+    "video_2s_view_rate",
+    "video_6s_view_rate",
+    "video_25pct_view_rate",
+    "video_50pct_view_rate",
+    "video_75pct_view_rate",
+    "video_completion_rate",
+    "authorization_type",
+    "authorization_type_raw",
+    "creative_source",
+    "creative_source_raw",
+    "exploration_secondary_status",
+    "status",
+    "alliance_reported_cost_amount",
+    "currency_code"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "tiktok-seller-center-gmv-max-creative-report-zh-cn-v1"
+    },
+    "intake_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "report_family": {
+      "const": "creative_data"
+    },
+    "campaign_id": {
+      "type": "string",
+      "pattern": "^[0-9]{1,32}$"
+    },
+    "campaign_id_source": {
+      "const": "source_column"
+    },
+    "campaign_id_filename_match": {
+      "const": true
+    },
+    "reported_window_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "reported_window_end": {
+      "type": "string",
+      "format": "date"
+    },
+    "window_source": {
+      "const": "filename"
+    },
+    "window_boundary_semantics": {
+      "const": "not established by file contents; endpoints and timezone remain unverified"
+    },
+    "source_sheet": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_row_number": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "creative_id": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]{1,32}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "creative_id_raw": {
+      "type": "string",
+      "minLength": 1
+    },
+    "creative_material": {
+      "type": "string",
+      "minLength": 1
+    },
+    "campaign_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platform_product_id": {
+      "type": "string",
+      "pattern": "^[0-9]{1,32}$"
+    },
+    "product_title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tiktok_account_raw": {
+      "type": "string"
+    },
+    "creative_type": {
+      "enum": [
+        "product_card",
+        "video"
+      ]
+    },
+    "creative_type_raw": {
+      "enum": [
+        "商品卡片",
+        "视频"
+      ]
+    },
+    "publish_time_local_text": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "publish_time_raw": {
+      "type": "string",
+      "minLength": 1
+    },
+    "publish_time_timezone_semantics": {
+      "const": "unverified source text; no timezone conversion applied"
+    },
+    "reported_cost_amount": {
+      "$ref": "#/$defs/decimalAmount"
+    },
+    "attributed_sku_order_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reported_average_order_cost_amount": {
+      "$ref": "#/$defs/decimalAmount"
+    },
+    "reported_gross_revenue_amount": {
+      "$ref": "#/$defs/decimalAmount"
+    },
+    "reported_roi": {
+      "$ref": "#/$defs/decimalAmount"
+    },
+    "zero_order_cost_ratios_source_zero": {
+      "type": "boolean"
+    },
+    "product_ad_impressions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "product_ad_clicks": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "product_ad_ctr": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "ad_conversion_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "video_2s_view_rate": {
+      "$ref": "#/$defs/nullableRate"
+    },
+    "video_6s_view_rate": {
+      "$ref": "#/$defs/nullableRate"
+    },
+    "video_25pct_view_rate": {
+      "$ref": "#/$defs/nullableRate"
+    },
+    "video_50pct_view_rate": {
+      "$ref": "#/$defs/nullableRate"
+    },
+    "video_75pct_view_rate": {
+      "$ref": "#/$defs/nullableRate"
+    },
+    "video_completion_rate": {
+      "$ref": "#/$defs/nullableRate"
+    },
+    "authorization_type": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "authorization_type_raw": {
+      "type": "string",
+      "minLength": 1
+    },
+    "creative_source": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "creative_source_raw": {
+      "type": "string"
+    },
+    "exploration_secondary_status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "alliance_reported_cost_amount": {
+      "$ref": "#/$defs/decimalAmount"
+    },
+    "currency_code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  },
+  "x-source-header-map": {
+    "作品 ID": [
+      "creative_id_raw",
+      "creative_id"
+    ],
+    "创意素材": [
+      "creative_material"
+    ],
+    "推广系列ID": [
+      "campaign_id"
+    ],
+    "广告计划名称": [
+      "campaign_name"
+    ],
+    "SPU ID": [
+      "platform_product_id"
+    ],
+    "商品名称": [
+      "product_title"
+    ],
+    "TikTok 账号": [
+      "tiktok_account_raw"
+    ],
+    "创意作品类型": [
+      "creative_type_raw",
+      "creative_type"
+    ],
+    "发布时间": [
+      "publish_time_raw",
+      "publish_time_local_text"
+    ],
+    "成本": [
+      "reported_cost_amount"
+    ],
+    "SKU 订单数": [
+      "attributed_sku_order_count"
+    ],
+    "平均下单成本": [
+      "reported_average_order_cost_amount"
+    ],
+    "总收入": [
+      "reported_gross_revenue_amount"
+    ],
+    "ROI": [
+      "reported_roi"
+    ],
+    "商品广告曝光数": [
+      "product_ad_impressions"
+    ],
+    "商品广告点击数": [
+      "product_ad_clicks"
+    ],
+    "商品广告点击率": [
+      "product_ad_ctr"
+    ],
+    "广告转化率": [
+      "ad_conversion_rate"
+    ],
+    "广告视频播放达 2 秒播放率": [
+      "video_2s_view_rate"
+    ],
+    "广告视频播放达 6 秒播放率": [
+      "video_6s_view_rate"
+    ],
+    "广告视频播放达 25% 播放率": [
+      "video_25pct_view_rate"
+    ],
+    "广告视频播放达 50% 播放率": [
+      "video_50pct_view_rate"
+    ],
+    "广告视频播放达 75% 播放率": [
+      "video_75pct_view_rate"
+    ],
+    "广告视频完播率": [
+      "video_completion_rate"
+    ],
+    "授权类型": [
+      "authorization_type_raw",
+      "authorization_type"
+    ],
+    "创意作品来源": [
+      "creative_source_raw",
+      "creative_source"
+    ],
+    "探索二级状态": [
+      "exploration_secondary_status"
+    ],
+    "状态": [
+      "status"
+    ],
+    "成本（联盟）": [
+      "alliance_reported_cost_amount"
+    ],
+    "货币": [
+      "currency_code"
+    ]
+  },
+  "x-source-workbook-contract": {
+    "sheet_name": "Sheet1",
+    "header_row": 1,
+    "first_data_row": 2,
+    "source_locale": "zh-CN",
+    "money_and_order_cost_and_roi_in_source": "text_decimal",
+    "identifiers_in_source": "text_digits",
+    "counts_in_source": "integer",
+    "rates_in_source": "number",
+    "unavailable_token_rule": "N/A and - become null only in normalized nullable fields; raw source text is retained in the paired *_raw property",
+    "blank_rule": "blank becomes null only in normalized nullable fields; the raw blank string is retained in creative_source_raw",
+    "zero_order_ratio_rule": "source 0.00 average order cost and ROI remain 0.00 and are flagged when attributed_sku_order_count is zero"
+  },
+  "x-row-identity-candidate": [
+    "campaign_id",
+    "platform_product_id",
+    "creative_type",
+    "creative_id"
+  ],
+  "x-row-identity-status": "candidate; product cards require creative_type plus source row because creative_id is not applicable; cross-window uniqueness is not established"
+}

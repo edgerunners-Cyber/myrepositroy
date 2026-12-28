@@ -1,0 +1,53 @@
+{
+  "schema_version": "ad-daily-canonical-report-v1",
+  "evidence_class": "synthetic_example_not_evidence",
+  "report_purpose": "campaign_performance",
+  "experiment_id": "SYNTHETIC-NOT-EVIDENCE",
+  "acquired_at": "2026-12-22T00:00:00Z",
+  "source": {
+    "system": "TikTok Ads Manager",
+    "acquisition_method": "synthetic_example",
+    "original_evidence": {
+      "relative_path": "pilot/SG-AD-PILOT-001/examples/synthetic-example.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "size_bytes": 1,
+      "exported_at": "2026-12-22T00:00:00Z"
+    }
+  },
+  "account": {
+    "ad_account_id": "SYNTHETIC-ACCOUNT-NOT-EVIDENCE",
+    "currency": "SGD",
+    "timezone": "Asia/Singapore"
+  },
+  "rows": [
+    {
+      "record_key": "synthetic-row-1",
+      "business_date": "2026-12-22",
+      "shop_id": "SYNTHETIC-SHOP",
+      "sku_id": "SYNTHETIC-SKU",
+      "seller_sku": "SYNTHETIC-SELLER-SKU",
+      "campaign_id": "SYNTHETIC-CAMPAIGN",
+      "campaign_status": "NOT_EVIDENCE",
+      "ad_group_id": "SYNTHETIC-AD-GROUP",
+      "ad_id": "SYNTHETIC-AD",
+      "objective": "SYNTHETIC",
+      "optimization_event": "SYNTHETIC",
+      "attribution_window": "SYNTHETIC",
+      "product_anchor_id": "SYNTHETIC-ANCHOR",
+      "creative_id": "SYNTHETIC-CREATIVE",
+      "source_row_locator": "synthetic-example.json:rows[0]",
+      "reported_spend_minor": "0",
+      "cash_spend_minor": "0",
+      "grant_applied_minor": "0",
+      "coupon_applied_minor": "0",
+      "subsidy_applied_minor": "0",
+      "impressions": "0",
+      "clicks": "0",
+      "conversions": "0",
+      "attributed_orders": "0",
+      "attributed_gmv_minor": "0",
+      "daily_budget_minor": "0",
+      "total_budget_minor": "0"
+    }
+  ]
+}
