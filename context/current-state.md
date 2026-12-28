@@ -1,6 +1,6 @@
 # 当前状态
 
-更新时间：2026-12-28T08:46:00.000Z
+更新时间：2026-12-28T09:09:16.923Z
 
 ## 阶段与门禁
 
@@ -35,6 +35,9 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
 - 活跃采集、绑定器、运维台投影锁定 `7528350747533623314`；旧账户仅历史证据。
 - Identity item-time 游标仅恢复已处理至少一个 item 页的 checkpoint；`pages_processed=0`
   的历史空页时间戳被忽略，空页且 `has_more=true` 直接标记官方契约异常。
+- TikTok 官方身份素材源限制与采集器故障已分离。仅 `identity_unavailable` 和
+  `empty_page_without_item_time_cursor` 归为源限制；其他失败仍使 run 变为
+  `partial` 并返回非零退出码。源限制保留错误、游标与范围清单，后续继续复测。
 
 ## 仓库域（多服务商 WMS）
 
@@ -84,12 +87,18 @@ Ads 只读增量：reports 30 分钟，metadata/entities 每日，identity 每�
 
 ## 最近验证
 
-- `2026-12-28` 身份素材分页验收：144 个 `VIDEO`/`CAROUSEL` 范围 138 成功；6 个为官方
-  `40002` 身份不可用 2 个、空页 `has_more=true` 契约异常 4 个。`test:ads` 23/23、
+- `2026-12-28` 身份素材分页验收：权威 run
+  `4ff71f7b-851b-4d64-816f-f1ef3e2324aa` 为 `succeeded`，144 个
+  `VIDEO`/`CAROUSEL` 范围 138 成功；6 个为官方 `40002` 身份不可用 2 个、
+  空页 `has_more=true` 契约异常 4 个；`collector_failures=0`、`calls=7`。
+  `test:ads` 25/25、`test:ops` 18/18、
   `test:ads-workflow` 47/47、`test:control-plane` 54/54、`test:context` 9/9 通过；
-  `context:audit` 0 错，作用域一致性 `mismatches=[]`。证据 `EV-SG-AD-IDENTITY-PAGINATION-001`。
+  `context:audit` 0 错，作用域一致性 `mismatches=[]`。证据
+  `EV-SG-AD-IDENTITY-SOURCE-LIMITATIONS-001`。
 - `2026-12-28` 控制面真实数据库烟测通过：外部写入 `0`，失败执行和采集异常均升级人工。
-  18/18 数据流 `fresh`，`late=0`、`stale=0`、`never=0`，完整性 0 问题；仅剩 1 条
-  `ads.account.identity_videos` P2 工单 `8`。
+  18/18 数据流 `fresh`，`late=0`、`stale=0`、`failed=0`、`never=0`，完整性 0 问题。
+  A1 维护周期已将 P2 工单 `8` 自动置为 `resolved`；标准 worker 将旧 case
+  `e30f2c72-f9de-4a1f-87d8-ba0ecf0dd217` 自动收敛为
+  `verified_healthy`。开放工单 0、开放 case 0、运行中 run 0。
 - 最终验收通过：`EV-PLATFORM-FINAL-VERIFICATION-001`；未执行真实广告写入、预算调整或投放。
 

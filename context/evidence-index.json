@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T08:42:29.887Z",
+  "updated_at": "2026-12-28T09:09:16.923Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -678,6 +678,28 @@
         "verified_at": "2026-12-28T08:42:29.887Z"
       },
       "summary": "官方身份素材分页：144 个 VIDEO/CAROUSEL 范围中 138 个成功；6 个剩余范围为官方 40002 身份不可用 2 个、官方空页 has_more=true 契约异常 4 个；18/18 数据流 fresh，完整性 0 问题；广告 23/23、工作流 47/47、控制面 54/54、上下文 9/9 通过，真实外部写入 0"
+    },
+    {
+      "id": "EV-SG-AD-IDENTITY-SOURCE-LIMITATIONS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/tiktok-ads-identity-source-limitations-verification-20261228.json",
+      "sha256": "3f31c91905a037dc8ca16ae1c8a565b7de2d41b99835d0aae8dcb819b4e08470",
+      "size_bytes": 2342,
+      "report_version": "tiktok-ads-identity-source-limitations-verification-v1",
+      "generated_at": "2026-12-28T09:09:16.923Z",
+      "data_as_of": {
+        "advertiser_id": "7528350747533623314",
+        "collector_finished_at": "2026-12-28T09:06:10.115Z",
+        "maintenance_checked_at": "2026-12-28T09:09:16.923Z"
+      },
+      "validation": {
+        "status": "passed_with_official_limits",
+        "assertion_count": 5,
+        "command": "node scripts/collect-tiktok-ads-official-incremental.mjs --profile=identity --identity-concurrency=2 --progress; node scripts/ops-maintenance.mjs --run-once; npm run control-plane:worker -- --once; npm run test:ads; npm run test:ops; npm run test:ads-workflow; npm run test:control-plane; npm run test:context; npm run context:audit",
+        "verified_at": "2026-12-28T09:09:16.923Z"
+      },
+      "summary": "官方身份素材源限制与采集器故障已分离；权威 run succeeded，138 成功、6 个官方源限制、collector_failures 0；A1 自动将 P2 工单 8 置为 resolved，worker 自动将旧 case 收敛为 verified_healthy；18/18 数据流 fresh，开放工单 0、开放 case 0；广告 25/25、运维 18/18、控制面 54/54、工作流 47/47、上下文 9/9 通过，真实外部写入 0"
     }
   ]
 }

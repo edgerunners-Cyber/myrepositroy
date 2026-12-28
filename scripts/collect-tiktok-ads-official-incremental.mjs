@@ -20,6 +20,7 @@ import {
 } from '../lib/tiktok-ads-mcp-client.mjs';
 import {
   IDENTITY_VIDEO_PAGE_SIZE,
+  classifyIncrementalCollectionOutcome,
   classifyOfficialCursorFailure,
   paginateOfficialCursor,
   parseOfficialMcpText,
@@ -1401,7 +1402,21 @@ async function runCollection() {
     }
   });
   await finalizeToolRuns();
-  const failed = results.filter((item) => !item.ok || !item.complete);
+  const outcome = classifyIncrementalCollectionOutcome(results);
+  const sourceScopeLimitations = outcome.sourceScopeLimitations.map(
+    (item) => ({
+      scopeKey: item.scopeKey,
+      toolName: item.toolName,
+      failureKind: item.pagination?.failureKind ?? null,
+      error: item.error ?? null,
+    }),
+  );
+  const collectorFailures = outcome.collectorFailures.map((item) => ({
+    scopeKey: item.scopeKey,
+    toolName: item.toolName,
+    failureKind: item.pagination?.failureKind ?? null,
+    error: item.error ?? null,
+  }));
   const summary = {
     runId,
     mode: 'official_read_only_mcp_incremental',
@@ -1415,10 +1430,14 @@ async function runCollection() {
       total: results.length,
       advanced: results.filter((item) => item.advanced).length,
       skipped: results.filter((item) => item.skipped).length,
-      failed: failed.length,
+      failed: outcome.incompleteScopes.length,
+      sourceScopeLimitations: sourceScopeLimitations.length,
+      collectorFailures: collectorFailures.length,
       warnings: warnings.length,
       calls: calls.length,
     },
+    sourceScopeLimitations,
+    collectorFailures,
     warnings,
     errors: calls
       .filter((call) => !call.ok)
@@ -1430,18 +1449,19 @@ async function runCollection() {
   };
   await finishRun({
     runId,
-    status: failed.length > 0 ? 'partial' : 'succeeded',
-    errorMessage:
-      failed.length > 0
-        ? `${failed.length} incremental scope(s) incomplete`
-        : null,
+    status: outcome.status,
+    errorMessage: outcome.errorMessage,
     metadata: {
       mode: summary.mode,
       profile,
       identity_concurrency: identityConcurrency,
       write_operations_allowed: false,
       scopeCount: results.length,
-      incompleteScopeCount: failed.length,
+      incompleteScopeCount: outcome.incompleteScopes.length,
+      collectorFailureCount: outcome.collectorFailures.length,
+      sourceScopeLimitationCount: sourceScopeLimitations.length,
+      sourceScopeLimitations,
+      collectorFailures,
       warningCount: warnings.length,
     },
   });
@@ -1534,9 +1554,10 @@ try {
     await printPlan();
   } else {
     const { summary, reportPath } = await runCollection();
+    const collectorSucceeded = summary.counts.collectorFailures === 0;
     process.stdout.write(
       `${JSON.stringify({
-        ok: summary.counts.failed === 0,
+        ok: collectorSucceeded,
         runId: summary.runId,
         profile: summary.profile,
         counts: summary.counts,
@@ -1544,7 +1565,7 @@ try {
         reportPath,
       })}\n`,
     );
-    if (summary.counts.failed > 0) {
+    if (!collectorSucceeded) {
       process.exitCode = 1;
     }
   }

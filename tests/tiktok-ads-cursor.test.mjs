@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   IDENTITY_VIDEO_PAGE_SIZE,
+  classifyIncrementalCollectionOutcome,
   classifyOfficialCursorFailure,
   evaluateCursorPage,
   normalizeCursorCheckpoint,
@@ -97,6 +98,82 @@ test('identity video user-info failures are classified separately', () => {
       maxRetries: 0,
     },
   );
+});
+
+test('known official identity limitations do not turn a completed run into a collector failure', () => {
+  const outcome = classifyIncrementalCollectionOutcome([
+    {
+      scopeKey: 'identity-ok',
+      toolName: 'identity_video_get',
+      ok: true,
+      complete: true,
+      truncated: false,
+      pagination: null,
+    },
+    {
+      scopeKey: 'identity-unavailable',
+      toolName: 'identity_video_get',
+      ok: false,
+      complete: false,
+      truncated: false,
+      pagination: { failureKind: 'identity_unavailable' },
+    },
+    {
+      scopeKey: 'identity-empty-contract',
+      toolName: 'identity_video_get',
+      ok: false,
+      complete: false,
+      truncated: false,
+      pagination: { failureKind: 'empty_page_without_item_time_cursor' },
+    },
+  ]);
+
+  assert.equal(outcome.status, 'succeeded');
+  assert.equal(outcome.errorMessage, null);
+  assert.equal(outcome.incompleteScopes.length, 2);
+  assert.equal(outcome.sourceScopeLimitations.length, 2);
+  assert.equal(outcome.collectorFailures.length, 0);
+  assert.deepEqual(
+    outcome.sourceScopeLimitations.map((item) => item.scopeKey),
+    ['identity-unavailable', 'identity-empty-contract'],
+  );
+});
+
+test('real collector failures remain partial and are never masked as source limitations', () => {
+  const outcome = classifyIncrementalCollectionOutcome([
+    {
+      scopeKey: 'transport-error',
+      toolName: 'identity_video_get',
+      ok: false,
+      complete: false,
+      truncated: false,
+      pagination: { failureKind: 'mcp_transport_timeout' },
+    },
+    {
+      scopeKey: 'truncated',
+      toolName: 'identity_video_get',
+      ok: true,
+      complete: false,
+      truncated: true,
+      pagination: { failureKind: 'max_pages_reached' },
+    },
+    {
+      scopeKey: 'wrong-tool',
+      toolName: 'report_get',
+      ok: false,
+      complete: false,
+      truncated: false,
+      pagination: { failureKind: 'identity_unavailable' },
+    },
+  ]);
+
+  assert.equal(outcome.status, 'partial');
+  assert.equal(
+    outcome.errorMessage,
+    '3 incremental scope(s) incomplete',
+  );
+  assert.equal(outcome.sourceScopeLimitations.length, 0);
+  assert.equal(outcome.collectorFailures.length, 3);
 });
 
 test('cursor checkpoints normalize persisted fields safely', () => {

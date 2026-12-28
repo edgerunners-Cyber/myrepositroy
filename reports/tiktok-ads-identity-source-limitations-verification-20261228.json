@@ -1,0 +1,87 @@
+{
+  "report_version": "tiktok-ads-identity-source-limitations-verification-v1",
+  "generated_at": "2026-12-28T09:09:16.923Z",
+  "scope": "SG single-store official ads identity source limitations and control-plane convergence",
+  "advertiser_id": "7528350747533623314",
+  "authoritative_run": {
+    "run_id": "4ff71f7b-851b-4d64-816f-f1ef3e2324aa",
+    "profile": "identity",
+    "status": "succeeded",
+    "error_message": null,
+    "started_at": "2026-12-28T09:05:58.414Z",
+    "finished_at": "2026-12-28T09:06:10.115Z",
+    "counts": {
+      "total": 144,
+      "advanced": 0,
+      "skipped": 138,
+      "failed": 6,
+      "source_scope_limitations": 6,
+      "collector_failures": 0,
+      "warnings": 0,
+      "calls": 7
+    },
+    "source_scope_limitations_by_kind": {
+      "identity_unavailable": 2,
+      "empty_page_without_item_time_cursor": 4
+    },
+    "collector_failures": [],
+    "report_path": "reports/tiktok-ads-official-incremental-4ff71f7b-851b-4d64-816f-f1ef3e2324aa.json",
+    "report_sha256": "b250ffe436067a6cdab4ff4bc4760961bb7ec0203b54c3120ba499743347cc7c"
+  },
+  "control_plane": {
+    "maintenance_run_id": "d704ba64-400b-4cef-aaf9-b1e884a1abfc",
+    "maintenance_status": "succeeded",
+    "stream_status": {
+      "fresh": 18,
+      "late": 0,
+      "stale": 0,
+      "failed": 0,
+      "never": 0
+    },
+    "integrity_findings": 0,
+    "work_order": {
+      "work_order_id": "8",
+      "severity": "P2",
+      "status": "resolved",
+      "resolution_actor": "A1 maintenance lifecycle"
+    },
+    "case": {
+      "case_id": "e30f2c72-f9de-4a1f-87d8-ba0ecf0dd217",
+      "status": "resolved",
+      "resolution_code": "verified_healthy",
+      "automatic_attempts": 1,
+      "resolution_actor": "operations_worker",
+      "resolution_action": "verify_collection_projection"
+    },
+    "open_cases": 0,
+    "open_work_orders": 0,
+    "running_runs": 0
+  },
+  "verification": {
+    "test_ads": {
+      "passed": 25,
+      "failed": 0
+    },
+    "test_ops": {
+      "passed": 18,
+      "failed": 0
+    },
+    "test_control_plane": {
+      "passed": 54,
+      "failed": 0
+    },
+    "test_ads_workflow": {
+      "passed": 47,
+      "failed": 0
+    },
+    "test_context": {
+      "passed": 9,
+      "failed": 0
+    },
+    "context_audit": {
+      "ok": true,
+      "errors": 0
+    }
+  },
+  "external_writes": false
+}
