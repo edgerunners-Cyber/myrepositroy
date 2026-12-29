@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   WMS_SCHEMA_VERSION,
   WmsSyncService,
+  wmsSyncLockInternals,
 } from '../lib/wms/core/sync-service.mjs';
 
 const context = {
@@ -11,6 +12,100 @@ const context = {
   adapterVersion: 'test',
 };
 const hash = 'a'.repeat(64);
+
+test('detail refresh locks are shared by dataset and exclusive per record', async () => {
+  const queries = [];
+  const client = {
+    query: async (sql, params = []) => {
+      queries.push({ sql, params });
+      return { rows: [{ acquired: true, released: true }] };
+    },
+  };
+  const { tryAcquireDetailSyncLocks, releaseDetailSyncLocks } =
+    wmsSyncLockInternals;
+  const first = await tryAcquireDetailSyncLocks(
+    client,
+    context.sourceAccountId,
+    'outbound_order',
+    'order-1',
+  );
+  const second = await tryAcquireDetailSyncLocks(
+    client,
+    context.sourceAccountId,
+    'outbound_order',
+    'order-2',
+  );
+  assert.equal(first.datasetLockKey, second.datasetLockKey);
+  assert.notEqual(first.recordLockKey, second.recordLockKey);
+  assert.match(
+    queries[0].sql,
+    /pg_try_advisory_lock_shared\(\$1::bigint\)/,
+  );
+  assert.match(queries[1].sql, /pg_try_advisory_lock\(\$1::bigint\)/);
+  assert.equal(
+    await releaseDetailSyncLocks(client, first),
+    true,
+  );
+  assert.deepEqual(
+    queries.slice(-2).map((query) => query.sql),
+    [
+      'SELECT pg_advisory_unlock($1::bigint) AS released',
+      'SELECT pg_advisory_unlock_shared($1::bigint) AS released',
+    ],
+  );
+});
+
+test('detail refresh yields to a full snapshot exclusive dataset lock', async () => {
+  const queries = [];
+  const client = {
+    query: async (sql, params = []) => {
+      queries.push({ sql, params });
+      return { rows: [{ acquired: false }] };
+    },
+  };
+  const locks = await wmsSyncLockInternals.tryAcquireDetailSyncLocks(
+    client,
+    context.sourceAccountId,
+    'outbound_order',
+    'order-1',
+  );
+  assert.equal(locks, null);
+  assert.equal(queries.length, 1);
+  assert.match(queries[0].sql, /pg_try_advisory_lock_shared/);
+});
+
+test('detail refresh releases shared dataset lock when record is busy', async () => {
+  const queries = [];
+  let acquireCalls = 0;
+  const client = {
+    query: async (sql, params = []) => {
+      queries.push({ sql, params });
+      if (sql.includes('pg_try_advisory_lock_shared')) {
+        return { rows: [{ acquired: true }] };
+      }
+      if (sql.includes('pg_try_advisory_lock(')) {
+        acquireCalls += 1;
+        if (acquireCalls === 1) return { rows: [{ acquired: false }] };
+      }
+      return { rows: [{ acquired: true, released: true }] };
+    },
+  };
+  const locks = await wmsSyncLockInternals.tryAcquireDetailSyncLocks(
+    client,
+    context.sourceAccountId,
+    'outbound_order',
+    'order-1',
+  );
+  assert.equal(locks, null);
+  assert.deepEqual(
+    queries.map((query) => query.sql),
+    [
+      'SELECT pg_try_advisory_lock_shared($1::bigint) AS acquired',
+      'SELECT pg_try_advisory_lock($1::bigint) AS acquired',
+      'SELECT pg_advisory_unlock_shared($1::bigint) AS released',
+    ],
+  );
+});
 
 test('concurrent WMS sync is rejected before creating a run', async () => {
   const service = Object.create(WmsSyncService.prototype);

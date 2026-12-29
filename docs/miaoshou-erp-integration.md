@@ -74,6 +74,27 @@
 保持 `unknown`。第三方仓库存需要实际授权仓 ID 才能验证分页和记录结构，当前保持
 `unknown`。这些阻塞都不影响上表已列出的只读能力。
 
+专项缺口审计：
+
+```powershell
+node scripts/probe-miaoshou-erp-gaps.mjs
+```
+
+证据：`reports/miaoshou-erp-gap-verification-v1.json`，evidence SHA-256
+`ff7320a35cac622799ff1bc2b74267522d6133d755da484fdfb6ebba96225ff1`。
+
+- 包裹按最大 15 天窗口扫描 `2026` 年，未过滤 TikTok 总数 3,010；26 个分窗合计
+  2,978，仍少 32 条，不能证明分区并集完整。长窗口官方明确拒绝超过 15 天。
+- 取消单 30 天总数 65；第 1、2 页各回 20 条且第 2 页新 ID 为 0。按天拆分为 30 个
+  窗口后合计仍为 65，但单日最高 24 条；该日第 2 页新 ID 仍为 0，最多只能证明前
+  20 条。
+- 订单按天统计返回 success，但 `list`、`total`、`sumData` 可用字段均为空。
+- 第三方仓授权、FBT、FBA 当前总数均为 0，第三方库存工具返回安全码
+  `PROVIDER_TYPE_UNSUPPORTED`。
+- 新版销量分析聚合查询返回 `RESPONSE_PARSE_ERROR`；逐店探测 9 店成功、1 个当前
+  TikTok SG 店铺持续解析失败，且成功店铺该窗口返回 0 行。不能用 9 店结果冒充
+  完整 10 店。
+
 ## 写入能力目录
 
 妙手相关的 20 项写入已登记到

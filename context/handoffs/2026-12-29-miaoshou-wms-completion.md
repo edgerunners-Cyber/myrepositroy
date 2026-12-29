@@ -13,8 +13,12 @@
   单次发送、官方回读和未知结果恢复；真实写入仍为 0。
 - WMS 维护逐个枚举已启用 provider，各自写运行、发现项和工单，一个 provider 失败
   不阻断另一个。
+- Boostware 全量同步用 dataset 独占锁，详情补数用 dataset 共享锁加 record 独占锁；
+  每轮最多有序补 24 条详情，降低 15 分钟租约超时和积压饥饿。
 - Parquet 扩展为 43 表，其中 WMS 28 表；Provider/账号/区域隔离并经过隐私和哈希
   验证。
+- `wms:capabilities` 按 Provider 输出读取/写入能力、固定阻塞码、数据量、待审项
+  和维护状态；`probe-miaoshou-erp-gaps.mjs` 可重复验证 5 项官方缺口。
 
 ## 当前真实数据
 
@@ -40,9 +44,10 @@
 
 ## 验证
 
-- `npm test`：494 项，493 通过、1 个 PostgreSQL 集成项跳过、0 失败。
+- `npm test`：504 项，503 通过、1 个 PostgreSQL 集成项跳过、0 失败。
 - `npm run wms:miaoshou:probe`、`collect`（连续两次幂等）、`verify` 通过。
 - `npm run wms:maintain -- --provider=miaoshou_erp --trigger=manual` 通过。
 - `npm run parquet:verify`、`parquet:status` 通过并回读最新权威目录。
 - `npm run ops:console` 成功；HTML 含 Provider 明细且无 script/form/写控件。
 - `node scripts/preflight-parquet-specs.mjs`：43/43 通过。
+- `npm run wms:capabilities`、能力总览测试 5/5 和官方缺口只读复探 5/5 通过。

@@ -63,6 +63,8 @@ npm run postgres:migrate
   采购、销售/订单统计和安全退货摘要。
 - 妙手 20 项仓配写能力已绑定审核后的参数与回读契约，只能走精确计划、独立审批、
   单次发送、官方回读和未知结果恢复；当前真实外部写入为 0。
+- `npm run wms:capabilities` 按 Provider 只读输出读取能力、阻塞、数据量、写入目录、
+  待审映射/权威、最近同步和维护状态。
 - PostgreSQL 租约调度、控制面 Worker、本地审批 API 与自动发布门禁。
 - Parquet Provider-neutral WMS 与 Shop 投影、不可变发布、严格验证、生命周期和保留。
 - 上下文证据冷热分层、任务打包及项目状态辅助检查点。

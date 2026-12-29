@@ -223,9 +223,74 @@ test('Miaoshou maintenance profile stays within supported warehouse datasets', (
   assert.deepEqual(profile.reconciliationKinds, ['inventory']);
   assert.deepEqual(profile.detailDatasets, []);
   assert.deepEqual(profile.rootDatasets, []);
+  assert.equal(profile.detailBatchLimit, null);
   assert.equal(profile.proposeSkuMappings, true);
   assert.equal(profile.proposeOrderLinks, false);
   assert.equal(profile.proposePackageLinks, false);
+});
+
+test('Boostware maintenance bounds and round-robins detail backlog', async () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(
+      path.join(projectRoot, 'config', 'wms', 'providers', 'boostware.json'),
+      'utf8',
+    ),
+  );
+  const profile = resolveWmsMaintenanceProfile('boostware', manifest);
+  assert.equal(profile.detailBatchLimit, 24);
+  const calls = [];
+  const runtime = {
+    manifest: { rateLimit: { maxConcurrency: 2 } },
+    syncService: {
+      syncSnapshot: async () => {
+        throw new Error('snapshot must not run');
+      },
+      refreshDetail: async ({ dataset, recordId }) => {
+        calls.push(`${dataset}:${recordId}`);
+        return {
+          createdCount: 1,
+          updatedCount: 0,
+          unchangedCount: 0,
+          failedCount: 0,
+        };
+      },
+    },
+  };
+  const ids = {
+    asn: ['asn-1', 'asn-2'],
+    outbound_order: ['out-1', 'out-2', 'out-3', 'out-4'],
+    return_order: ['ret-1', 'ret-2'],
+  };
+  const output = await collectWmsData({
+    pool: {
+      async query(_sql, params) {
+        return {
+          rows: (ids[params[1]] ?? []).map((external_id) => ({ external_id })),
+        };
+      },
+    },
+    runtime,
+    sourceAccountId: 'source-1',
+    datasets: ['asn', 'outbound_order', 'return_order'],
+    detailDatasets: ['asn', 'outbound_order', 'return_order'],
+    runSnapshots: false,
+    detailLimit: 4,
+    requestedConcurrency: 2,
+  });
+  assert.equal(output.detail_count, 4);
+  assert.equal(calls.length, 4);
+  assert.equal(
+    calls.filter((value) => value.startsWith('asn:')).length,
+    2,
+  );
+  assert.equal(
+    calls.filter((value) => value.startsWith('outbound_order:')).length,
+    1,
+  );
+  assert.equal(
+    calls.filter((value) => value.startsWith('return_order:')).length,
+    1,
+  );
 });
 
 test('Miaoshou maintenance builds a bounded Singapore turnover window', () => {

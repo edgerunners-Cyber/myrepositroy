@@ -59,6 +59,7 @@
     "wms:probe": "node scripts/probe-wms-lists.mjs",
     "wms:register": "node scripts/register-boostware-credentials.mjs",
     "wms:collect": "node scripts/collect-wms.mjs",
+    "wms:capabilities": "node scripts/wms-capabilities.mjs",
     "wms:status": "node scripts/wms-status.mjs",
     "wms:verify": "node scripts/verify-wms-integration.mjs",
     "wms:audit": "node scripts/audit-wms-readonly.mjs --out=reports/wms-real-readonly-baseline-v1.json",

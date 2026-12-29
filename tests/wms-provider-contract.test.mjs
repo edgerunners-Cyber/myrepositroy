@@ -11,6 +11,7 @@ import {
   validateProviderManifest,
 } from '../lib/wms-provider-contract.mjs';
 import { normalizeReturn } from '../lib/wms/providers/boostware/normalize.mjs';
+import { createWmsRuntime } from '../lib/wms/runtime.mjs';
 
 const providerRoot = path.join(projectRoot, 'config', 'wms', 'providers');
 const [{ manifest }] = loadProviderManifests(providerRoot);
@@ -23,6 +24,11 @@ test('Boostware manifest is valid and exposes business reads only', () => {
     true,
   );
   assert.equal(manifest.service.readOnlyOnly, true);
+});
+
+test('Boostware business reads use the extended maintenance timeout', () => {
+  const runtime = createWmsRuntime({ providerCode: 'boostware' });
+  assert.equal(runtime.client.timeoutMs, 30_000);
 });
 
 test('business allowlist rejects writes and shipping-label downloads', () => {
