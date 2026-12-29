@@ -163,12 +163,15 @@ npm run wms:miaoshou:write-workflow -- reconcile `
 ## 与其他模块的对接
 
 - 来源与调度：`miaoshou-erp-sg.miaoshou.warehouse_core.read` 小时任务已启用并真实成功。
-- 映射：已按精确 SKU 规则生成 77 条 `miaoshou_erp` 提案，全部为 proposed，未自动批准。
-  审阅与状态审计按 provider/source account 隔离；可用
+- 映射：77 条 `miaoshou_erp` 精确 SKU 提案经 owner 明确确认后全部批准，审批证据绑定
+  当前 TikTok/WMS 哈希与 `owner-chat`。审阅与状态审计按 provider/source account 隔离；可用
   `npm run wms:mapping:audit -- --provider-code=miaoshou_erp` 只读核对。
-- 库存权威：已为当前 2 个有库存仓生成 sellable 提案，全部为 proposed，未自动批准。
-- 对账：已执行妙手 inventory 对账，运行成功；因为批准映射和库存权威均为 0，结果保持
-  `unmapped_tiktok_sku` / `unmapped_wms_sku`，没有自动调平。妙手库存以稳定
+- 库存权威：上海万色 `285868` 与东莞万色 `285871` 两条 sellable 提案均经 owner 明确
+  确认批准。
+- 对账：妙手 inventory 对账运行 `3e4328bc-8eea-44b4-99c1-d5e353169356` 成功，读取
+  77 条批准映射和 2 条批准权威。默认 30 分钟新鲜度门禁标记 `source_stale=220`；
+  另有 `quantity_mismatch=41`、`warehouse_scope_mismatch=11`、未匹配 4,690，
+  没有自动调平，旧快照不得当作最终库存差异。妙手库存以稳定
   `goodsSkuId` 为身份，对账时通过 `wms.item_identifier.merchant_code` 解析商家 SKU。
 - 自动维护：`scripts/maintain-wms.mjs` 逐个枚举已启用 WMS provider。每个 provider
   使用独立 `wms.maintenance_run` 记录、运行摘要、发现项键和工单 evidence；单个
@@ -197,7 +200,7 @@ npm run wms:miaoshou:verify
 
 - `reports/miaoshou-erp-readonly-verification-v1.json`
 - evidence SHA-256：
-  `77d84b9c6034d1aa291fef2d747f802414359ac1382a26837ef7e4a19d075d5a`
+  `cf5d1f3042cc0fc6ec723f2c1636846ae0185d91421ff3daefbed30c655372c5`
 - 15 项支持读取探针全部成功；取消单缺陷检查确认前两页重复 20 条；
 - 当前同步结果：3 仓、212 SKU、201 库存、105 流水、62 周转、17 供应商、
   1 采购单、3 销售统计、54 订单商品统计、4 退货记录，失败 0、真实写入 0；

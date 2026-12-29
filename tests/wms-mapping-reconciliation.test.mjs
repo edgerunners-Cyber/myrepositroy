@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
-import { WmsMappingService } from '../lib/wms/core/mapping-service.mjs';
+import {
+  reviewDecisionForAction,
+  WmsMappingService,
+} from '../lib/wms/core/mapping-service.mjs';
 import { auditWmsMappingState } from '../lib/wms/core/mapping-audit.mjs';
 import {
   auditWmsConnectionCoverage,
@@ -20,6 +24,24 @@ const {
   scaledText,
   summarize,
 } = wmsReconciliationInternals;
+
+test('review commands map to service decisions', () => {
+  assert.equal(reviewDecisionForAction('approve'), 'approved');
+  assert.equal(reviewDecisionForAction('reject'), 'rejected');
+  assert.equal(reviewDecisionForAction('retire'), 'retired');
+  assert.throws(
+    () => reviewDecisionForAction('approved'),
+    /must be approve, reject or retire/,
+  );
+});
+
+test('reconciliation CLI forwards the resolved provider to the service', () => {
+  const source = fs.readFileSync(
+    new URL('../scripts/reconcile-wms.mjs', import.meta.url),
+    'utf8',
+  );
+  assert.match(source, /providerCode: defaults\.providerCode/);
+});
 
 function mockPool() {
   const queries = [];

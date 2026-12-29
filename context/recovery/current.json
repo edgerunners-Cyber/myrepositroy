@@ -16,25 +16,26 @@
     "WMS maintenance enumerates providers independently and isolates failures, findings and work orders; scheduled runtime returned to succeeded",
     "provider-neutral wms:capabilities CLI exposes read gaps, controlled writes, counts, pending reviews and maintenance state in a read-only transaction",
     "repeatable Miaoshou gap probe proves package partition shortfall, cancellation duplicate pages, empty daily statistics, unavailable third-party inventory and per-shop sales analysis failure",
+    "mapping review is provider-scoped; 77 Miaoshou SKUs and 2 sellable authorities approved; key rotation uses hidden TTY and DPAPI history",
+    "auto-publish passes Git PATH to tests; 17:45 commit 1fa212c pushed",
     "authoritative Parquet covers 43 tables including 28 provider-neutral WMS projections"
   ],
   "pending": [
-    "77 Miaoshou SKU mappings and 2 inventory authorities require human review",
     "real Miaoshou writes require explicit exact-action authorization and independent approval",
     "rotate the Miaoshou MCP key because it appeared in a user screenshot, then update DPAPI through hidden input",
     "historical order price detail backfill continues",
-    "Boostware detail backlog is 15 outbound rows and scheduled refresh is bounded",
+    "Boostware detail backlog is 18 outbound rows and scheduled refresh is bounded",
     "customer service and finance remain intentionally frozen by user scope"
   ],
   "verification": [
-    "npm test: 504 total, 503 passed, 1 PostgreSQL integration skipped, 0 failed",
+    "npm test: 517 total, 516 passed, 1 PostgreSQL integration skipped, 0 failed",
     "Miaoshou probe: 15 supported reads passed; cancellation pagination defect proven separately",
     "Miaoshou collect succeeded with external writes 0 and preserved detail-only multi-mode SKUs",
     "Miaoshou verify: 3 warehouses, 212 items, 201 current inventory, 105 movements, 62 turnover, 17 suppliers, 1 purchase order, 3 sales, 54 order stats, 4 returns; unsafe normalized rows 0",
     "Miaoshou maintenance succeeded with finding 0 and failure 0",
-    "Boostware maintenance refreshed 96 details, failure 0, backlog reduced from 89 to 15",
+    "Boostware maintenance refreshed 96 details, failure 0, backlog reduced from 89 to 18",
     "wms:capabilities overview and 5-gap official probe succeeded with external writes 0",
-    "mapping: 77 proposed Miaoshou exact SKU proposals; authority: 2 proposed sellable rows; reconciliation succeeded with 4844 unmatched while approvals are 0",
+    "mapping: 77/77 and authority 2/2 approved; reconciliation used 77/2; 220 stale, 272 diffs, no auto adjust",
     "controlled write ledger migrations applied; 20 capabilities enabled for controlled planning; real write plans and execution attempts remain 0",
     "authoritative Parquet: 43 tables, 279302 rows, fresh and verified",
     "preflight-parquet-specs: 43 checked, 0 failures",
@@ -47,6 +48,7 @@
     "provider maintenance implementation completed and real-run verified",
     "WMS Parquet implementation completed, published and independently reverified",
     "maintenance stability, Miaoshou gap audit and capability CLI completed and verified",
+    "mapping approvals/reconciliation wiring, key rotation CLI, auto-publish PATH fix verified",
     "root implementation, regression and acceptance completed"
   ],
   "blockers": [
@@ -57,8 +59,8 @@
     "real external writes remain zero until exact action authorization and independent approval",
     "plaintext MCP key was exposed in a screenshot and should be rotated"
   ],
-  "next_action": "Keep the verified read schedules and Parquet publication running; review the 77 SKU mappings and 2 inventory authorities, rotate the Miaoshou MCP key, and use the controlled write workflow only for an explicitly authorized exact action.",
-  "updated_at": "2026-12-29T08:24:43.607Z",
-  "latest_commit": "8ac6435740fcaf7ab0c86105d3f1d95ac2916ba4",
-  "integrity_sha256": "e38cac5170e43f76e03ab9a0996faa978bf655e9706171804d50a8de6d1500cb"
+  "next_action": "Keep verified read schedules and Parquet publication running; after backend rotation update the Miaoshou MCP key through hidden input; review fresh reconciliation evidence and use controlled writes only for an explicitly authorized exact action.",
+  "updated_at": "2026-12-29T09:54:20.218Z",
+  "latest_commit": "1fa212cc00d4a25b47a4025901439d671569a765",
+  "integrity_sha256": "2bb4207fe2d962679b9d1dc6051c16796bdddeaa2e01ddcc0ebba3af708c856f"
 }

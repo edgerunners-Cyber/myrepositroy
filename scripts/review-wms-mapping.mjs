@@ -1,5 +1,8 @@
 import { closePool, getPool } from '../lib/postgres.mjs';
-import { WmsMappingService } from '../lib/wms/core/mapping-service.mjs';
+import {
+  reviewDecisionForAction,
+  WmsMappingService,
+} from '../lib/wms/core/mapping-service.mjs';
 import { findEnabledWmsContext } from '../lib/wms/operations.mjs';
 
 function optionValue(argv, name, fallback = null) {
@@ -84,7 +87,7 @@ async function main() {
       const [action, entity] = command.split('-');
       const input = {
         mappingId: requiredOption(argv, 'mapping-id'),
-        decision: action,
+        decision: reviewDecisionForAction(action),
         reviewedBy: requiredOption(argv, 'reviewed-by'),
         evidence: parseEvidence(requiredOption(argv, 'evidence-json')),
       };

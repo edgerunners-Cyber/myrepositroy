@@ -41,6 +41,7 @@ async function main() {
         'source-account-id',
         defaults.sourceAccountId,
       ),
+      providerCode: defaults.providerCode,
       maxAgeMinutes: maxAge,
     };
     if (kind === 'inventory') {
