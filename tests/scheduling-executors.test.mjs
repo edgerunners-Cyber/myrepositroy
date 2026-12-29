@@ -9,6 +9,7 @@ import {
 
 const EXPECTED_TASKS = [
   'boostware-sg.wms.maintenance.read',
+  'miaoshou-erp-sg.miaoshou.warehouse_core.read',
   'tiktok-ads-sg.ads.account.read',
   'tiktok-ads-sg.ads.entities.read',
   'tiktok-ads-sg.ads.identity.read',

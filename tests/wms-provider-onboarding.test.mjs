@@ -92,7 +92,10 @@ test('readiness requires isolated namespace, disabled account and capability evi
 });
 
 test('unsupported warehouse systems fail closed and use provider-scoped vaults', () => {
-  assert.deepEqual(supportedWmsProviderCodes(), ['boostware']);
+  assert.deepEqual(
+    supportedWmsProviderCodes(),
+    ['boostware', 'miaoshou_erp'],
+  );
   assert.throws(
     () => createWmsRuntime({ providerCode: 'demo_wms' }),
     (error) => error.code === 'WMS_ADAPTER_NOT_IMPLEMENTED',

@@ -184,12 +184,12 @@ test('connector catalog is versioned, complete and excludes secret material', ()
     sha256Json(SOURCE_CONNECTOR_CATALOG),
   );
   assert.deepEqual(catalogSummary(), {
-    connectorCount: 3,
-    capabilityCount: 50,
-    enabledReadCapabilities: 32,
+    connectorCount: 4,
+    capabilityCount: 55,
+    enabledReadCapabilities: 36,
     blockedReadCapabilities: 2,
     controlledWriteCapabilities: 12,
-    disabledCapabilities: 2,
+    disabledCapabilities: 3,
   });
   assert.equal(
     SOURCE_CONNECTOR_CATALOG.connectors.every(
@@ -324,8 +324,8 @@ test('source platform service publishes once and records read-only runs', async 
   assert.equal(first.active, true);
   assert.equal(first.releaseId, ids[0]);
   assert.equal(first.catalogSha256, SOURCE_CONNECTOR_CATALOG_SHA256);
-  assert.equal(first.connectorCount, 3);
-  assert.equal(first.capabilityCount, 50);
+  assert.equal(first.connectorCount, 4);
+  assert.equal(first.capabilityCount, 55);
   assert.deepEqual(events, ['BEGIN', 'COMMIT']);
   assert.equal(
     statements.some((sql) => sql.startsWith(
@@ -401,12 +401,12 @@ test('source platform service publishes once and records read-only runs', async 
   const snapshot = await service.snapshot();
   assert.equal(snapshot.activeCatalogVersion, SOURCE_CONNECTOR_CATALOG.catalogVersion);
   assert.equal(snapshot.activeCatalogSha256, SOURCE_CONNECTOR_CATALOG_SHA256);
-  assert.equal(snapshot.connectorCount, 3);
-  assert.equal(snapshot.capabilityCount, 50);
-  assert.equal(snapshot.enabledReadCapabilities, 32);
+  assert.equal(snapshot.connectorCount, 4);
+  assert.equal(snapshot.capabilityCount, 55);
+  assert.equal(snapshot.enabledReadCapabilities, 36);
   assert.equal(snapshot.blockedReadCapabilities, 2);
   assert.equal(snapshot.controlledWriteCapabilities, 12);
-  assert.equal(snapshot.disabledCapabilities, 2);
+  assert.equal(snapshot.disabledCapabilities, 3);
   assert.equal(snapshot.activeCatalogReleases, 1);
   assert.equal(snapshot.runningRuns, 0);
   assert.equal(snapshot.failedRuns24h, 1);
@@ -439,8 +439,8 @@ test('worker publishes the catalog idempotently without external writes', async 
   assert.equal(first.schemaVersion, 'source-platform-worker-result.v1');
   assert.equal(first.catalog.created, true);
   assert.equal(second.catalog.created, false);
-  assert.equal(first.catalog.connectorCount, 3);
-  assert.equal(first.catalog.capabilityCount, 50);
+  assert.equal(first.catalog.connectorCount, 4);
+  assert.equal(first.catalog.capabilityCount, 55);
   assert.equal(first.externalWrites, 0);
   assert.equal(second.externalWrites, 0);
 });

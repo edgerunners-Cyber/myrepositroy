@@ -245,6 +245,7 @@ async function main() {
               completed_at
          FROM wms.sync_run
         WHERE sync_mode = $1
+          AND provider_code = 'boostware'
         ORDER BY dataset, started_at DESC, run_id::text DESC`,
       ['full'],
     );
@@ -256,6 +257,7 @@ async function main() {
               count(*)::bigint AS row_count
          FROM wms.source_issue
         WHERE status = $2
+          AND provider_code = 'boostware'
         GROUP BY
           dataset, rule_code, severity,
           COALESCE(details->>$1, 'unknown')

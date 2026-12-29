@@ -60,6 +60,10 @@ const BINDINGS = Object.freeze({
     script: 'scripts/collect-tracking.mjs',
     args: [],
   },
+  'miaoshou-erp-sg.miaoshou.warehouse_core.read': {
+    script: 'scripts/collect-miaoshou-erp.mjs',
+    args: [],
+  },
 });
 
 for (const binding of Object.values(BINDINGS)) {

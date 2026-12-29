@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "providerCode": "miaoshou_erp",
+  "adapterVersion": "0.1.0",
+  "displayName": "妙手ERP MCP",
+  "service": {
+    "baseUrl": "https://j.erp.91miaoshou.com",
+    "mcpPath": "/mcp",
+    "transport": "streamable_http_mcp",
+    "callWrapperTool": "callTool",
+    "readOnlyOnly": true,
+    "automaticWrites": false
+  },
+  "documentation": {
+    "documentationUrl": null,
+    "openApiUrl": null,
+    "changelogUrl": null,
+    "apiVersion": "miaoshou-erp-mcp-1.0.0",
+    "verifiedAt": "2026-12-29T06:17:31.000Z",
+    "documentSha256": null
+  },
+  "authentication": {
+    "mode": "api_key_header",
+    "credentialVaultNamespace": "wms/miaoshou_erp",
+    "headerName": "X-Mcp-Key",
+    "secretName": "mcp-key"
+  },
+  "rateLimit": {
+    "requestsPerMinute": 60,
+    "maxConcurrency": 1,
+    "maximumRetryAttempts": 5,
+    "localConservativeLimit": true
+  },
+  "businessEndpoints": [
+    {
+      "operationId": "miaoshou_erp.warehouse.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmWarehouseFetchSearchWarehousePage",
+      "dataset": "warehouse"
+    },
+    {
+      "operationId": "miaoshou_erp.product.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmGoodsGoodsSkuSearchGoodsSkuPage",
+      "dataset": "product"
+    },
+    {
+      "operationId": "miaoshou_erp.inventory_balance.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmStorageWarehouseSearchGoodsSkuWarehousePage",
+      "dataset": "inventory_balance"
+    }
+  ],
+  "prohibitedEndpoints": [],
+  "readOnlyTools": [
+    "ewmWarehouseFetchSearchWarehousePage",
+    "ewmGoodsGoodsSkuSearchGoodsSkuPage",
+    "ewmStorageWarehouseSearchGoodsSkuWarehousePage"
+  ],
+  "readOnlyDirectTools": [
+    "productShopGetShopList"
+  ],
+  "prohibitedTools": [
+    "ewmGoodsOperateAddGoods",
+    "ewmGoodsOperateEditGoods",
+    "ewmGoodsOperateBatchSaveGoodsSuggestConfig",
+    "ewmGoodsOutInOperateAddInApplyOrder",
+    "ewmGoodsOutInOperateAddOutApplyOrder"
+  ],
+  "pagination": {
+    "defaultPageSize": 100,
+    "warehousePageLimit": 100,
+    "productPageLimit": 100,
+    "inventoryBalancePageLimit": 100
+  },
+  "datasets": {
+    "warehouse": {
+      "listOperationId": "miaoshou_erp.warehouse.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "full_snapshot"
+    },
+    "product": {
+      "listOperationId": "miaoshou_erp.product.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "full_snapshot"
+    },
+    "inventory_balance": {
+      "listOperationId": "miaoshou_erp.inventory_balance.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "full_snapshot"
+    }
+  },
+  "capabilities": {
+    "warehouse": "supported",
+    "item": "supported",
+    "inventory_balance": "supported"
+  },
+  "webhooks": {
+    "signatureHeader": "not_applicable",
+    "acknowledgeWithinSeconds": 1,
+    "maximumRetryHours": 0,
+    "events": []
+  },
+  "privacy": {
+    "projectionAllowlistOnly": true,
+    "forbiddenProjectionFields": [
+      "address",
+      "fullAddress",
+      "consigneeInfo",
+      "buyerMessage",
+      "sellerNote",
+      "appNote",
+      "purchasePrice",
+      "lastPurchasePrice",
+      "orderAmount",
+      "productAmount",
+      "discountAmount",
+      "estimatedShippingFee",
+      "actualShippingCost",
+      "payAmount",
+      "escrowAmount",
+      "commissionFee",
+      "shippingFee",
+      "cost",
+      "compensation",
+      "logoUrl",
+      "picUrl",
+      "originalPicUrl"
+    ],
+    "rawPayloadStorage": "provider_scoped_encrypted_object_store_only"
+  }
+}

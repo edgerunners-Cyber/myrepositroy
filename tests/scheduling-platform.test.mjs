@@ -167,10 +167,10 @@ test('schedule catalog derives only internal read tasks from source catalog', ()
     sha256Json(SCHEDULE_TASK_CATALOG),
   );
   assert.deepEqual(scheduleCatalogSummary(), {
-    taskCount: 36,
-    enabledTaskCount: 13,
+    taskCount: 40,
+    enabledTaskCount: 14,
     blockedTaskCount: 2,
-    plannedTaskCount: 21,
+    plannedTaskCount: 24,
     externalWriteTaskCount: 0,
   });
   assert.equal(
@@ -193,6 +193,9 @@ test('schedule catalog derives only internal read tasks from source catalog', ()
       'boostware-sg.wms.orders.read',
       'boostware-sg.wms.returns.read',
       'boostware-sg.wms.warehouses.read',
+      'miaoshou-erp-sg.miaoshou.inventory.read',
+      'miaoshou-erp-sg.miaoshou.items.read',
+      'miaoshou-erp-sg.miaoshou.warehouses.read',
       'tiktok-shop-sg.shop.category_attributes.read',
       'tiktok-shop-sg.shop.category_rules.read',
       'tiktok-shop-sg.shop.combinable_packages.read',
@@ -335,7 +338,7 @@ test('scheduling service publishes idempotently and audits run transitions', asy
 
   const first = await service.publishScheduleCatalog();
   assert.equal(first.created, true);
-  assert.equal(first.taskCount, 36);
+  assert.equal(first.taskCount, 40);
   assert.equal(first.externalWriteTaskCount, 0);
   const second = await service.publishScheduleCatalog();
   assert.equal(second.created, false);
@@ -367,8 +370,8 @@ test('scheduling service publishes idempotently and audits run transitions', asy
   );
   assert.equal((await service.listRuns()).length, 1);
   const snapshot = await service.snapshot();
-  assert.equal(snapshot.taskCount, 36);
-  assert.equal(snapshot.enabledTaskCount, 13);
+  assert.equal(snapshot.taskCount, 40);
+  assert.equal(snapshot.enabledTaskCount, 14);
   assert.equal(snapshot.externalWriteTaskCount, 0);
   assert.equal(snapshot.externalWriteTaskRuns, 0);
 });
@@ -392,7 +395,7 @@ test('scheduling worker publishes the catalog without external writes', async ()
   });
   const result = await worker.runOnce();
   assert.equal(result.schemaVersion, 'scheduling-platform-worker-result.v1');
-  assert.equal(result.catalog.taskCount, 36);
+  assert.equal(result.catalog.taskCount, 40);
   assert.equal(result.externalWrites, 0);
 });
 

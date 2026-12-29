@@ -1,0 +1,140 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { closePool, getPool } from '../lib/postgres.mjs';
+import { projectRoot } from '../lib/runtime.mjs';
+
+const providerCode = 'miaoshou_erp';
+const sourceAccountId = '9d66df66-834e-4401-b360-bc2e6f178652';
+const manifestPath = path.join(
+  projectRoot,
+  'config',
+  'wms',
+  'providers',
+  'miaoshou_erp.json',
+);
+const manifestSha256 = crypto
+  .createHash('sha256')
+  .update(fs.readFileSync(manifestPath))
+  .digest('hex');
+const pool = getPool();
+try {
+  const provider = await pool.query(
+    `SELECT enabled, manifest_sha256, adapter_version
+       FROM wms.provider
+      WHERE provider_code = $1`,
+    [providerCode],
+  );
+  const account = await pool.query(
+    `SELECT enabled, credential_ref
+       FROM wms.source_account
+      WHERE source_account_id = $1::uuid AND provider_code = $2`,
+    [sourceAccountId, providerCode],
+  );
+  const onboarding = await pool.query(
+    `SELECT stage, verification_evidence_sha256
+       FROM wms.provider_onboarding
+      WHERE provider_code = $1`,
+    [providerCode],
+  );
+  const capabilities = await pool.query(
+    `SELECT capability_code, support_status
+       FROM wms.provider_capability
+      WHERE source_account_id = $1::uuid`,
+    [sourceAccountId],
+  );
+  const latestRuns = await pool.query(
+    `SELECT DISTINCT ON (dataset)
+            dataset, run_id::text, status, complete_pagination,
+            record_count, failed_count
+       FROM wms.sync_run
+      WHERE source_account_id = $1::uuid
+        AND dataset IN ('warehouse', 'product', 'inventory_balance')
+      ORDER BY dataset, started_at DESC, run_id DESC`,
+    [sourceAccountId],
+  );
+  const counts = await pool.query(
+    `SELECT
+       (SELECT count(*)::int FROM wms.warehouse_current_v1
+         WHERE source_account_id = $1::uuid) AS warehouses,
+       (SELECT count(*)::int FROM wms.item_current_v1
+         WHERE source_account_id = $1::uuid) AS items,
+       (SELECT count(*)::int FROM wms.inventory_balance_current_v1
+         WHERE source_account_id = $1::uuid) AS inventory_balances,
+       (SELECT count(*)::int FROM wms.sync_stage s
+          JOIN wms.sync_run r ON r.run_id = s.run_id
+         WHERE r.source_account_id = $1::uuid
+           AND s.dataset IN ('warehouse', 'product', 'inventory_balance')
+           AND s.payload::text ~*
+             'purchasePrice|lastPurchasePrice|orderAmount|payAmount|consigneeInfo|buyerMessage|sellerNote|https?://|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+       ) AS unsafe_normalized`,
+    [sourceAccountId],
+  );
+  const raw = await pool.query(
+    `SELECT count(*)::int AS objects,
+            count(*) FILTER (
+              WHERE storage_rel_path LIKE 'data/wms-encrypted/miaoshou_erp/%'
+            )::int AS provider_scoped
+       FROM wms_raw.object
+      WHERE source_account_id = $1::uuid`,
+    [sourceAccountId],
+  );
+  const byDataset = Object.fromEntries(
+    latestRuns.rows.map((row) => [row.dataset, row]),
+  );
+  const capabilityStatus = Object.fromEntries(
+    capabilities.rows.map((row) => [
+      row.capability_code,
+      row.support_status,
+    ]),
+  );
+  const checks = {
+    providerEnabled: provider.rows[0]?.enabled === true,
+    manifestCurrent:
+      provider.rows[0]?.manifest_sha256 === manifestSha256,
+    accountEnabled: account.rows[0]?.enabled === true,
+    credentialNamespaceIsolated:
+      account.rows[0]?.credential_ref === 'dpapi:wms/miaoshou_erp',
+    onboardingActive: onboarding.rows[0]?.stage === 'active',
+    coreCapabilitiesSupported:
+      capabilityStatus.warehouse === 'supported'
+      && capabilityStatus.item === 'supported'
+      && capabilityStatus.inventory_balance === 'supported',
+    packageCapabilityExplicitlyUnsupported:
+      capabilityStatus.shipment_package === 'unsupported',
+    latestCoreRunsComplete:
+      ['warehouse', 'product', 'inventory_balance'].every(
+        (dataset) =>
+          byDataset[dataset]?.status === 'succeeded'
+          && byDataset[dataset]?.complete_pagination === true
+          && byDataset[dataset]?.failed_count === 0,
+      ),
+    currentViewsPopulated:
+      counts.rows[0].warehouses > 0
+      && counts.rows[0].items > 0
+      && counts.rows[0].inventory_balances > 0,
+    normalizedProjectionPrivate:
+      counts.rows[0].unsafe_normalized === 0,
+    rawObjectsProviderScopedAndEncrypted:
+      raw.rows[0].objects > 0
+      && raw.rows[0].objects === raw.rows[0].provider_scoped,
+  };
+  const ok = Object.values(checks).every(Boolean);
+  process.stdout.write(`${JSON.stringify({
+    ok,
+    checkedAt: new Date().toISOString(),
+    readOnly: true,
+    providerCode,
+    manifestSha256,
+    checks,
+    counts: counts.rows[0],
+    rawObjects: raw.rows[0],
+    capabilities: capabilityStatus,
+    latestRuns: latestRuns.rows,
+    onboarding: onboarding.rows[0] ?? null,
+  })}\n`);
+  if (!ok) process.exitCode = 1;
+} finally {
+  await closePool();
+}

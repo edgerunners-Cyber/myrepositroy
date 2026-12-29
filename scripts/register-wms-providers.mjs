@@ -29,6 +29,16 @@ async function main() {
         .createHash('sha256')
         .update(fs.readFileSync(manifestPath))
         .digest('hex');
+      const existing = await client.query(
+        `SELECT manifest_sha256
+           FROM wms.provider
+          WHERE provider_code = $1`,
+        [manifest.providerCode],
+      );
+      const manifestChanged = Boolean(
+        existing.rows[0]
+        && existing.rows[0].manifest_sha256 !== manifestSha256,
+      );
       const result = await client.query(
         `INSERT INTO wms.provider (
              provider_code,
@@ -48,6 +58,12 @@ async function main() {
              openapi_url = EXCLUDED.openapi_url,
              documentation_version = EXCLUDED.documentation_version,
              manifest_sha256 = EXCLUDED.manifest_sha256,
+             enabled = CASE
+                 WHEN wms.provider.manifest_sha256 IS DISTINCT FROM
+                      EXCLUDED.manifest_sha256
+                 THEN false
+                 ELSE wms.provider.enabled
+             END,
              updated_at = now()
          RETURNING provider_code, adapter_version, enabled, manifest_sha256`,
         [
@@ -60,7 +76,19 @@ async function main() {
           manifestSha256,
         ],
       );
-      results.push(result.rows[0]);
+      if (manifestChanged) {
+        await client.query(
+          `UPDATE wms.source_account
+              SET enabled = false,
+                  updated_at = now()
+            WHERE provider_code = $1`,
+          [manifest.providerCode],
+        );
+      }
+      results.push({
+        ...result.rows[0],
+        manifest_changed: manifestChanged,
+      });
     }
     return results;
   });

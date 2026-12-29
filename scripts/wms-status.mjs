@@ -7,12 +7,10 @@ async function main() {
   const pool = getPool();
   const onboarding = await new WmsProviderOnboardingService({ pool })
     .list({ limit: 20 });
-  const account = await pool.query(
-    `SELECT source_account_id::text, provider_code, enabled
+  const accounts = await pool.query(
+    `SELECT source_account_id::text, provider_code, display_name, enabled
        FROM wms.source_account
-      WHERE provider_code = 'boostware'
-      ORDER BY created_at
-      LIMIT 1`,
+      ORDER BY provider_code, created_at`,
   );
   const runs = await pool.query(
     `SELECT provider_code, source_account_id::text, dataset, status,
@@ -115,7 +113,10 @@ async function main() {
     `${JSON.stringify({
       ok: true,
       checked_at: new Date().toISOString(),
-      account: account.rows[0] ?? null,
+      account: accounts.rows.find(
+        (row) => row.provider_code === 'boostware',
+      ) ?? null,
+      accounts: accounts.rows,
       onboarding,
       runs: runs.rows,
       observation_versions: observations.rows,
