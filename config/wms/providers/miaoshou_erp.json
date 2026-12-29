@@ -52,13 +52,45 @@
       "path": "/mcp",
       "toolName": "ewmStorageWarehouseSearchGoodsSkuWarehousePage",
       "dataset": "inventory_balance"
+    },
+    {
+      "operationId": "miaoshou_erp.stock_movement.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmGoodsOutInFetchSearchGoodsSkuWarehouseLogPage",
+      "dataset": "stock_movement"
+    },
+    {
+      "operationId": "miaoshou_erp.turnover_stat.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmStatGoodsTurnoverDataSearchGoodsTurnoverDataPage",
+      "dataset": "turnover_stat"
+    },
+    {
+      "operationId": "miaoshou_erp.supplier.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmSupplierFetchSearchSupplierPage",
+      "dataset": "supplier"
+    },
+    {
+      "operationId": "miaoshou_erp.purchase_order.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage",
+      "dataset": "purchase_order"
     }
   ],
   "prohibitedEndpoints": [],
   "readOnlyTools": [
     "ewmWarehouseFetchSearchWarehousePage",
     "ewmGoodsGoodsSkuSearchGoodsSkuPage",
-    "ewmStorageWarehouseSearchGoodsSkuWarehousePage"
+    "ewmStorageWarehouseSearchGoodsSkuWarehousePage",
+    "ewmGoodsOutInFetchSearchGoodsSkuWarehouseLogPage",
+    "ewmStatGoodsTurnoverDataSearchGoodsTurnoverDataPage",
+    "ewmSupplierFetchSearchSupplierPage",
+    "ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage"
   ],
   "readOnlyDirectTools": [
     "productShopGetShopList"
@@ -68,7 +100,15 @@
     "ewmGoodsOperateEditGoods",
     "ewmGoodsOperateBatchSaveGoodsSuggestConfig",
     "ewmGoodsOutInOperateAddInApplyOrder",
-    "ewmGoodsOutInOperateAddOutApplyOrder"
+    "ewmGoodsOutInOperateAddOutApplyOrder",
+    "ewmGoodsPurchaseOrderOperateAddGoodsPurchaseOrder",
+    "ewmGoodsPurchaseOrderOperateAddGoodsPurchaseOrderShipping",
+    "ewmGoodsPurchaseOrderOperateBatchAdd1688GoodsPurchaseOrder",
+    "ewmGoodsPurchaseOrderOperateCancelGoodsPurchaseOrder",
+    "ewmGoodsPurchaseOrderOperateFinishGoodsPurchaseOrder",
+    "ewmGoodsPurchaseOrderOperateUpdateGoodsPurchaseOrder",
+    "ewmSupplierOperateAddSupplier",
+    "ewmSupplierOperateEditSupplier"
   ],
   "pagination": {
     "defaultPageSize": 100,
@@ -97,12 +137,44 @@
       "paginationMode": "page",
       "pageLimit": 100,
       "incrementalMode": "full_snapshot"
+    },
+    "stock_movement": {
+      "listOperationId": "miaoshou_erp.stock_movement.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "full_snapshot"
+    },
+    "turnover_stat": {
+      "listOperationId": "miaoshou_erp.turnover_stat.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "window_snapshot"
+    },
+    "supplier": {
+      "listOperationId": "miaoshou_erp.supplier.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "full_snapshot"
+    },
+    "purchase_order": {
+      "listOperationId": "miaoshou_erp.purchase_order.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "full_snapshot"
     }
   },
   "capabilities": {
     "warehouse": "supported",
     "item": "supported",
-    "inventory_balance": "supported"
+    "inventory_balance": "supported",
+    "stock_movement": "supported",
+    "turnover_stat": "supported",
+    "supplier": "supported",
+    "purchase_order": "supported"
   },
   "webhooks": {
     "signatureHeader": "not_applicable",
@@ -134,7 +206,36 @@
       "compensation",
       "logoUrl",
       "picUrl",
-      "originalPicUrl"
+      "originalPicUrl",
+      "contactName",
+      "contactPhone",
+      "companyPhone",
+      "email",
+      "qq",
+      "wangwang",
+      "bankName",
+      "bankCardNumber",
+      "bankCardOwnerName",
+      "accountNote",
+      "note",
+      "goodsPurchaseTotalPrice",
+      "goodsPurchaseOrderAmount",
+      "shippingFee",
+      "otherFee",
+      "goodsPurchaseOrderDiscount",
+      "confirmPaymentAmount",
+      "applyPaymentAmount",
+      "purchasePrice",
+      "totalPurchasePrice",
+      "prePurchasePrice",
+      "outInPurchasePrice",
+      "newPurchasePrice",
+      "changePrice",
+      "endDtStockCostAmount",
+      "startDtStockCostAmount",
+      "confirmUseGoodsSkuWarehouseCostAmount",
+      "otherOutStorageCostAmount",
+      "allInStorageCostAmount"
     ],
     "rawPayloadStorage": "provider_scoped_encrypted_object_store_only"
   }

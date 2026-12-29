@@ -7,7 +7,28 @@ const defaultDatasets = [
   'warehouse',
   'product',
   'inventory_balance',
+  'stock_movement',
+  'turnover_stat',
+  'supplier',
+  'purchase_order',
 ];
+
+function dateInSingapore(instant = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Singapore',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(instant);
+  const byType = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${byType.year}-${byType.month}-${byType.day}`;
+}
+
+function shiftDate(date, days) {
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  parsed.setUTCDate(parsed.getUTCDate() + days);
+  return parsed.toISOString().slice(0, 10);
+}
 
 function optionValue(argv, name, fallback = null) {
   const prefix = `--${name}=`;
@@ -35,6 +56,13 @@ try {
     sourceAccountId: optionValue(argv, 'source-account-id'),
   });
   const runtime = createWmsRuntime({ pool, providerCode });
+  const today = dateInSingapore();
+  const datasetQueries = {
+    turnover_stat: {
+      gmtStart: shiftDate(today, -30),
+      gmtEnd: today,
+    },
+  };
   const results = [];
   for (const dataset of requestedDatasets) {
     try {
@@ -42,6 +70,7 @@ try {
         sourceAccountId: binding.sourceAccountId,
         dataset,
         syncMode: 'full',
+        query: datasetQueries[dataset] ?? {},
       });
       results.push({ dataset, status: 'succeeded', result });
     } catch (error) {

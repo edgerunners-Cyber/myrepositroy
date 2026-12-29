@@ -50,7 +50,10 @@ try {
             record_count, failed_count
        FROM wms.sync_run
       WHERE source_account_id = $1::uuid
-        AND dataset IN ('warehouse', 'product', 'inventory_balance')
+        AND dataset IN (
+          'warehouse', 'product', 'inventory_balance', 'stock_movement',
+          'turnover_stat', 'supplier', 'purchase_order'
+        )
       ORDER BY dataset, started_at DESC, run_id DESC`,
     [sourceAccountId],
   );
@@ -62,12 +65,23 @@ try {
          WHERE source_account_id = $1::uuid) AS items,
        (SELECT count(*)::int FROM wms.inventory_balance_current_v1
          WHERE source_account_id = $1::uuid) AS inventory_balances,
+       (SELECT count(*)::int FROM wms.provider_auxiliary_observation
+         WHERE source_account_id = $1::uuid
+           AND dataset = 'stock_movement') AS stock_movements,
+       (SELECT count(*)::int FROM wms.provider_auxiliary_observation
+         WHERE source_account_id = $1::uuid
+           AND dataset = 'turnover_stat') AS turnover_stats,
+       (SELECT count(*)::int FROM wms.provider_auxiliary_observation
+         WHERE source_account_id = $1::uuid
+           AND dataset = 'supplier') AS suppliers,
+       (SELECT count(*)::int FROM wms.provider_auxiliary_observation
+         WHERE source_account_id = $1::uuid
+           AND dataset = 'purchase_order') AS purchase_orders,
        (SELECT count(*)::int FROM wms.sync_stage s
           JOIN wms.sync_run r ON r.run_id = s.run_id
          WHERE r.source_account_id = $1::uuid
-           AND s.dataset IN ('warehouse', 'product', 'inventory_balance')
            AND s.payload::text ~*
-             'purchasePrice|lastPurchasePrice|orderAmount|payAmount|consigneeInfo|buyerMessage|sellerNote|https?://|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+             'purchasePrice|lastPurchasePrice|orderAmount|payAmount|consigneeInfo|buyerMessage|sellerNote|contactName|contactPhone|bankCard|accountNote|shippingFee|otherFee|https?://|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
        ) AS unsafe_normalized`,
     [sourceAccountId],
   );
@@ -100,7 +114,11 @@ try {
     coreCapabilitiesSupported:
       capabilityStatus.warehouse === 'supported'
       && capabilityStatus.item === 'supported'
-      && capabilityStatus.inventory_balance === 'supported',
+      && capabilityStatus.inventory_balance === 'supported'
+      && capabilityStatus.stock_movement === 'supported'
+      && capabilityStatus.turnover_stat === 'supported'
+      && capabilityStatus.supplier === 'supported'
+      && capabilityStatus.purchase_order === 'supported',
     packageCapabilityExplicitlyUnsupported:
       capabilityStatus.shipment_package === 'unsupported',
     latestCoreRunsComplete:
@@ -110,10 +128,24 @@ try {
           && byDataset[dataset]?.complete_pagination === true
           && byDataset[dataset]?.failed_count === 0,
       ),
+    latestAuxiliaryRunsComplete:
+      ['stock_movement', 'turnover_stat', 'supplier', 'purchase_order'].every(
+        (dataset) =>
+          byDataset[dataset]?.status === 'succeeded'
+          && (
+            dataset === 'turnover_stat'
+            || byDataset[dataset]?.complete_pagination === true
+          )
+          && byDataset[dataset]?.failed_count === 0,
+      ),
     currentViewsPopulated:
       counts.rows[0].warehouses > 0
       && counts.rows[0].items > 0
-      && counts.rows[0].inventory_balances > 0,
+      && counts.rows[0].inventory_balances > 0
+      && counts.rows[0].stock_movements > 0
+      && counts.rows[0].turnover_stats > 0
+      && counts.rows[0].suppliers > 0
+      && counts.rows[0].purchase_orders > 0,
     normalizedProjectionPrivate:
       counts.rows[0].unsafe_normalized === 0,
     rawObjectsProviderScopedAndEncrypted:

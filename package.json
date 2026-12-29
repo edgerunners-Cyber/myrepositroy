@@ -71,6 +71,7 @@
     "wms:miaoshou:probe": "node scripts/probe-miaoshou-erp.mjs",
     "wms:miaoshou:collect": "node scripts/collect-miaoshou-erp.mjs",
     "wms:miaoshou:verify": "node scripts/verify-miaoshou-erp.mjs",
+    "wms:miaoshou:writes": "node scripts/manage-miaoshou-write-capabilities.mjs",
     "context:audit": "node scripts/context-audit.mjs",
     "context:checkpoint": "node scripts/context-checkpoint.mjs",
     "context:evidence": "node scripts/context-evidence.mjs",

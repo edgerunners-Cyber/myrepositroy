@@ -13,6 +13,11 @@ import {
 import {
   createMiaoshouNormalizer,
 } from '../lib/wms/providers/miaoshou_erp/normalize.mjs';
+import {
+  loadWriteCapabilityCatalog,
+  validateWriteCapabilityCatalog,
+  writeCapabilitySummary,
+} from '../lib/wms/write-capability-catalog.mjs';
 
 const providers = path.join(projectRoot, 'config', 'wms', 'providers');
 const manifest = loadProviderManifests(providers)
@@ -169,4 +174,22 @@ test('Miaoshou normalizers keep warehouse facts and exclude PII and finance', ()
   assert.equal(serialized.includes('private title'), false);
   assert.equal(serialized.includes('https://'), false);
   assert.equal(serialized.includes('originalPrice'), false);
+});
+
+test('Miaoshou write catalog is complete, distinct from reads and cannot auto-send', () => {
+  const catalog = loadWriteCapabilityCatalog();
+  assert.deepEqual(validateWriteCapabilityCatalog(catalog, {
+    readOnlyTools: manifest.readOnlyTools,
+    prohibitedTools: manifest.prohibitedTools,
+  }), []);
+  const summary = writeCapabilitySummary(catalog);
+  assert.equal(summary.capabilityCount, 20);
+  assert.equal(summary.automaticExecution, false);
+  assert.equal(summary.byRisk.critical + summary.byRisk.high > 0, true);
+  assert.equal(
+    catalog.capabilities.every(
+      (item) => item.state === 'cataloged_requires_readback',
+    ),
+    true,
+  );
 });

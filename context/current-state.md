@@ -74,14 +74,14 @@
 
 ## 仓库域（多服务商 WMS）
 
-- Boostware 是唯一启用 WMS，凭据仅在 provider 级隐藏 DPAPI；只读同步、Webhook、
+- Boostware 是首个启用 WMS，凭据仅在 provider 级隐藏 DPAPI；只读同步、Webhook、
   映射、对账、运维投影和新鲜度已接入。
 - 原始响应进 `wms_raw.object`，业务层版本化并保留 `_current_v1`；TikTok 与 WMS
   库存分开，缺失写 `NULL`，PII、地址、面单和签名 URL 不入普通表或日志。
-- 妙手 ERP 已作为独立 provider `miaoshou_erp` 激活，使用独立账户、MCP 密钥
-  vault 和加密对象目录；已落 3 仓、205 SKU、201 条库存，小时调度成功。
-- 妙手包裹官方深分页有缺陷，`shipment_package` 保持 unsupported；采购、出入库、
-  统计和售后尚未开放，所有写工具禁止。
+- 妙手 ERP 为独立 provider/账户/vault/加密目录；小时同步 3 仓、205 SKU、
+  201 库存、105 流水、62 周转、17 供应商、1 采购单。
+- 妙手包裹深分页缺陷仍为 unsupported；20 项仓配写能力已登记受控目录，
+  自动执行 false、真实写入 0。
 - 仓库写入、面单下载、批量批准禁用；库存权威仅覆盖 Boostware 销售仓。WMS 验收
   通过，无开放来源问题或 WMS 工单。
 
@@ -119,5 +119,5 @@
 - 上下文检查点 20 项通过：隐私、严格日期、篡改、超限、重命名、Git、审计和打包。
 - Ads 58 项通过；迁移 `051`–`053` 和 PostgreSQL 冒烟通过：11 计划、9 审批、
   9 模拟执行、2 控制请求/复核，外部副作用无、回滚残留 0。
-- 2026-12-29 最终回归：463 项中 462 通过、1 个 PostgreSQL 集成项跳过、
+- 2026-12-29 最终回归：464 项中 463 通过、1 个 PostgreSQL 集成项跳过、
   0 失败；Parquet 15 表、190,780 行，运维 22 fresh、2 客服 never、0 failed。

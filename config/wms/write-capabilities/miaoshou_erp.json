@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "providerCode": "miaoshou_erp",
+  "defaultPolicy": {
+    "automaticExecution": false,
+    "requiresExactPlan": true,
+    "requiresIndependentApproval": true,
+    "singleSend": true,
+    "requiresOfficialReadback": true,
+    "requiresOutcomeRecovery": true,
+    "credentialsInPlan": false
+  },
+  "capabilities": [
+    {
+      "id": "catalog.goods.add",
+      "toolName": "ewmGoodsOperateAddGoods",
+      "domain": "catalog",
+      "action": "create_goods",
+      "risk": "high",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "catalog.goods.edit",
+      "toolName": "ewmGoodsOperateEditGoods",
+      "domain": "catalog",
+      "action": "update_goods",
+      "risk": "high",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "catalog.safety_stock.set",
+      "toolName": "ewmGoodsOperateBatchSaveGoodsSuggestConfig",
+      "domain": "inventory_policy",
+      "action": "update_safety_stock",
+      "risk": "high",
+      "reversible": true,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "stock.inbound_apply.create",
+      "toolName": "ewmGoodsOutInOperateAddInApplyOrder",
+      "domain": "stock_movement",
+      "action": "create_inbound_apply",
+      "risk": "critical",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "stock.outbound_apply.create",
+      "toolName": "ewmGoodsOutInOperateAddOutApplyOrder",
+      "domain": "stock_movement",
+      "action": "create_outbound_apply",
+      "risk": "critical",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "purchase.order.create",
+      "toolName": "ewmGoodsPurchaseOrderOperateAddGoodsPurchaseOrder",
+      "domain": "purchase",
+      "action": "create_purchase_order",
+      "risk": "critical",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "purchase.order.update",
+      "toolName": "ewmGoodsPurchaseOrderOperateUpdateGoodsPurchaseOrder",
+      "domain": "purchase",
+      "action": "update_purchase_order",
+      "risk": "critical",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "purchase.order.cancel",
+      "toolName": "ewmGoodsPurchaseOrderOperateCancelGoodsPurchaseOrder",
+      "domain": "purchase",
+      "action": "cancel_purchase_order",
+      "risk": "critical",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "purchase.order.finish",
+      "toolName": "ewmGoodsPurchaseOrderOperateFinishGoodsPurchaseOrder",
+      "domain": "purchase",
+      "action": "finish_purchase_order",
+      "risk": "critical",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "purchase.order.shipping.set",
+      "toolName": "ewmGoodsPurchaseOrderOperateUpdateGoodsPurchaseOrderShipping",
+      "domain": "purchase",
+      "action": "update_purchase_shipping",
+      "risk": "high",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "purchase.order.shipping.manual",
+      "toolName": "ewmGoodsPurchaseOrderOperateAddGoodsPurchaseOrderShipping",
+      "domain": "purchase",
+      "action": "add_purchase_shipping",
+      "risk": "high",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "supplier.create",
+      "toolName": "ewmSupplierOperateAddSupplier",
+      "domain": "supplier",
+      "action": "create_supplier",
+      "risk": "high",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "supplier.edit",
+      "toolName": "ewmSupplierOperateEditSupplier",
+      "domain": "supplier",
+      "action": "update_supplier",
+      "risk": "high",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "package.waybill.apply",
+      "toolName": "orderPackageLogisticsBatchApply",
+      "domain": "fulfillment",
+      "action": "apply_waybill",
+      "risk": "critical",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "package.logistics.set",
+      "toolName": "orderPackageLogisticsSaveLogisticsAgentProduct",
+      "domain": "fulfillment",
+      "action": "set_package_logistics",
+      "risk": "critical",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "package.waybill.download",
+      "toolName": "orderPackageLogisticsBatchGetWaybill",
+      "domain": "label",
+      "action": "download_waybill",
+      "risk": "critical",
+      "reversible": true,
+      "sensitiveOutput": true,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "package.ship",
+      "toolName": "orderPackageShipPackageShipPackages",
+      "domain": "fulfillment",
+      "action": "ship_package",
+      "risk": "critical",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "package.note.local.set",
+      "toolName": "orderPackageBaseInfoModifySaveOrderPackageAppNote",
+      "domain": "fulfillment",
+      "action": "set_local_package_note",
+      "risk": "medium",
+      "reversible": true,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "package.note.seller.set",
+      "toolName": "orderPackageBaseInfoModifySaveSellerNote",
+      "domain": "fulfillment",
+      "action": "set_seller_note",
+      "risk": "high",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    },
+    {
+      "id": "package.customs.save",
+      "toolName": "orderItemCustomsDeclarationBatchSaveCustomDeclaration",
+      "domain": "fulfillment",
+      "action": "save_customs_declaration",
+      "risk": "critical",
+      "reversible": false,
+      "state": "cataloged_requires_readback"
+    }
+  ]
+}
