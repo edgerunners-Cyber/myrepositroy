@@ -3,7 +3,7 @@
   "task_id": "TASK-P1B-AD-002",
   "status": "operational-with-external-blockers",
   "objective": "Run the SG single-store data platform with every customer- and finance-external module implemented and verified.",
-  "phase": "miaoshou-controlled-write-workflow-ready",
+  "phase": "miaoshou-cross-module-integrated",
   "completed": [
     "official categories, brands, and promotion reference snapshots collected",
     "product, SKU, video, diagnosis, opportunity, coupon, and listing prerequisite projections collected",
@@ -18,11 +18,13 @@
     "Miaoshou package capability explicitly unsupported after proving an official deep-pagination defect",
     "Miaoshou stock movement, turnover, supplier and purchase order safe projections collected",
     "20 Miaoshou warehouse write tools cataloged with exact-plan, independent-approval, single-send and readback requirements",
-    "generic controlled write workflow implemented with tamper-resistant plan hashes, independent approval, one-shot dispatch, official readback and outcome_unknown lock"
+    "generic controlled write workflow implemented with tamper-resistant plan hashes, independent approval, one-shot dispatch, official readback and outcome_unknown lock",
+    "Miaoshou integrated with exact SKU mapping proposals, sellable inventory-authority proposals, inventory reconciliation and provider-separated operations console"
   ],
   "pending": [
     "historical order price detail backfill continues from the missing queue under the hourly read-only schedule",
     "Miaoshou package and sales/order/after-sales read tools remain disabled pending reliable scoped pagination",
+    "70 Miaoshou SKU mapping proposals and 2 inventory authority proposals require human review",
     "each concrete Miaoshou write action still needs validated arguments and readback JSON contracts before creating a real approved plan",
     "rotate the Miaoshou MCP key because it appeared in a user screenshot, then update DPAPI through hidden input",
     "customer service and finance remain intentionally frozen by user scope"
@@ -35,6 +37,10 @@
     "Miaoshou verification passed all checks; normalized projection privacy scan returned 0 violations",
     "write catalog: 20 capabilities, 11 critical, 8 high and 1 medium; automatic execution false",
     "controlled write ledger migration 061 applied; zero real write plans and zero execution attempts",
+    "mapping: 70 Miaoshou exact SKU proposals with provider_code=miaoshou_erp, no auto approval",
+    "authority: 2 Miaoshou sellable proposals, no auto approval",
+    "reconciliation: Miaoshou inventory run succeeded; 4837 unmatched because approved mappings/authority are zero",
+    "operations console built with provider-separated Miaoshou and Boostware rows; no script or form",
     "raw fetch objects use the Miaoshou provider-scoped encrypted path",
     "Boostware WMS verification remains green and provider separation is enforced",
     "context audit: 0 errors and 0 warnings"
@@ -52,8 +58,8 @@
     "real Miaoshou writes remain zero until each action has an approved exact plan with verified readback JSON",
     "plaintext MCP key was exposed in the provided screenshot and should be rotated"
   ],
-  "next_action": "Keep expanded reads scheduled; define and dry-run per-action argument and readback contracts for the 20 controlled Miaoshou write capabilities. Never approve or execute without explicit exact-action user confirmation.",
-  "updated_at": "2026-12-29T06:46:05.779Z",
-  "latest_commit": "6c99a170e7b1b34aad9a60ae95fa5ff508da34bd",
-  "integrity_sha256": "22e5a42d59df2ea4d3f0c51ff56716fa41f2b29338e3621a7d48f531fade5272"
+  "next_action": "Keep expanded reads scheduled; obtain explicit human mapping and authority decisions, then define per-action argument and readback contracts for controlled writes.",
+  "updated_at": "2026-12-29T06:50:33.731Z",
+  "latest_commit": "4d2ac19b43abeaaa04b9e52dbd3cebfaa49c8b8d",
+  "integrity_sha256": "2164db62832c19ab5cae415927eb1393529b5da797883978f021868ce354713e"
 }
