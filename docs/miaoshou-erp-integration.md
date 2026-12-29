@@ -69,9 +69,39 @@
 - 供应商新增、修改；
 - 包裹申请运单、设置物流、下载面单、发货、备注、报关。
 
-当前 20 项均为 `cataloged_requires_readback`，没有发送器，真实写入 0。每项必须补齐
-精确参数合同、独立审批、单次发送台账、幂等策略和官方回读后才能变为 enabled。
-`npm run wms:miaoshou:writes` 可查看能力目录和安全约束。
+20 项均为 `cataloged_requires_readback`。每份执行计划必须同时包含：
+
+- capability 与精确 toolName；
+- 目标引用和完整参数 JSON；
+- 官方只读回读工具、参数、JSON Pointer 和期望值；
+- 规范化 SHA-256 计划哈希；
+- 与申请人不同的审批人；
+- 60 分钟审批有效期。
+
+执行前事务锁定计划并写成 `dispatching`，只允许发送一次。调用后必须执行只读回读：
+匹配才记为 `succeeded`；不匹配记为 `readback_mismatch`；传输或工具结果不确定记为
+`outcome_unknown`，禁止自动重试。
+
+```powershell
+npm run wms:miaoshou:writes
+npm run wms:miaoshou:write-workflow -- catalog
+```
+
+计划、审批和单次发送命令：
+
+```powershell
+npm run wms:miaoshou:write-workflow -- plan `
+  --capability=<id> --target=<exact-object> `
+  --arguments-json=<json> --readback-json=<json> --actor=<requester>
+
+npm run wms:miaoshou:write-workflow -- approve `
+  --plan-id=<uuid> --actor=<different-reviewer>
+
+npm run wms:miaoshou:write-workflow -- execute `
+  --plan-id=<uuid> --actor=<executor>
+```
+
+当前提交没有创建真实执行计划，妙手真实写入仍为 0。
 
 ## 验证
 
@@ -85,7 +115,7 @@ npm run wms:miaoshou:verify
 
 - `reports/miaoshou-erp-readonly-verification-v1.json`
 - evidence SHA-256：
-  `acf80ac328ab64564288396cd594692dcf190c017d5263361a80cb541dfcae32`
+  `3d47a1388ee615f2a74014600101f85d56de21209cb34d11f7292dbf3122bc6f`
 - 三类核心同步均成功、完整分页、0 失败；
 - 普通投影敏感/财务字段扫描 0；
 - 每次运行新增的 raw object 全部位于妙手 provider 独立加密路径。

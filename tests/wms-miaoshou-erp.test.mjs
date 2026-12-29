@@ -18,6 +18,10 @@ import {
   validateWriteCapabilityCatalog,
   writeCapabilitySummary,
 } from '../lib/wms/write-capability-catalog.mjs';
+import {
+  buildControlledWritePlan,
+  jsonPointer,
+} from '../lib/wms/controlled-write-workflow.mjs';
 
 const providers = path.join(projectRoot, 'config', 'wms', 'providers');
 const manifest = loadProviderManifests(providers)
@@ -191,5 +195,46 @@ test('Miaoshou write catalog is complete, distinct from reads and cannot auto-se
       (item) => item.state === 'cataloged_requires_readback',
     ),
     true,
+  );
+});
+
+test('controlled write plans bind exact arguments and readback, and reject credentials', () => {
+  const catalog = loadWriteCapabilityCatalog();
+  const capability = catalog.capabilities.find(
+    (item) => item.id === 'catalog.safety_stock.set',
+  );
+  const plan = buildControlledWritePlan({
+    providerCode: 'miaoshou_erp',
+    sourceAccountId: '00000000-0000-4000-8000-000000000001',
+    capability,
+    targetRef: 'sku-1:warehouse-1',
+    arguments: {
+      goodsSuggestConfigList: [{
+        goodsSkuId: 1,
+        warehouseId: 2,
+        computeMode: 'newValue',
+        safeStock: 10,
+      }],
+    },
+    readback: {
+      toolName: 'ewmStorageWarehouseGetGoodsSkuSafeStockNumList',
+      params: { goodsSkuOuterIds: ['SKU-1'], warehouseId: 2 },
+      pointer: '/data/list/0/safeStock',
+      expected: 10,
+    },
+  });
+  assert.match(plan.plan_hash, /^[0-9a-f]{64}$/);
+  assert.equal(plan.tool_name, 'ewmGoodsOperateBatchSaveGoodsSuggestConfig');
+  assert.deepEqual(jsonPointer({ a: [{ b: 1 }] }, '/a/0/b'), 1);
+  assert.throws(
+    () => buildControlledWritePlan({
+      providerCode: 'miaoshou_erp',
+      sourceAccountId: '00000000-0000-4000-8000-000000000001',
+      capability,
+      targetRef: 'sku-1',
+      arguments: { token: 'forbidden' },
+      readback: plan.readback,
+    }),
+    (error) => error.code === 'WMS_WRITE_PLAN_CREDENTIAL_FORBIDDEN',
   );
 });
