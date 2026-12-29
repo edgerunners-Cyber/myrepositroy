@@ -2,7 +2,7 @@
 id: KB-LOCAL-001
 title: 当前广告工具能力矩阵与缺口
 source_type: verified-local-implementation
-verified_at: 2026-12-28
+verified_at: 2026-12-29
 review_by: 2027-01-27
 confidence: high-for-current-code
 scope: tiktok-shop-data-platform GMV Max controlled workflow
@@ -17,13 +17,13 @@ status: verified
 | Product GMV Max Campaign 创建 | `campaign_gmv_max_create` | 已接入 | 精确计划、独立审批、单次发送、超时回读 |
 | Campaign 日预算/Target ROI 更新 | `campaign_gmv_max_update` | 已接入 | 需核验累计现金与目标日预算 |
 | Campaign 停投 | `campaign_gmv_max_status_update` + `DISABLE` | 已接入 | 普通停投只允许 `DISABLE` |
-| Campaign 恢复 | `campaign_gmv_max_status_update` + `ENABLE` | 未开放 | 不得绕过白名单 |
-| Campaign 永久删除 | `campaign_gmv_max_status_update` + `DELETE` | 未开放 | 不可恢复，不作为普通停投 |
+| Campaign 恢复 | `campaign_gmv_max_status_update` + `ENABLE` | 受控接入 | 回读停投、当前预算与现金；发送前单独审批 |
+| Campaign 永久删除 | `campaign_gmv_max_status_update` + `DELETE` | 受控接入 | 必须已停投并显式确认不可逆 |
 | GMV Max 报表 | `gmv_max_report_get` | 已接入 | 只读监控，报表成本不视为现金 |
 | Creative Boost 创建 | `campaign_gmv_max_session_create` | 已接入 | `CREATIVE_NO_BID`，有独立预算和资格限制 |
 | Creative Boost 调预算 | `campaign_gmv_max_session_update` | 已接入 | 独立 Session，不进入 Campaign ROI 保护计算 |
 | 停止 Creative Boost | `campaign_gmv_max_session_delete` | 已接入 | 只删 Session，不停止 Campaign |
-| Max Delivery | 官方 Session `NO_BID` 路径 | 未开放 | 未来必须先回读 Campaign `bid_type=CUSTOM` |
+| Max Delivery | 官方 Session `NO_BID` 路径 | 受控接入 | 核验 Target ROI、预算/期限和活动 Session，独立审批与回读 |
 | Campaign 名称、排期、商品、视频等更多字段 | 官方 schema 暴露范围需逐项核验 | 未开放 | 不通过通用工具透传 |
 | 原始工具直接执行 | `tool_execute` 等 | 禁止 | 只能走白名单受控链 |
 
@@ -70,19 +70,24 @@ Invalid Business Center type.
 并独立管理 Creative Boost Session
 ```
 
-当前不足以宣称覆盖完整官方生命周期，因为未开放：
+当前受控生命周期已覆盖：
 
 - Campaign 恢复和永久删除。
 - Max Delivery。
+- 控制审批物化为精确预算/ROAS 更新草稿。
+
+仍未开放：
+
 - 更多 Campaign 配置字段更新。
 - 平台余额/交易不可用时由 API 自动取得真实现金账单。
 - 内部阈值触发后的无审批自动停投。
 
 ## 验证状态
 
-- PostgreSQL 迁移 `023` 已应用。
+- PostgreSQL 迁移 `023`/`052`/`053` 已应用。
 - PostgreSQL 工作流烟测单事务回滚通过。
 - 烟测覆盖计划与审批、幂等执行、只读监控、现金对账、日报/周报、控制审批、
-  `DISABLE` 草稿、Creative Boost 创建/调预算/删除。
+  `DISABLE` 草稿、Creative Boost、Campaign 恢复/删除、Max Delivery
+  创建/调预算/停止和控制更新草稿。
 - 本轮不执行真实 TikTok 广告写入。
 

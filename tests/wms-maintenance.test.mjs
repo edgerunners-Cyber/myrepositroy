@@ -129,6 +129,45 @@ test('explicit collector and reconciliation failures override stale success evid
   );
 });
 
+test('open WMS source errors become scoped maintenance findings', () => {
+  const findings = buildWmsFindings({
+    ...cleanInput(),
+    sourceIssues: [
+      {
+        dataset: 'outbound_order',
+        rule_code: 'missing_order_id',
+        severity: 'error',
+        row_count: 1,
+      },
+      {
+        dataset: 'warehouse',
+        rule_code: 'broken_root',
+        severity: 'fatal',
+        row_count: 2,
+      },
+    ],
+  });
+  const byKey = new Map(findings.map((item) => [item.dedupeKey, item]));
+  assert.equal(
+    byKey.get(
+      'wms_source_issue:outbound_order:missing_order_id',
+    ).severity,
+    'P2',
+  );
+  assert.equal(
+    byKey.get(
+      'wms_source_issue:warehouse:broken_root',
+    ).severity,
+    'P1',
+  );
+  assert.equal(
+    byKey.get(
+      'wms_source_issue:outbound_order:missing_order_id',
+    ).evidence.rowCount,
+    1,
+  );
+});
+
 test('WMS maintenance task failure creates one isolated P1 work order', () => {
   const order = buildWmsMaintenanceFailureFinding('WMS_AUTH_FAILED');
   assert.equal(order.dedupeKey, WMS_MAINTENANCE_FAILURE_KEY);

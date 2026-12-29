@@ -39,7 +39,7 @@ function parseOptions(argv) {
   const [command, ...rest] = argv;
   if (!command || command.startsWith('--')) {
     throw new Error(
-      'Use plan, preflight, approve, execute, readback, status, monitor, monitor-cycle, cash-evidence, daily-report, weekly-report, control-request, control-review, preview, stop, update, heat, heat-update or heat-stop',
+      'Use plan, preflight, approve, execute, readback, status, monitor, monitor-cycle, cash-evidence, daily-report, weekly-report, control-request, control-review, preview, stop, enable, delete, update, heat, heat-update, heat-stop, max-delivery, max-delivery-update or max-delivery-delete',
     );
   }
   const options = {};
@@ -353,12 +353,14 @@ async function runReadback(repository, options, { callOfficialTool }) {
     const now = new Date();
     try {
       const verified = verifySessionReadback(plan, actual);
-      await repository.markVerified(
-        execution.execution_id,
-        verified,
-        actual,
-        now,
-      );
+      if (execution.state !== 'verified') {
+        await repository.markVerified(
+          execution.execution_id,
+          verified,
+          actual,
+          now,
+        );
+      }
       return {
         command: 'readback',
         state: 'verified',
@@ -370,16 +372,18 @@ async function runReadback(repository, options, { callOfficialTool }) {
         invocation_sha256: checked.invocation_sha256,
       };
     } catch (error) {
-      await repository.markUnknown(
-        execution.execution_id,
-        {
-          name: error.name,
-          message: error.message,
-          code: error.code ?? null,
-        },
-        actual,
-        now,
-      );
+      if (!['verified', 'stopped'].includes(execution.state)) {
+        await repository.markUnknown(
+          execution.execution_id,
+          {
+            name: error.name,
+            message: error.message,
+            code: error.code ?? null,
+          },
+          actual,
+          now,
+        );
+      }
       throw error;
     }
   }
@@ -443,12 +447,14 @@ async function runReadback(repository, options, { callOfficialTool }) {
   const now = new Date();
   try {
     const verified = verifyCampaignReadback(plan, actual);
-    await repository.markVerified(
-      execution.execution_id,
-      verified,
-      actual,
-      now,
-    );
+    if (execution.state !== 'verified') {
+      await repository.markVerified(
+        execution.execution_id,
+        verified,
+        actual,
+        now,
+      );
+    }
     return {
       command: 'readback',
       state: 'verified',
@@ -459,16 +465,18 @@ async function runReadback(repository, options, { callOfficialTool }) {
       invocation_sha256: checked.invocation_sha256,
     };
   } catch (error) {
-    await repository.markUnknown(
-      execution.execution_id,
-      {
-        name: error.name,
-        message: error.message,
-        code: error.code ?? null,
-      },
-      actual,
-      now,
-    );
+    if (!['verified', 'stopped'].includes(execution.state)) {
+      await repository.markUnknown(
+        execution.execution_id,
+        {
+          name: error.name,
+          message: error.message,
+          code: error.code ?? null,
+        },
+        actual,
+        now,
+      );
+    }
     throw error;
   }
 }
@@ -734,7 +742,12 @@ async function runEnablePrepare(repository, options) {
     request_id: options['request-id'] ?? generateGmvMaxRequestId(),
     target_campaign_id: campaignId,
     cash_cap_minor: requirePositiveIntegerOption(options, 'cash-cap-minor'),
-    parameters: {},
+    parameters: {
+      expected_current_budget: optionalNumberOption(
+        options,
+        'expected-current-budget',
+      ),
+    },
   });
   const checked = validatePlan(plan);
   const saved = await repository.savePlan(plan);
@@ -759,6 +772,10 @@ async function runDeletePrepare(repository, options) {
     );
   }
   const campaignId = requireOption(options, 'campaign-id');
+  const confirmation = requireOption(options, 'confirm-irreversible');
+  if (confirmation !== 'DELETE') {
+    throw new Error('delete --prepare requires --confirm-irreversible=DELETE');
+  }
   const plan = createPlanDraft({
     plan_id: options['plan-id'] ?? crypto.randomUUID(),
     created_at: new Date().toISOString(),
@@ -767,7 +784,7 @@ async function runDeletePrepare(repository, options) {
     request_id: options['request-id'] ?? generateGmvMaxRequestId(),
     target_campaign_id: campaignId,
     cash_cap_minor: requirePositiveIntegerOption(options, 'cash-cap-minor'),
-    parameters: {},
+    parameters: { confirmation },
   });
   const checked = validatePlan(plan);
   const saved = await repository.savePlan(plan);
@@ -1112,6 +1129,9 @@ async function officialCampaignReadback({
     filtering: {
       campaign_ids: [campaignId],
       gmv_max_promotion_types: [promotionType],
+      campaign_statuses: [
+        plan.operation === 'gmv_max_delete' ? 'STATUS_DELETE' : 'STATUS_ALL',
+      ],
     },
     page: 1,
     page_size: 100,
@@ -1125,7 +1145,7 @@ async function officialCampaignReadback({
   return actual;
 }
 
-async function officialCreativeBoostSessions({
+async function officialGmvMaxSessions({
   campaignId,
   sessionIds,
   callOfficialTool,
@@ -1203,24 +1223,36 @@ function sessionProductIds(record) {
   );
 }
 
-async function officialCreativeBoostReadback({
+async function officialSessionReadback({
   plan,
   response,
   callOfficialTool,
 }) {
-  if (plan.operation === 'gmv_max_creative_boost_create') {
+  if (!isSessionOperation(plan.operation)) {
+    throw new Error('Official session readback requires a session plan');
+  }
+  const sessionLabel = isCreativeBoostOperation(plan.operation)
+    ? 'Creative Boost'
+    : 'Max Delivery';
+  const expectedBidType = isCreativeBoostOperation(plan.operation)
+    ? 'CREATIVE_NO_BID'
+    : 'NO_BID';
+  if (
+    plan.operation === 'gmv_max_creative_boost_create' ||
+    plan.operation === 'gmv_max_max_delivery_create'
+  ) {
     const decodedResponse =
       response && typeof response === 'object' ? response : null;
     const expectedFromResponse = findSessionIdIn(decodedResponse);
     let sessions;
     if (expectedFromResponse) {
-      sessions = await officialCreativeBoostSessions({
+      sessions = await officialGmvMaxSessions({
         campaignId: plan.target_campaign_id,
         sessionIds: [expectedFromResponse],
         callOfficialTool,
       });
     } else {
-      sessions = await officialCreativeBoostSessions({
+      sessions = await officialGmvMaxSessions({
         campaignId: plan.target_campaign_id,
         callOfficialTool,
       });
@@ -1230,18 +1262,28 @@ async function officialCreativeBoostReadback({
       : null;
     if (!actual && !expectedFromResponse) {
       const candidates = [...sessions.values()].filter(
-        (session) => session.item_id === plan.parameters.item_id,
+        (session) =>
+          session.bid_type === expectedBidType &&
+          (
+            isMaxDeliveryOperation(plan.operation)
+              ? sessionProductIds(session).has(
+                  plan.parameters.product_list[0].spu_id,
+                )
+              : session.item_id === plan.parameters.item_id
+          ),
       );
       if (candidates.length === 1) {
         actual = candidates[0];
       } else if (candidates.length > 1) {
         throw new Error(
-          'Official readback found multiple Creative Boost sessions for the video',
+          `Official readback found multiple ${sessionLabel} sessions`,
         );
       }
     }
     if (!actual) {
-      throw new Error('Official readback found no matching Creative Boost session');
+      throw new Error(
+        `Official readback found no matching ${sessionLabel} session`,
+      );
     }
     const normalized = normalizedSessionRecord(actual, plan);
     if (expectedFromResponse) {
@@ -1251,20 +1293,25 @@ async function officialCreativeBoostReadback({
   }
 
   const sessionId = plan.parameters.session_id;
-  if (plan.operation === 'gmv_max_creative_boost_update') {
-    const sessions = await officialCreativeBoostSessions({
+  if (
+    plan.operation === 'gmv_max_creative_boost_update' ||
+    plan.operation === 'gmv_max_max_delivery_update'
+  ) {
+    const sessions = await officialGmvMaxSessions({
       campaignId: plan.target_campaign_id,
       sessionIds: [sessionId],
       callOfficialTool,
     });
     const actual = sessions.get(sessionId);
     if (!actual) {
-      throw new Error('Official readback found no matching Creative Boost session');
+      throw new Error(
+        `Official readback found no matching ${sessionLabel} session`,
+      );
     }
     return normalizedSessionRecord(actual, plan);
   }
 
-  const sessions = await officialCreativeBoostSessions({
+  const sessions = await officialGmvMaxSessions({
     campaignId: plan.target_campaign_id,
     sessionIds: [sessionId],
     callOfficialTool,
@@ -1278,7 +1325,9 @@ async function officialCreativeBoostReadback({
       deleted: true,
     };
   }
-  throw new Error('Official readback shows Creative Boost session still active');
+  throw new Error(
+    `Official readback shows ${sessionLabel} session still active`,
+  );
 }
 
 async function officialCreativeBoostPreflight({
@@ -1321,7 +1370,7 @@ async function officialCreativeBoostPreflight({
       `Creative Boost preflight requires an active campaign, got ${campaign.operation_status}`,
     );
   }
-  const sessions = await officialCreativeBoostSessions({
+  const sessions = await officialGmvMaxSessions({
     campaignId: plan.target_campaign_id,
     callOfficialTool,
   });
@@ -1402,6 +1451,224 @@ async function officialCreativeBoostPreflight({
   }
 }
 
+async function officialCampaignInfo({
+  plan,
+  callOfficialTool,
+}) {
+  const raw = await callOfficialTool('campaign_gmv_max_info_get', {
+    advertiser_id: plan.advertiser_id,
+    campaign_id: plan.target_campaign_id,
+  });
+  const payload = assertOfficialPayloadSuccess(
+    decodeMcpPayload(raw),
+    'campaign_gmv_max_info_get',
+  );
+  const campaigns = collectCampaignRecords(payload);
+  const campaign = campaigns.get(plan.target_campaign_id);
+  if (!campaign) {
+    throw new Error('Official campaign info found no exact campaign');
+  }
+  if (
+    campaign.advertiser_id !== undefined &&
+    campaign.advertiser_id !== plan.advertiser_id
+  ) {
+    throw new Error('Official campaign info advertiser_id mismatch');
+  }
+  if (
+    campaign.store_id !== undefined &&
+    String(campaign.store_id) !== plan.store_id
+  ) {
+    throw new Error('Official campaign info store_id mismatch');
+  }
+  return campaign;
+}
+
+function moneyEquals(left, right) {
+  return (
+    typeof left === 'number'
+    && Number.isFinite(left)
+    && Math.round(left * 100) === Math.round(right * 100)
+  );
+}
+
+async function officialCampaignLifecyclePreflight({
+  plan,
+  callOfficialTool,
+}) {
+  const campaign = await officialCampaignInfo({ plan, callOfficialTool });
+  if (campaign.operation_status !== 'STATUS_DISABLE') {
+    throw new Error(
+      `${plan.operation} preflight requires STATUS_DISABLE, got ${campaign.operation_status}`,
+    );
+  }
+  if (plan.operation === 'gmv_max_enable') {
+    if (
+      !moneyEquals(
+        campaign.budget,
+        plan.parameters.expected_current_budget,
+      )
+    ) {
+      throw new Error(
+        'GMV Max enable preflight budget does not match expected_current_budget',
+      );
+    }
+    if (
+      campaign.auto_budget?.auto_budget_enabled === true
+      || campaign.auto_budget_enabled === true
+    ) {
+      throw new Error(
+        'GMV Max enable preflight requires automatic budget disabled',
+      );
+    }
+    if (campaign.promotion_days?.is_enabled === true) {
+      throw new Error(
+        'GMV Max enable preflight requires promotion days disabled',
+      );
+    }
+  }
+}
+
+async function officialCampaignUpdatePreflight({
+  plan,
+  callOfficialTool,
+}) {
+  const campaign = await officialCampaignInfo({ plan, callOfficialTool });
+  if (campaign.operation_status !== 'STATUS_DELIVERY_OK') {
+    throw new Error(
+      `GMV Max update preflight requires an active campaign, got ${campaign.operation_status}`,
+    );
+  }
+  if (
+    plan.parameters.expected_current_budget !== undefined
+    && !moneyEquals(
+      campaign.budget,
+      plan.parameters.expected_current_budget,
+    )
+  ) {
+    throw new Error(
+      'GMV Max update preflight budget does not match expected_current_budget',
+    );
+  }
+  if (
+    campaign.auto_budget?.auto_budget_enabled === true
+    || campaign.auto_budget_enabled === true
+    || campaign.promotion_days?.is_enabled === true
+  ) {
+    throw new Error(
+      'GMV Max update preflight requires automatic budget and promotion days disabled',
+    );
+  }
+}
+
+async function officialMaxDeliveryPreflight({
+  plan,
+  callOfficialTool,
+  now = new Date(),
+}) {
+  const campaign = await officialCampaignInfo({ plan, callOfficialTool });
+  if (campaign.operation_status !== 'STATUS_DELIVERY_OK') {
+    throw new Error(
+      `Max Delivery preflight requires an active campaign, got ${campaign.operation_status}`,
+    );
+  }
+  if (
+    campaign.shopping_ads_type !== undefined &&
+    campaign.shopping_ads_type !== 'PRODUCT'
+  ) {
+    throw new Error('Max Delivery preflight requires PRODUCT GMV Max');
+  }
+  if (
+    campaign.bid_type !== undefined &&
+    campaign.bid_type !== 'CUSTOM'
+  ) {
+    throw new Error(
+      `Max Delivery preflight requires bid_type=CUSTOM, got ${campaign.bid_type}`,
+    );
+  }
+  const targetRoiConfirmed =
+    campaign.bid_type === 'CUSTOM'
+    || (
+      campaign.optimization_goal === 'VALUE'
+      && campaign.deep_bid_type === 'VO_MIN_ROAS'
+      && typeof campaign.roas_bid === 'number'
+      && campaign.roas_bid > 0
+    );
+  if (!targetRoiConfirmed) {
+    throw new Error(
+      'Max Delivery preflight could not confirm Target ROI Campaign mode',
+    );
+  }
+  const sessions = await officialGmvMaxSessions({
+    campaignId: plan.target_campaign_id,
+    callOfficialTool,
+  });
+  const activeSessions = [...sessions.values()].filter(
+    (session) => !sessionLooksEnded(session),
+  );
+  const isCreate =
+    plan.operation === 'gmv_max_max_delivery_create';
+  if (isCreate) {
+    const targetSpuId = plan.parameters.product_list[0].spu_id;
+    const sameProduct = activeSessions.find(
+      (session) => sessionProductIds(session).has(targetSpuId),
+    );
+    if (sameProduct) {
+      throw new Error(
+        'Max Delivery preflight found an active session for the same product',
+      );
+    }
+  } else {
+    const session = sessions.get(plan.parameters.session_id);
+    if (!session) {
+      throw new Error(
+        'Max Delivery preflight found no matching session for this campaign',
+      );
+    }
+    if (sessionLooksEnded(session)) {
+      throw new Error('Max Delivery preflight found an already ended session');
+    }
+    if (
+      session.bid_type !== undefined &&
+      session.bid_type !== 'NO_BID'
+    ) {
+      throw new Error(
+        'Max Delivery preflight target session is not Max Delivery',
+      );
+    }
+    if (plan.operation === 'gmv_max_max_delivery_update') {
+      const targetSpuId = plan.parameters.product_list?.[0]?.spu_id;
+      if (
+        targetSpuId
+        && !sessionProductIds(session).has(targetSpuId)
+      ) {
+        throw new Error(
+          'Max Delivery preflight target session product mismatch',
+        );
+      }
+    }
+  }
+  const requestedEnd = parseOfficialUtcTimestamp(
+    plan.parameters.schedule_end_time,
+  );
+  if (requestedEnd !== null) {
+    if (requestedEnd <= now.getTime()) {
+      throw new Error(
+        'Max Delivery preflight requires schedule_end_time later than current UTC time',
+      );
+    }
+    const campaignEnd = parseOfficialUtcTimestamp(
+      campaign.schedule_end_time ??
+        campaign.campaign_end_time ??
+        campaign.end_time,
+    );
+    if (campaignEnd !== null && requestedEnd > campaignEnd) {
+      throw new Error(
+        'Max Delivery preflight schedule_end_time exceeds campaign end time',
+      );
+    }
+  }
+}
+
 async function runExecute(repository, options, {
   adminClient,
   callOfficialTool,
@@ -1427,8 +1694,8 @@ async function runExecute(repository, options, {
     adminClient,
     repository,
     readback: (readbackInput) =>
-      isCreativeBoostOperation(plan.operation)
-        ? officialCreativeBoostReadback({
+      isSessionOperation(plan.operation)
+        ? officialSessionReadback({
             ...readbackInput,
             callOfficialTool,
           })
@@ -1443,7 +1710,26 @@ async function runExecute(repository, options, {
             callOfficialTool,
             now,
           })
-      : undefined,
+      : isMaxDeliveryOperation(plan.operation)
+        ? (checkInput) =>
+            officialMaxDeliveryPreflight({
+              ...checkInput,
+              callOfficialTool,
+              now,
+            })
+        : ['gmv_max_enable', 'gmv_max_delete'].includes(plan.operation)
+          ? (checkInput) =>
+              officialCampaignLifecyclePreflight({
+                ...checkInput,
+                callOfficialTool,
+              })
+          : plan.operation === 'gmv_max_update'
+            ? (checkInput) =>
+                officialCampaignUpdatePreflight({
+                  ...checkInput,
+                  callOfficialTool,
+                })
+            : undefined,
     now,
   });
   return {
@@ -1726,48 +2012,114 @@ async function runControlReview(repository, options) {
   }
 
   let stopPlan = null;
-  if (
-    savedReview.decision === 'approve' &&
-    savedReview.action === 'prepare_stop'
-  ) {
+  let updatePlan = null;
+  if (savedReview.decision === 'approve') {
     const current = await repository.getControlRequest(requestId);
-    let prepared;
-    if (current.materialized_stop_plan_id) {
-      const existingPlan = await repository.getStoredPlan(
-        current.materialized_stop_plan_id,
-      );
-      if (!existingPlan) {
-        throw new Error(
-          `Materialized stop plan not found: ${current.materialized_stop_plan_id}`,
+    if (savedReview.action === 'prepare_stop') {
+      let prepared;
+      if (current.materialized_stop_plan_id) {
+        const existingPlan = await repository.getStoredPlan(
+          current.materialized_stop_plan_id,
+        );
+        if (!existingPlan) {
+          throw new Error(
+            `Materialized stop plan not found: ${current.materialized_stop_plan_id}`,
+          );
+        }
+        prepared = { created: false, plan: existingPlan };
+      } else {
+        const draft = createPlanDraft({
+          plan_id: options['stop-plan-id'] ?? crypto.randomUUID(),
+          created_at:
+            options['materialized-at'] ??
+            options['reviewed-at'] ??
+            new Date().toISOString(),
+          created_by: 'tiktok-ads-workflow:control-review',
+          operation: 'gmv_max_stop',
+          request_id: options['stop-request-id'] ?? generateGmvMaxRequestId(),
+          target_campaign_id: requestRecord.campaign_id,
+          cash_cap_minor: requestRecord.request.cash_cap_minor,
+          parameters: {},
+        });
+        prepared = await repository.createStopPlanForControlRequest(
+          requestId,
+          draft,
         );
       }
-      prepared = { created: false, plan: existingPlan };
-    } else {
-      const draft = createPlanDraft({
-        plan_id: options['stop-plan-id'] ?? crypto.randomUUID(),
-        created_at: new Date().toISOString(),
-        created_by: 'tiktok-ads-workflow:control-review',
-        operation: 'gmv_max_stop',
-        request_id: options['stop-request-id'] ?? generateGmvMaxRequestId(),
-        target_campaign_id: requestRecord.campaign_id,
-        cash_cap_minor: requestRecord.request.cash_cap_minor,
-        parameters: {},
-      });
-      prepared = await repository.createStopPlanForControlRequest(
-        requestId,
-        draft,
-      );
+      stopPlan = {
+        created: prepared.created,
+        plan_id: prepared.plan.plan_id,
+        state: prepared.plan.state ?? 'draft',
+        operation: prepared.plan.operation,
+        target_campaign_id: prepared.plan.target_campaign_id,
+        cash_cap_minor: prepared.plan.cash_cap_minor,
+        planned_operation_status: prepared.plan.expected_operation_status,
+        external_side_effect: 'none',
+      };
+    } else if (
+      [
+        'decrease_budget',
+        'increase_budget',
+        'set_target_roas',
+      ].includes(savedReview.action)
+    ) {
+      let prepared;
+      if (current.materialized_stop_plan_id) {
+        const existingPlan = await repository.getStoredPlan(
+          current.materialized_stop_plan_id,
+        );
+        if (!existingPlan) {
+          throw new Error(
+            `Materialized update plan not found: ${current.materialized_stop_plan_id}`,
+          );
+        }
+        prepared = { created: false, plan: existingPlan };
+      } else {
+        const sourcePlan = await repository.getPlan(
+          requestRecord.request.plan_id,
+        );
+        const parameters =
+          savedReview.action === 'set_target_roas'
+            ? {
+                roas_bid: requestRecord.request.parameters.roas_bid,
+              }
+            : {
+                budget:
+                  requestRecord.request.parameters.daily_budget_minor / 100,
+                expected_current_budget:
+                  sourcePlan.parameters.budget,
+              };
+        const draft = createPlanDraft({
+          plan_id: options['update-plan-id'] ?? crypto.randomUUID(),
+          created_at:
+            options['materialized-at'] ??
+            options['reviewed-at'] ??
+            new Date().toISOString(),
+          created_by: 'tiktok-ads-workflow:control-review',
+          operation: 'gmv_max_update',
+          request_id:
+            options['update-request-id'] ?? generateGmvMaxRequestId(),
+          target_campaign_id: requestRecord.campaign_id,
+          cash_cap_minor: requestRecord.request.cash_cap_minor,
+          parameters,
+        });
+        prepared = await repository.createStopPlanForControlRequest(
+          requestId,
+          draft,
+        );
+      }
+      updatePlan = {
+        created: prepared.created,
+        plan_id: prepared.plan.plan_id,
+        state: prepared.plan.state ?? 'draft',
+        operation: prepared.plan.operation,
+        target_campaign_id: prepared.plan.target_campaign_id,
+        cash_cap_minor: prepared.plan.cash_cap_minor,
+        parameters: prepared.plan.parameters,
+        planned_operation_status: prepared.plan.expected_operation_status,
+        external_side_effect: 'none',
+      };
     }
-    stopPlan = {
-      created: prepared.created,
-      plan_id: prepared.plan.plan_id,
-      state: prepared.plan.state ?? 'draft',
-      operation: prepared.plan.operation,
-      target_campaign_id: prepared.plan.target_campaign_id,
-      cash_cap_minor: prepared.plan.cash_cap_minor,
-      planned_operation_status: prepared.plan.expected_operation_status,
-      external_side_effect: 'none',
-    };
   }
   return {
     command: 'control-review',
@@ -1779,6 +2131,7 @@ async function runControlReview(repository, options) {
     idempotent_replay: repeated,
     approval_is_write_authorization: false,
     stop_plan: stopPlan,
+    update_plan: updatePlan,
     external_side_effect: 'none',
   };
 }
@@ -1859,7 +2212,7 @@ export async function runTikTokAdsWorkflowCli(
     return runStatus(repository, options);
   }
   if (command === 'readback') {
-    return runReadback(repository, options);
+    return runReadback(repository, options, { callOfficialTool });
   }
   if (command === 'monitor') {
     return runMonitor(repository, options);
@@ -1891,6 +2244,12 @@ export async function runTikTokAdsWorkflowCli(
   if (command === 'stop') {
     return runStopPrepare(repository, options);
   }
+  if (command === 'enable') {
+    return runEnablePrepare(repository, options);
+  }
+  if (command === 'delete') {
+    return runDeletePrepare(repository, options);
+  }
   if (command === 'update') {
     return runUpdatePrepare(repository, options);
   }
@@ -1902,6 +2261,15 @@ export async function runTikTokAdsWorkflowCli(
   }
   if (command === 'heat-stop') {
     return runHeatStopPrepare(repository, options);
+  }
+  if (command === 'max-delivery') {
+    return runMaxDeliveryPrepare(repository, options);
+  }
+  if (command === 'max-delivery-update') {
+    return runMaxDeliveryUpdatePrepare(repository, options);
+  }
+  if (command === 'max-delivery-delete') {
+    return runMaxDeliveryDeletePrepare(repository, options);
   }
   throw new Error(`Unknown workflow command: ${command}`);
 }

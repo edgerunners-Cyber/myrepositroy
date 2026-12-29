@@ -1027,7 +1027,13 @@ export class SchedulingPlatformRuntimeService {
           count(*) FILTER (WHERE runtime_state = 'scheduled')::int AS scheduled,
           count(*) FILTER (WHERE runtime_state = 'running')::int AS running,
           count(*) FILTER (WHERE runtime_state = 'backoff')::int AS backoff,
-          count(*) FILTER (WHERE runtime_state = 'blocked')::int AS blocked,
+          count(*) FILTER (
+              WHERE runtime_state = 'blocked'
+                AND catalog_state <> 'planned'
+          )::int AS blocked,
+          count(*) FILTER (
+              WHERE catalog_state = 'planned'
+          )::int AS planned,
           count(*) FILTER (
               WHERE runtime_state = 'outcome_unknown'
           )::int AS outcome_unknown,
@@ -1049,6 +1055,7 @@ export class SchedulingPlatformRuntimeService {
       running: Number(row.running),
       backoff: Number(row.backoff),
       blocked: Number(row.blocked),
+      planned: Number(row.planned),
       outcomeUnknown: Number(row.outcome_unknown),
       executorUnavailable: Number(row.executor_unavailable),
       due: Number(row.due),

@@ -19,22 +19,41 @@ const stopPlanId = 'plan-postgres-stop-smoke-001';
 const boostCreatePlanId = 'plan-postgres-boost-create-smoke-001';
 const boostUpdatePlanId = 'plan-postgres-boost-update-smoke-001';
 const boostDeletePlanId = 'plan-postgres-boost-delete-smoke-001';
+const enablePlanId = 'plan-postgres-enable-smoke-001';
+const deletePlanId = 'plan-postgres-delete-smoke-001';
+const maxCreatePlanId = 'plan-postgres-max-create-smoke-001';
+const maxUpdatePlanId = 'plan-postgres-max-update-smoke-001';
+const maxDeletePlanId = 'plan-postgres-max-delete-smoke-001';
+const controlUpdatePlanId =
+  'plan-postgres-control-update-smoke-001';
 const workflowPlanIds = [
   planId,
   stopPlanId,
   boostCreatePlanId,
   boostUpdatePlanId,
   boostDeletePlanId,
+  enablePlanId,
+  deletePlanId,
+  maxCreatePlanId,
+  maxUpdatePlanId,
+  maxDeletePlanId,
+  controlUpdatePlanId,
 ];
 const approvalId = 'approval-postgres-smoke-001';
 const campaignId = 'campaign-postgres-smoke-001';
 const executionId = 'execution-postgres-smoke-001';
 const boostSessionId = 'boost-session-postgres-smoke-001';
+const maxSessionId = 'max-delivery-session-postgres-smoke-001';
 const executionIds = [
   executionId,
   'execution-postgres-boost-create-smoke-001',
   'execution-postgres-boost-update-smoke-001',
   'execution-postgres-boost-delete-smoke-001',
+  'execution-postgres-enable-smoke-001',
+  'execution-postgres-delete-smoke-001',
+  'execution-postgres-max-create-smoke-001',
+  'execution-postgres-max-update-smoke-001',
+  'execution-postgres-max-delete-smoke-001',
 ];
 let nextExecutionIdIndex = 0;
 const now = new Date('2026-12-24T00:05:00.000Z');
@@ -91,6 +110,8 @@ function createSmokeBoostPlan({
   operation,
   requestId,
   parameters,
+  plannedDays,
+  cashCapMinor = 5000,
 }) {
   return createPlanDraft({
     plan_id: workflowPlanId,
@@ -98,7 +119,8 @@ function createSmokeBoostPlan({
     created_by: 'postgres-smoke',
     operation,
     request_id: requestId,
-    cash_cap_minor: 5000,
+    cash_cap_minor: cashCapMinor,
+    ...(plannedDays === undefined ? {} : { planned_days: plannedDays }),
     target_campaign_id: campaignId,
     parameters,
   });
@@ -130,6 +152,28 @@ function createBoostReadback(plan, overrides = {}) {
       plan.parameters.product_list ?? [{ spu_id: 'spu-postgres-smoke-001' }],
     budget: plan.parameters.budget ?? 10,
     schedule_type: plan.parameters.schedule_type ?? 'SCHEDULE_FROM_NOW',
+    ...overrides,
+  };
+}
+
+function createMaxDeliveryReadback(plan, overrides = {}) {
+  return {
+    advertiser_id: plan.advertiser_id,
+    campaign_id: plan.target_campaign_id,
+    session_id: plan.parameters.session_id ?? maxSessionId,
+    bid_type: 'NO_BID',
+    product_list:
+      plan.parameters.product_list ??
+      [{ spu_id: 'spu-postgres-smoke-001' }],
+    budget: plan.parameters.budget ?? 10,
+    schedule_type:
+      plan.parameters.schedule_type ?? 'SCHEDULE_START_END',
+    schedule_start_time:
+      plan.parameters.schedule_start_time ??
+      '2026-12-25 00:00:00',
+    schedule_end_time:
+      plan.parameters.schedule_end_time ??
+      '2026-12-30 00:00:00',
     ...overrides,
   };
 }
@@ -333,6 +377,172 @@ async function runCreativeBoostSmoke(repository) {
   }
 }
 
+async function runCompleteLifecycleSmoke(repository) {
+  const lifecycleApproval = (plan, suffix) =>
+    createSmokeApproval(plan, {
+      approval_id: `approval-postgres-${suffix}-smoke-001`,
+      approved_cap_minor: 10000,
+    });
+
+  const enablePlan = createPlanDraft({
+    plan_id: enablePlanId,
+    created_at: '2026-12-23T23:56:00.000Z',
+    created_by: 'postgres-smoke',
+    operation: 'gmv_max_enable',
+    request_id: '8811223344557821',
+    target_campaign_id: campaignId,
+    cash_cap_minor: 10000,
+    parameters: { expected_current_budget: 10 },
+  });
+  const enableApproval = lifecycleApproval(enablePlan, 'enable');
+  await repository.savePlan(enablePlan);
+  await repository.saveApproval(enableApproval);
+  const enableExecution = await executeApprovedPlan({
+    plan: enablePlan,
+    approval: enableApproval,
+    adminClient: createMockTikTokAdsAdminClient(async (invocation) => {
+      assert.equal(invocation.toolName, 'campaign_gmv_max_status_update');
+      assert.equal(invocation.parameters.operation_status, 'ENABLE');
+      return { code: 0, data: {} };
+    }),
+    repository,
+    readback: async () => ({
+      campaign_id: campaignId,
+      advertiser_id: enablePlan.advertiser_id,
+      store_id: enablePlan.store_id,
+      store_authorized_bc_id: enablePlan.store_authorized_bc_id,
+      operation_status: 'STATUS_DELIVERY_OK',
+    }),
+    now,
+  });
+  assert.equal(enableExecution.state, 'verified');
+
+  const deletePlan = createPlanDraft({
+    plan_id: deletePlanId,
+    created_at: '2026-12-23T23:56:10.000Z',
+    created_by: 'postgres-smoke',
+    operation: 'gmv_max_delete',
+    request_id: '8811223344557822',
+    target_campaign_id: campaignId,
+    cash_cap_minor: 10000,
+    parameters: { confirmation: 'DELETE' },
+  });
+  const deleteApproval = lifecycleApproval(deletePlan, 'delete');
+  await repository.savePlan(deletePlan);
+  await repository.saveApproval(deleteApproval);
+  const deleteExecution = await executeApprovedPlan({
+    plan: deletePlan,
+    approval: deleteApproval,
+    adminClient: createMockTikTokAdsAdminClient(async (invocation) => {
+      assert.equal(invocation.toolName, 'campaign_gmv_max_status_update');
+      assert.equal(invocation.parameters.operation_status, 'DELETE');
+      return { code: 0, data: {} };
+    }),
+    repository,
+    readback: async () => ({
+      campaign_id: campaignId,
+      advertiser_id: deletePlan.advertiser_id,
+      store_id: deletePlan.store_id,
+      store_authorized_bc_id: deletePlan.store_authorized_bc_id,
+      operation_status: 'STATUS_DELETE',
+    }),
+    now,
+  });
+  assert.equal(deleteExecution.state, 'verified');
+
+  const maxCreatePlan = createSmokeBoostPlan({
+    planId: maxCreatePlanId,
+    operation: 'gmv_max_max_delivery_create',
+    requestId: '8811223344557831',
+    plannedDays: 2,
+    cashCapMinor: 10000,
+    parameters: {
+      bid_type: 'NO_BID',
+      product_list: [{ spu_id: 'spu-postgres-smoke-001' }],
+      budget: 10,
+      schedule_type: 'SCHEDULE_START_END',
+      schedule_start_time: '2026-12-25 00:00:00',
+      schedule_end_time: '2026-12-30 00:00:00',
+    },
+  });
+  const maxCreateApproval = lifecycleApproval(maxCreatePlan, 'max-create');
+  await repository.savePlan(maxCreatePlan);
+  await repository.saveApproval(maxCreateApproval);
+  const maxCreateExecution = await executeApprovedPlan({
+    plan: maxCreatePlan,
+    approval: maxCreateApproval,
+    adminClient: createMockTikTokAdsAdminClient(async (invocation) => {
+      assert.equal(invocation.toolName, 'campaign_gmv_max_session_create');
+      assert.equal(invocation.parameters.session.bid_type, 'NO_BID');
+      return { code: 0, data: { session_id: maxSessionId } };
+    }),
+    repository,
+    readback: async () =>
+      createMaxDeliveryReadback(maxCreatePlan, {
+        session_id: maxSessionId,
+      }),
+    now,
+  });
+  assert.equal(maxCreateExecution.state, 'verified');
+  assert.equal(maxCreateExecution.session_id, maxSessionId);
+
+  const maxUpdatePlan = createSmokeBoostPlan({
+    planId: maxUpdatePlanId,
+    operation: 'gmv_max_max_delivery_update',
+    requestId: '8811223344557832',
+    cashCapMinor: 10000,
+    parameters: { session_id: maxSessionId, budget: 12 },
+  });
+  const maxUpdateApproval = lifecycleApproval(maxUpdatePlan, 'max-update');
+  await repository.savePlan(maxUpdatePlan);
+  await repository.saveApproval(maxUpdateApproval);
+  const maxUpdateExecution = await executeApprovedPlan({
+    plan: maxUpdatePlan,
+    approval: maxUpdateApproval,
+    adminClient: createMockTikTokAdsAdminClient(async (invocation) => {
+      assert.equal(invocation.toolName, 'campaign_gmv_max_session_update');
+      return { code: 0, data: {} };
+    }),
+    repository,
+    readback: async () =>
+      createMaxDeliveryReadback(maxUpdatePlan, {
+        session_id: maxSessionId,
+        budget: 12,
+      }),
+    now,
+  });
+  assert.equal(maxUpdateExecution.state, 'verified');
+
+  const maxDeletePlan = createSmokeBoostPlan({
+    planId: maxDeletePlanId,
+    operation: 'gmv_max_max_delivery_delete',
+    requestId: '8811223344557833',
+    cashCapMinor: 10000,
+    parameters: { session_id: maxSessionId },
+  });
+  const maxDeleteApproval = lifecycleApproval(maxDeletePlan, 'max-delete');
+  await repository.savePlan(maxDeletePlan);
+  await repository.saveApproval(maxDeleteApproval);
+  const maxDeleteExecution = await executeApprovedPlan({
+    plan: maxDeletePlan,
+    approval: maxDeleteApproval,
+    adminClient: createMockTikTokAdsAdminClient(async (invocation) => {
+      assert.equal(invocation.toolName, 'campaign_gmv_max_session_delete');
+      return { code: 0, data: {} };
+    }),
+    repository,
+    readback: async () => ({
+      advertiser_id: maxDeletePlan.advertiser_id,
+      campaign_id: maxDeletePlan.target_campaign_id,
+      session_id: maxSessionId,
+      deleted: true,
+    }),
+    now,
+  });
+  assert.equal(maxDeleteExecution.state, 'verified');
+  assert.equal(maxDeleteExecution.deleted, true);
+}
+
 async function runSmoke() {
   const pool = getPool();
   const client = await pool.connect();
@@ -419,6 +629,7 @@ async function runSmoke() {
         await runCreativeBoostSmoke(repository);
       }
     }
+    await runCompleteLifecycleSmoke(repository);
 
     const weekly = await runTikTokAdsWorkflowCli(
       [
@@ -477,6 +688,53 @@ async function runSmoke() {
     assert.equal(review.stop_plan.created, true);
     assert.equal(review.stop_plan.planned_operation_status, 'STATUS_DISABLE');
 
+    const updateRequest = await runTikTokAdsWorkflowCli(
+      [
+        'control-request',
+        '--plan',
+        planId,
+        '--campaign-id',
+        campaignId,
+        '--weekly-report',
+        weekly.weekly_report_id,
+        '--action',
+        'decrease_budget',
+        '--parameters',
+        '{"daily_budget_minor":700}',
+        '--rationale',
+        'PostgreSQL rollback update materialization smoke',
+        '--requested-by',
+        'postgres-smoke',
+      ],
+      { repository },
+    );
+    const updateReview = await runTikTokAdsWorkflowCli(
+      [
+        'control-review',
+        '--request',
+        updateRequest.control_request_id,
+        '--decision',
+        'approve',
+        '--reviewed-by',
+        'postgres-smoke-owner',
+        '--note',
+        'Database rollback update draft only',
+        '--review-id',
+        'review-postgres-update-smoke-001',
+        '--update-plan-id',
+        controlUpdatePlanId,
+        '--update-request-id',
+        '8811223344557803',
+      ],
+      { repository },
+    );
+    assert.equal(updateReview.update_plan.created, true);
+    assert.equal(updateReview.update_plan.operation, 'gmv_max_update');
+    assert.deepEqual(updateReview.update_plan.parameters, {
+      budget: 7,
+      expected_current_budget: 10,
+    });
+
     const counts = await workflowCounts(client);
     assert.deepEqual(
       {
@@ -491,15 +749,15 @@ async function runSmoke() {
         control_reviews: counts.control_reviews,
       },
       {
-        plans: 5,
-        approvals: 4,
-        executions: 4,
+        plans: 11,
+        approvals: 9,
+        executions: 9,
         monitor_snapshots: 7,
         cash_evidence: 7,
         daily_reports: 7,
         weekly_reports: 1,
-        control_requests: 1,
-        control_reviews: 1,
+        control_requests: 2,
+        control_reviews: 2,
       },
     );
     assert.ok(counts.audit_events >= 5);
@@ -533,6 +791,9 @@ async function runSmoke() {
         non_write_control_review: true,
         disable_plan_draft: true,
         creative_boost_create_update_delete: true,
+        campaign_enable_delete: true,
+        max_delivery_create_update_delete: true,
+        approved_control_update_materialization: true,
       },
       in_transaction_counts: counts,
       external_side_effect: 'none',

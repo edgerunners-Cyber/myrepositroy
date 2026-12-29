@@ -1,6 +1,6 @@
 # 当前状态
 
-更新时间：2026-12-29T03:40:00Z
+更新时间：2026-12-29T04:05:00Z
 
 ## 阶段与门禁
 
@@ -21,9 +21,10 @@
 - 本地审批 API 由 `TikTokControlPlaneOperatorApi` 启动，仅监听
   `127.0.0.1:3210`；2026-12-29 已恢复为 `Running`，根页返回 200、`no-store`
   且带 CSP。审批页不是外部写授权。
-- 统一调度目录 `2026-12-28.3`：20 项中 9 个 `scheduled`、11 个 `blocked`、
-  0 个运行/退避/`outcome_unknown`，外部写入 0。11 个阻塞由目录未启用和
-  外部权限/连接器阻塞组成，不能宣称为 10 个可调度。
+- 统一调度目录 `2026-12-29.1`：20 项中目录为 10 个 enabled、2 个 blocked、
+  8 个 planned。运行态为 9 个 `scheduled`、3 个 `blocked`、8 个 `planned`、
+  0 个运行/退避/`outcome_unknown`，外部写入 0。3 个真实阻塞为客服 2 项和
+  Ads 报表重试耗尽；派生项不再误计为 blocked。
 - 当前 `tiktok-ads-sg.ads.report.read` 为 `RETRY_EXHAUSTED`。2026-12-29
   01:47–01:57Z 三次失败根因是旧 Codex WindowsApps 路径 `ENOENT`；客户端已改
   为运行时解析，但 Codex 迁移后的 `config.toml` 缺少 `tiktok_ads` transport，
@@ -52,15 +53,22 @@
   `8647084055408379024`，`is_gmv_max_available=true`。旧 Ads 账户只留历史。
 - Identity item-time 游标只恢复已处理至少一个 item 页的 checkpoint；空页且
   `has_more=true` 的契约异常与 `identity_unavailable` 分别保留证据。
-- 受控工作流已实现 Campaign 创建、停投、预算/ROAS 调整，以及 Creative Boost
-  创建、调预算、删除。真实写入必须满足精确计划、独立审批、计划 SHA-256、
-  本次现金门禁、单次发送台账和官方回读；当前真实写入 0。
+- 受控工作流已实现 Campaign 创建、停投、恢复、永久删除、预算/ROAS 调整，
+  以及 Creative Boost
+  和 Max Delivery Session 生命周期，并支持 Campaign 恢复与已停投 Campaign
+  永久删除。真实写入必须满足精确计划、独立审批、计划 SHA-256、本次现金门禁、
+  单次发送台账和官方回读；当前真实写入 0。
 - Creative Boost 创建按 `budget * planned_days` 计算现金敞口。迁移 `051`
   已修正 PostgreSQL `planned_days` 约束；真实事务冒烟验证创建、更新、删除，
   回滚后残留 0 行。
+- 迁移 `052`/`053` 登记完整受控生命周期和控制更新物化。批准预算/ROAS 控制
+  请求只生成本地 update 草稿，不自动发送；Campaign 恢复、删除、Max Delivery
+  与控制草稿均纳入同一事务回滚烟测。
 - `monitor-cycle` 只调用 `gmv_max_report_get`，要求精确 Campaign 绑定，保存
   响应哈希并刷新日报，外部写为 `false`。官方成本、净成本和收入不等于已核验
   现金消耗。
+- Campaign info/entity 监控适配状态、预算、Target ROI 和自动预算标志；Direct
+  BC 账户现金工具保持作用域不可用缺口，不伪造 Campaign 现金。
 - Direct BC 的余额/交易接口返回 `40002 Invalid Business Center type.`；现金
   仍需账单导出或财务对账。
 
@@ -72,6 +80,9 @@
   库存分开；缺失写 `NULL`；PII、地址、面单、签名 URL 不进入普通表或日志。
 - 仓库写入、面单下载、批量批准禁用。跨来源只认
   `wms.external_record_link.status='approved'`；库存权威已覆盖 1/1 仓库。
+- WMS 工单纳入开放 error/fatal 来源问题，并按 `last_seen_run_id` 自动解决
+  恢复项。`missing_order_id` 已恢复，WMS 验收通过；人工批准映射按
+  append-only review 核验。
 
 ## 平台边界
 
@@ -89,8 +100,9 @@
   修复需要恢复官方连接器，仓库内不得改 Codex 配置。
 - 客服会话与消息仍缺 `TIKTOK_API_105005` scope，必须补权限并重新授权，不能
   绕过或伪造新鲜度。
-- 未开放任意工具透传、`tool_execute`、无审批自动停投；Max Delivery 与额外
-  Campaign 配置不得因存在未完成代码而视为已批准能力。
+- 未开放任意工具透传、`tool_execute`、无审批自动停投，以及尚未按实时 schema
+  核验的额外 Campaign 配置字段。真实广告发送前仍须恢复官方 MCP 连接器并
+  重读 schema；本地实现不构成发送授权。
 - 真实成本、人工、仓储、到账和完整客服系统仍不属于当前闭环。
 
 ## 上下文恢复
@@ -106,10 +118,8 @@
 
 ## 最近验证
 
-- 2026-12-29 上下文检查点：20 项通过，覆盖写入/恢复、秘密与客户数据、严格
-  日期、篡改、超限、真实重命名失败、Git 分叉、审计与打包。
-- 2026-12-29 Ads 工作流：客户端/工作流 50 项通过；迁移 `051` 已应用；
-  PostgreSQL 冒烟通过，计划 5、模拟执行 4、外部副作用无、回滚残留 0。
-- 2026-12-29 最终回归：438 项中 437 通过、1 个需 PostgreSQL 集成环境跳过、
-  0 失败；10 个改动脚本语法检查、控制面/调度验证和项目审计通过。审计
-  0 错误、0 告警，启动层 13,945 字节。
+- 上下文检查点 20 项通过：隐私、严格日期、篡改、超限、重命名、Git、审计和打包。
+- Ads 58 项通过；迁移 `051`–`053` 和 PostgreSQL 冒烟通过：11 计划、9 审批、
+  9 模拟执行、2 控制请求/复核，外部副作用无、回滚残留 0。
+- 2026-12-29 最终回归：445 项中 444 通过、1 个需 PostgreSQL 集成环境跳过、
+  0 失败；控制面、调度、WMS 与来源平台定向测试通过。

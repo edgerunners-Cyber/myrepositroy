@@ -26,6 +26,7 @@ import {
   validatePlan,
   validateWeeklyReport,
   verifyCreativeBoostReadback,
+  verifyMaxDeliveryReadback,
   verifyCampaignReadback,
 } from '../lib/tiktok-ads-workflow.mjs';
 import {
@@ -689,6 +690,66 @@ test('official report observations reject unbound, missing, and ambiguous rows',
       'official_report_cost_is_not_cash_spend',
     ],
   );
+});
+
+test('campaign entity monitors normalize status, budget, and Target ROI fields', () => {
+  const info = deriveOfficialMonitorObservations({
+    toolName: 'campaign_gmv_max_info_get',
+    campaignId: 'campaign-test-001',
+    businessDate: '2026-12-24',
+    payload: {
+      code: 0,
+      data: {
+        advertiser_id: SG_ADS_BINDING.advertiser_id,
+        campaign_id: 'campaign-test-001',
+        operation_status: 'STATUS_DELIVERY_OK',
+        optimization_goal: 'VALUE',
+        deep_bid_type: 'VO_MIN_ROAS',
+        budget: '25.50',
+        roas_bid: 2.5,
+        auto_budget_enabled: false,
+        promotion_days: { is_enabled: false },
+      },
+    },
+  });
+  assert.deepEqual(info.metrics, {
+    daily_budget_minor: 2550,
+    roas_bid: 2.5,
+  });
+  assert.equal(info.dimensions.operation_status, 'STATUS_DELIVERY_OK');
+  assert.equal(info.dimensions.deep_bid_type, 'VO_MIN_ROAS');
+  assert.deepEqual(info.gaps, []);
+
+  const campaign = deriveOfficialMonitorObservations({
+    toolName: 'gmv_max_campaign_get',
+    campaignId: 'campaign-test-001',
+    businessDate: '2026-12-24',
+    payload: {
+      code: 0,
+      data: {
+        list: [
+          {
+            campaign_id: 'campaign-test-001',
+            operation_status: 'STATUS_DISABLE',
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(campaign.dimensions.operation_status, 'STATUS_DISABLE');
+  assert.deepEqual(campaign.gaps, []);
+
+  const accountCash = deriveOfficialMonitorObservations({
+    toolName: 'advertiser_balance_get',
+    campaignId: 'campaign-test-001',
+    businessDate: '2026-12-24',
+    payload: { code: 0, data: {} },
+  });
+  assert.deepEqual(accountCash.metrics, {});
+  assert.deepEqual(accountCash.gaps, [
+    'monitor_account_cash_tool_not_bound_to_campaign',
+    'official_cash_source_not_verified_for_direct_bc',
+  ]);
 });
 
 test('guardrails use the plan cap and require verified cash before recommending stop', () => {
@@ -1532,7 +1593,7 @@ test('stop control approval is non-write, materializes one DISABLE draft, and st
   );
 });
 
-test('budget and ROAS control approvals remain non-writing intents', async () => {
+test('approved budget controls materialize a separate update draft', async () => {
   const plan = createPlan();
   const repository = await verifiedWorkflowRepository(plan);
   await saveSevenDailyReports({ repository, plan });
@@ -1568,7 +1629,7 @@ test('budget and ROAS control approvals remain non-writing intents', async () =>
   );
   assert.equal(
     request.policy_evaluation.materialization_supported_after_approval,
-    false,
+    true,
   );
   assert.deepEqual(request.policy_evaluation.policy_blockers, []);
   assert.equal(
@@ -1590,7 +1651,51 @@ test('budget and ROAS control approvals remain non-writing intents', async () =>
     { repository },
   );
   assert.equal(approved.stop_plan, null);
+  assert.equal(approved.update_plan.created, true);
+  assert.equal(approved.update_plan.operation, 'gmv_max_update');
+  assert.deepEqual(approved.update_plan.parameters, {
+    budget: 5,
+    expected_current_budget: 10,
+  });
+  assert.equal(approved.update_plan.planned_operation_status, 'STATUS_DELIVERY_OK');
   assert.equal(approved.approval_is_write_authorization, false);
+
+  const roasRequest = await runTikTokAdsWorkflowCli(
+    [
+      'control-request',
+      '--plan',
+      plan.plan_id,
+      '--campaign-id',
+      'campaign-test-001',
+      '--weekly-report',
+      weekly.weekly_report_id,
+      '--action',
+      'set_target_roas',
+      '--parameters',
+      '{"roas_bid":2.5}',
+      '--rationale',
+      'adjust target efficiency',
+      '--requested-by',
+      'workflow-test',
+    ],
+    { repository },
+  );
+  const approvedRoas = await runTikTokAdsWorkflowCli(
+    [
+      'control-review',
+      '--request',
+      roasRequest.control_request_id,
+      '--decision',
+      'approve',
+      '--reviewed-by',
+      'workflow-test',
+      '--note',
+      'approve exact ROAS draft',
+    ],
+    { repository },
+  );
+  assert.equal(approvedRoas.update_plan.created, true);
+  assert.deepEqual(approvedRoas.update_plan.parameters, { roas_bid: 2.5 });
   assert.equal(repository.executions.size, 1);
 });
 
@@ -1684,7 +1789,9 @@ function officialCampaignRecord(overrides = {}) {
       list: [
         {
           campaign_id: 'campaign-test-001',
+          advertiser_id: SG_ADS_BINDING.advertiser_id,
           store_id: SG_ADS_BINDING.store_id,
+          store_authorized_bc_id: SG_ADS_BINDING.store_authorized_bc_id,
           operation_status: 'STATUS_DELIVERY_OK',
           ...overrides,
         },
@@ -1900,6 +2007,23 @@ test('Creative Boost create executes once through official preflight, mock write
   });
   const execution = await repository.getExecutionByPlan(plan.plan_id);
   assert.equal(execution.external_session_id, 'boost-session-001');
+  const readback = await runTikTokAdsWorkflowCli(
+    ['readback', '--plan', plan.plan_id],
+    {
+      repository,
+      callOfficialTool: async (toolName) => {
+        if (toolName === 'campaign_gmv_max_session_get') {
+          return {
+            code: 0,
+            data: { list: [officialBoostSession()] },
+          };
+        }
+        throw new Error(`unexpected readback tool: ${toolName}`);
+      },
+    },
+  );
+  assert.equal(readback.state, 'verified');
+  assert.equal(readback.session_id, 'boost-session-001');
 });
 
 test('Creative Boost cash gate blocks before official preflight or mock write', async () => {
@@ -2198,29 +2322,556 @@ test('Creative Boost readback rejects mismatched bid type and budget', () => {
   );
 });
 
-test('unapproved Campaign and Max Delivery operations stay disabled', () => {
-  for (const operation of [
-    'gmv_max_enable',
-    'gmv_max_delete',
-    'gmv_max_max_delivery_create',
-    'gmv_max_max_delivery_update',
-    'gmv_max_max_delivery_delete',
-  ]) {
-    assert.throws(
-      () =>
-        createPlanDraft({
-          created_by: 'boundary-test',
-          operation,
-          request_id: '1',
-          cash_cap_minor: 5000,
-          target_campaign_id: 'campaign-test',
-          parameters: {},
+test('Campaign enable and permanent delete use exact approved payloads', () => {
+  const base = {
+    created_at: '2026-12-23T23:55:00.000Z',
+    created_by: 'boundary-test',
+    cash_cap_minor: 5000,
+    target_campaign_id: 'campaign-test-001',
+  };
+  const enable = createPlanDraft({
+    ...base,
+    plan_id: 'plan-enable-test-001',
+    request_id: '8811223344556801',
+    operation: 'gmv_max_enable',
+    parameters: { expected_current_budget: 25 },
+  });
+  assert.deepEqual(validatePlan(enable).invocation, {
+    operation: 'gmv_max_enable',
+    toolName: 'campaign_gmv_max_status_update',
+    parameters: {
+      advertiser_id: SG_ADS_BINDING.advertiser_id,
+      campaign_id: 'campaign-test-001',
+      operation_status: 'ENABLE',
+    },
+  });
+  assert.throws(
+    () =>
+      createPlanDraft({
+        ...base,
+        plan_id: 'plan-enable-invalid-test',
+        request_id: '8811223344556802',
+        operation: 'gmv_max_enable',
+        parameters: {},
+      }),
+    /expected_current_budget/,
+  );
+
+  const remove = createPlanDraft({
+    ...base,
+    plan_id: 'plan-delete-test-001',
+    request_id: '8811223344556803',
+    operation: 'gmv_max_delete',
+    parameters: { confirmation: 'DELETE' },
+  });
+  assert.deepEqual(validatePlan(remove).invocation, {
+    operation: 'gmv_max_delete',
+    toolName: 'campaign_gmv_max_status_update',
+    parameters: {
+      advertiser_id: SG_ADS_BINDING.advertiser_id,
+      campaign_id: 'campaign-test-001',
+      operation_status: 'DELETE',
+    },
+  });
+  assert.throws(
+    () =>
+      createPlanDraft({
+        ...base,
+        plan_id: 'plan-delete-invalid-test',
+        request_id: '8811223344556804',
+        operation: 'gmv_max_delete',
+        parameters: {},
+      }),
+    /confirmation=DELETE/,
+  );
+});
+
+function maxDeliveryInput(overrides = {}) {
+  const operation =
+    overrides.operation ?? 'gmv_max_max_delivery_create';
+  const parameters =
+    operation === 'gmv_max_max_delivery_create'
+      ? {
+          bid_type: 'NO_BID',
+          product_list: [{ spu_id: 'spu-test-001' }],
+          budget: 20,
+          schedule_type: 'SCHEDULE_START_END',
+          schedule_start_time: '2026-12-25 00:00:00',
+          schedule_end_time: '2026-12-30 00:00:00',
+        }
+      : operation === 'gmv_max_max_delivery_update'
+        ? { session_id: 'max-delivery-session-001', budget: 25 }
+        : { session_id: 'max-delivery-session-001' };
+  return {
+    plan_id: 'plan-max-delivery-test-001',
+    created_at: '2026-12-23T23:55:00.000Z',
+    created_by: 'workflow-test',
+    operation,
+    request_id: '8811223344556901',
+    cash_cap_minor: 5000,
+    target_campaign_id: 'campaign-test-001',
+    ...(operation === 'gmv_max_max_delivery_create'
+      ? { planned_days: 2 }
+      : {}),
+    ...overrides,
+    parameters: {
+      ...parameters,
+      ...(overrides.parameters ?? {}),
+    },
+  };
+}
+
+test('Max Delivery maps exact create, update, and delete session contracts', () => {
+  const createPlan = createPlanDraft(maxDeliveryInput());
+  assert.deepEqual(validatePlan(createPlan).invocation, {
+    operation: 'gmv_max_max_delivery_create',
+    toolName: 'campaign_gmv_max_session_create',
+    parameters: {
+      advertiser_id: SG_ADS_BINDING.advertiser_id,
+      campaign_id: 'campaign-test-001',
+      store_id: SG_ADS_BINDING.store_id,
+      session: {
+        bid_type: 'NO_BID',
+        product_list: [{ spu_id: 'spu-test-001' }],
+        budget: 20,
+        schedule_type: 'SCHEDULE_START_END',
+        schedule_start_time: '2026-12-25 00:00:00',
+        schedule_end_time: '2026-12-30 00:00:00',
+      },
+    },
+  });
+  assert.throws(
+    () =>
+      createPlanDraft(
+        maxDeliveryInput({
+          parameters: { schedule_type: undefined },
         }),
-      /not enabled by the approved workflow/,
-    );
-    assert.throws(
-      () => buildAdminInvocation({ operation }),
-      /GMV Max admin operation is not enabled/,
-    );
-  }
+      ),
+    /SCHEDULE_START_END/,
+  );
+  assert.throws(
+    () =>
+      createPlanDraft(
+        maxDeliveryInput({
+          parameters: { bid_type: 'CREATIVE_NO_BID' },
+        }),
+      ),
+    /must be NO_BID/,
+  );
+  assert.throws(
+    () =>
+      createPlanDraft(
+        maxDeliveryInput({
+          planned_days: 3,
+          cash_cap_minor: 5000,
+        }),
+      ),
+    /exceeds the plan cash cap/,
+  );
+
+  assert.deepEqual(
+    validatePlan(
+      createPlanDraft(
+        maxDeliveryInput({
+          plan_id: 'plan-max-update-test-001',
+          operation: 'gmv_max_max_delivery_update',
+        }),
+      ),
+    ).invocation.parameters,
+    {
+      advertiser_id: SG_ADS_BINDING.advertiser_id,
+      campaign_id: 'campaign-test-001',
+      store_id: SG_ADS_BINDING.store_id,
+      session_id: 'max-delivery-session-001',
+      session: { budget: 25 },
+    },
+  );
+  assert.deepEqual(
+    validatePlan(
+      createPlanDraft(
+        maxDeliveryInput({
+          plan_id: 'plan-max-delete-test-001',
+          operation: 'gmv_max_max_delivery_delete',
+        }),
+      ),
+    ).invocation.parameters,
+    {
+      advertiser_id: SG_ADS_BINDING.advertiser_id,
+      session_id: 'max-delivery-session-001',
+    },
+  );
+});
+
+test('Campaign lifecycle and Max Delivery readbacks bind exact observed state', () => {
+  const base = {
+    created_at: '2026-12-23T23:55:00.000Z',
+    created_by: 'boundary-test',
+    cash_cap_minor: 5000,
+    target_campaign_id: 'campaign-test-001',
+  };
+  const enable = createPlanDraft({
+    ...base,
+    plan_id: 'plan-enable-readback-test',
+    request_id: '8811223344556811',
+    operation: 'gmv_max_enable',
+    parameters: { expected_current_budget: 25 },
+  });
+  assert.equal(
+    verifyCampaignReadback(enable, {
+      campaign_id: 'campaign-test-001',
+      advertiser_id: SG_ADS_BINDING.advertiser_id,
+      store_id: SG_ADS_BINDING.store_id,
+      store_authorized_bc_id: SG_ADS_BINDING.store_authorized_bc_id,
+      operation_status: 'STATUS_DELIVERY_OK',
+    }).verified,
+    true,
+  );
+  const remove = createPlanDraft({
+    ...base,
+    plan_id: 'plan-delete-readback-test',
+    request_id: '8811223344556812',
+    operation: 'gmv_max_delete',
+    parameters: { confirmation: 'DELETE' },
+  });
+  assert.equal(
+    verifyCampaignReadback(remove, {
+      campaign_id: 'campaign-test-001',
+      advertiser_id: SG_ADS_BINDING.advertiser_id,
+      store_id: SG_ADS_BINDING.store_id,
+      store_authorized_bc_id: SG_ADS_BINDING.store_authorized_bc_id,
+      operation_status: 'STATUS_DELETE',
+    }).verified,
+    true,
+  );
+
+  const maxCreate = createPlanDraft(maxDeliveryInput());
+  assert.equal(
+    verifyMaxDeliveryReadback(maxCreate, {
+      advertiser_id: SG_ADS_BINDING.advertiser_id,
+      campaign_id: 'campaign-test-001',
+      session: {
+        session_id: 'max-delivery-session-001',
+        bid_type: 'NO_BID',
+        product_list: [{ spu_id: 'spu-test-001' }],
+        budget: 20,
+        schedule_type: 'SCHEDULE_START_END',
+        schedule_start_time: '2026-12-25 00:00:00',
+        schedule_end_time: '2026-12-30 00:00:00',
+      },
+    }).verified,
+    true,
+  );
+  assert.throws(
+    () =>
+      verifyMaxDeliveryReadback(maxCreate, {
+        advertiser_id: SG_ADS_BINDING.advertiser_id,
+        campaign_id: 'campaign-test-001',
+        session: {
+          session_id: 'max-delivery-session-001',
+          bid_type: 'CREATIVE_NO_BID',
+          product_list: [{ spu_id: 'spu-test-001' }],
+          budget: 20,
+          schedule_type: 'SCHEDULE_START_END',
+          schedule_start_time: '2026-12-25 00:00:00',
+          schedule_end_time: '2026-12-30 00:00:00',
+        },
+      }),
+    /bid_type mismatch/,
+  );
+});
+
+function officialCampaignInfoResponse(overrides = {}) {
+  return {
+    code: 0,
+    data: {
+      campaign_id: 'campaign-test-001',
+      advertiser_id: SG_ADS_BINDING.advertiser_id,
+      store_id: SG_ADS_BINDING.store_id,
+      shopping_ads_type: 'PRODUCT',
+      operation_status: 'STATUS_DELIVERY_OK',
+      optimization_goal: 'VALUE',
+      deep_bid_type: 'VO_MIN_ROAS',
+      roas_bid: 2.2,
+      budget: 25,
+      auto_budget: { auto_budget_enabled: false },
+      auto_budget_enabled: false,
+      promotion_days: { is_enabled: false },
+      schedule_end_time: '2026-12-30 00:00:00',
+      ...overrides,
+    },
+  };
+}
+
+function officialMaxDeliverySession(overrides = {}) {
+  return {
+    session_id: 'max-delivery-session-001',
+    bid_type: 'NO_BID',
+    product_list: [{ spu_id: 'spu-test-001' }],
+    budget: 20,
+    schedule_type: 'SCHEDULE_START_END',
+    schedule_start_time: '2026-12-25 00:00:00',
+    schedule_end_time: '2026-12-30 00:00:00',
+    status: 'ACTIVE',
+    ...overrides,
+  };
+}
+
+test('Campaign enable executes once after disabled-state preflight and exact readback', async () => {
+  const repository = new InMemoryAdsWorkflowRepository();
+  const prepared = await runTikTokAdsWorkflowCli(
+    [
+      'enable',
+      '--prepare',
+      '--plan-id',
+      'plan-enable-execute-001',
+      '--campaign-id',
+      'campaign-test-001',
+      '--expected-current-budget',
+      '25',
+      '--cash-cap-minor',
+      '5000',
+      '--created-by',
+      'workflow-test',
+      '--request-id',
+      '8811223344556821',
+    ],
+    { repository },
+  );
+  assert.equal(prepared.planned_operation_status, 'ENABLE');
+  const plan = await repository.getPlan(prepared.plan_id);
+  const approval = createApproval(plan);
+  await repository.saveApproval(approval);
+  await repository.saveCashEvidence(
+    verifiedCash({ campaign_id: 'campaign-test-001', net_spend_minor: 1000 }),
+  );
+  const officialCalls = [];
+  const adminCalls = [];
+  const result = await runTikTokAdsWorkflowCli(
+    [
+      'execute',
+      '--plan',
+      plan.plan_id,
+      '--approval',
+      approval.approval_id,
+      '--confirm-plan-sha256',
+      validatePlan(plan).plan_sha256,
+    ],
+    {
+      repository,
+      now,
+      callOfficialTool: async (toolName, argumentsValue) => {
+        officialCalls.push(toolName);
+        if (toolName === 'campaign_gmv_max_info_get') {
+          return officialCampaignInfoResponse({
+            operation_status: 'STATUS_DISABLE',
+          });
+        }
+        if (toolName === 'gmv_max_campaign_get') {
+          return officialCampaignRecord({
+            operation_status: 'STATUS_DELIVERY_OK',
+          });
+        }
+        throw new Error(`unexpected read tool: ${toolName}`);
+      },
+      adminClient: createMockTikTokAdsAdminClient(async (invocation) => {
+        adminCalls.push(invocation);
+        return { code: 0, data: {} };
+      }),
+    },
+  );
+  assert.equal(result.state, 'verified');
+  assert.equal(result.operation_status, 'STATUS_DELIVERY_OK');
+  assert.deepEqual(officialCalls, [
+    'campaign_gmv_max_info_get',
+    'gmv_max_campaign_get',
+  ]);
+  assert.equal(adminCalls.length, 1);
+  assert.equal(adminCalls[0].parameters.operation_status, 'ENABLE');
+  const readback = await runTikTokAdsWorkflowCli(
+    ['readback', '--plan', plan.plan_id],
+    {
+      repository,
+      callOfficialTool: async (toolName) => {
+        if (toolName === 'gmv_max_campaign_get') {
+          return officialCampaignRecord({
+            operation_status: 'STATUS_DELIVERY_OK',
+          });
+        }
+        throw new Error(`unexpected readback tool: ${toolName}`);
+      },
+    },
+  );
+  assert.equal(readback.state, 'verified');
+  assert.equal(readback.operation_status, 'STATUS_DELIVERY_OK');
+});
+
+test('Campaign permanent delete requires stopped-state preflight and confirmation', async () => {
+  const repository = new InMemoryAdsWorkflowRepository();
+  await assert.rejects(
+    runTikTokAdsWorkflowCli(
+      [
+        'delete',
+        '--prepare',
+        '--campaign-id',
+        'campaign-test-001',
+        '--cash-cap-minor',
+        '5000',
+        '--created-by',
+        'workflow-test',
+      ],
+      { repository },
+    ),
+    /confirm-irreversible/,
+  );
+  const prepared = await runTikTokAdsWorkflowCli(
+    [
+      'delete',
+      '--prepare',
+      '--plan-id',
+      'plan-delete-execute-001',
+      '--campaign-id',
+      'campaign-test-001',
+      '--confirm-irreversible',
+      'DELETE',
+      '--cash-cap-minor',
+      '5000',
+      '--created-by',
+      'workflow-test',
+      '--request-id',
+      '8811223344556831',
+    ],
+    { repository },
+  );
+  const plan = await repository.getPlan(prepared.plan_id);
+  const approval = createApproval(plan);
+  await repository.saveApproval(approval);
+  const adminCalls = [];
+  const result = await runTikTokAdsWorkflowCli(
+    [
+      'execute',
+      '--plan',
+      plan.plan_id,
+      '--approval',
+      approval.approval_id,
+      '--confirm-plan-sha256',
+      validatePlan(plan).plan_sha256,
+    ],
+    {
+      repository,
+      now,
+      callOfficialTool: async (toolName) => {
+        if (toolName === 'campaign_gmv_max_info_get') {
+          return officialCampaignInfoResponse({
+            operation_status: 'STATUS_DISABLE',
+          });
+        }
+        if (toolName === 'gmv_max_campaign_get') {
+          return officialCampaignRecord({
+            operation_status: 'STATUS_DELETE',
+          });
+        }
+        throw new Error(`unexpected read tool: ${toolName}`);
+      },
+      adminClient: createMockTikTokAdsAdminClient(async (invocation) => {
+        adminCalls.push(invocation);
+        return { code: 0, data: {} };
+      }),
+    },
+  );
+  assert.equal(result.state, 'verified');
+  assert.equal(result.operation_status, 'STATUS_DELETE');
+  assert.equal(adminCalls.length, 1);
+  assert.equal(adminCalls[0].parameters.operation_status, 'DELETE');
+});
+
+test('Max Delivery create executes once after Target ROI preflight and exact session readback', async () => {
+  const repository = new InMemoryAdsWorkflowRepository();
+  const prepared = await runTikTokAdsWorkflowCli(
+    [
+      'max-delivery',
+      '--prepare',
+      '--plan-id',
+      'plan-max-execute-001',
+      '--campaign-id',
+      'campaign-test-001',
+      '--spu-id',
+      'spu-test-001',
+      '--budget',
+      '20',
+      '--cash-cap-minor',
+      '5000',
+      '--planned-days',
+      '2',
+      '--schedule-type',
+      'SCHEDULE_START_END',
+      '--schedule-start-time',
+      '2026-12-25 00:00:00',
+      '--schedule-end-time',
+      '2026-12-30 00:00:00',
+      '--created-by',
+      'workflow-test',
+      '--request-id',
+      '8811223344556841',
+    ],
+    { repository },
+  );
+  assert.equal(
+    prepared.planned_official_tool,
+    'campaign_gmv_max_session_create',
+  );
+  const plan = await repository.getPlan(prepared.plan_id);
+  const approval = createApproval(plan);
+  await repository.saveApproval(approval);
+  await repository.saveCashEvidence(
+    verifiedCash({ campaign_id: 'campaign-test-001', net_spend_minor: 1000 }),
+  );
+  const officialCalls = [];
+  const adminCalls = [];
+  const result = await runTikTokAdsWorkflowCli(
+    [
+      'execute',
+      '--plan',
+      plan.plan_id,
+      '--approval',
+      approval.approval_id,
+      '--confirm-plan-sha256',
+      validatePlan(plan).plan_sha256,
+    ],
+    {
+      repository,
+      now,
+      callOfficialTool: async (toolName) => {
+        officialCalls.push(toolName);
+        if (toolName === 'campaign_gmv_max_info_get') {
+          return officialCampaignInfoResponse();
+        }
+        if (toolName === 'campaign_gmv_max_session_list_get') {
+          return { code: 0, data: { list: [] } };
+        }
+        if (toolName === 'campaign_gmv_max_session_get') {
+          return {
+            code: 0,
+            data: { list: [officialMaxDeliverySession()] },
+          };
+        }
+        throw new Error(`unexpected read tool: ${toolName}`);
+      },
+      adminClient: createMockTikTokAdsAdminClient(async (invocation) => {
+        adminCalls.push(invocation);
+        return {
+          code: 0,
+          data: { session_id: 'max-delivery-session-001' },
+        };
+      }),
+    },
+  );
+  assert.equal(result.state, 'verified');
+  assert.equal(result.session_id, 'max-delivery-session-001');
+  assert.deepEqual(officialCalls, [
+    'campaign_gmv_max_info_get',
+    'campaign_gmv_max_session_list_get',
+    'campaign_gmv_max_session_get',
+  ]);
+  assert.equal(adminCalls.length, 1);
+  assert.equal(adminCalls[0].toolName, 'campaign_gmv_max_session_create');
 });

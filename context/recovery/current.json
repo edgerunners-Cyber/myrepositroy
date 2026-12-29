@@ -1,39 +1,44 @@
 {
   "schema_version": 1,
   "task_id": "TASK-P1B-AD-002",
-  "status": "handoff",
-  "objective": "Keep the SG single-store data platform verified, read-only, and recoverable.",
-  "phase": "final-verification-complete",
+  "status": "operational-with-external-blockers",
+  "objective": "Run the SG single-store data platform with every customer- and finance-external module implemented and verified.",
+  "phase": "all-local-modules-closed",
   "completed": [
-    "compact context checkpoint, recovery CLI, audit, and pack integration",
-    "Creative Boost PostgreSQL planned_days constraint alignment",
-    "runtime Codex executable resolution and fail-fast MCP error handling",
-    "unapproved Campaign enable/delete and Max Delivery invocation lockdown",
-    "local operator API restored and runtime state reconciled"
+    "Campaign enable, irreversible delete, Max Delivery create/update/delete, and unified session readback",
+    "control approvals materialize separate budget or ROAS update drafts without sending",
+    "official campaign entity monitoring adapters and explicit account cash gaps",
+    "source catalog 2026-12-29.1 with 12 controlled-write capabilities",
+    "scheduling runtime separated planned tasks from real blocked tasks",
+    "WMS source issue lifecycle, reviewed mapping validation, and non-failing maintenance findings",
+    "all non-customer/non-finance module verification, migrations, tests, and live runtime checks"
   ],
   "pending": [
-    "restore the official tiktok_ads MCP connector transport through Codex management",
-    "run real read-only Ads reports after connector restoration and requeue the report task",
-    "obtain TikTok app scope TIKTOK_API_105005 for customer-service streams"
+    "restore the official tiktok_ads MCP transport through Codex management",
+    "run real read-only Ads report collection after connector restoration and requeue the report task",
+    "read live schema before enabling additional Campaign fields not yet approved",
+    "customer service and finance remain intentionally frozen by user scope"
   ],
   "verification": [
-    "npm test: 438 total, 437 passed, 1 skipped, 0 failed",
-    "context system tests: 20 passed",
-    "10 changed scripts passed node syntax checks",
-    "PostgreSQL Ads workflow smoke passed with zero persisted smoke rows",
-    "control-plane and scheduling platform verification passed",
-    "context audit: 0 errors, 0 warnings, startup 13945 bytes"
+    "npm test: 445 total, 444 passed, 1 skipped, 0 failed",
+    "control-plane PostgreSQL integration: 11 passed, 73 migrations, temporary DB removed",
+    "scheduling PostgreSQL integration passed with external writes 0",
+    "Ads PostgreSQL smoke passed: 11 plans, 9 approvals, 9 executions, rollback residue 0",
+    "WMS real maintenance succeeded and wms:verify passed all checks",
+    "source, scheduling, control-plane, WMS, Parquet, database, and context audits passed",
+    "startup context bytes 14699 with 0 audit errors and warnings"
   ],
   "agent_status": [
-    "main work integrated and verified",
-    "three review routes completed; confirmed findings fixed"
+    "three audit routes completed",
+    "main implementation, review, and acceptance completed"
   ],
   "blockers": [
     "Codex migration removed the tiktok_ads MCP transport; project policy forbids modifying Codex config",
-    "TikTok app lacks scope TIKTOK_API_105005 for customer-service conversation and message collection"
+    "customer service remains frozen and permission-blocked by user scope",
+    "real campaign writes require connector restoration and live schema revalidation"
   ],
-  "next_action": "Restore the official tiktok_ads connector through Codex management, then verify a real read-only report collection before requeuing the Ads report schedule.",
-  "updated_at": "2026-12-29T03:45:45.157Z",
-  "latest_commit": "7f05750a07e9220a0139ebee979e2d83cb63490b",
-  "integrity_sha256": "e4b00d8512ee0a413d705431fbe13e542e7dc28405c5b9c9efe01e4960b4c801"
+  "next_action": "Restore the official tiktok_ads connector through Codex management, then verify a real read-only report collection before requeuing its schedule; keep customer service, finance, automatic stop, and arbitrary tool execution frozen.",
+  "updated_at": "2026-12-29T04:12:38.184Z",
+  "latest_commit": "c2e6d12eabcedf909769ec7d073ec4de1dd4502f",
+  "integrity_sha256": "8e5b1f34d290152d87363960a30b7abfd851b82317f67e73ca3e601fb9b48616"
 }

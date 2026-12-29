@@ -97,6 +97,13 @@ async function main() {
         GROUP BY status
         ORDER BY status`,
     );
+    const warehouseMappings = await client.query(
+      `SELECT approval_status AS status,
+              count(*)::bigint AS row_count
+         FROM wms.warehouse_mapping
+        GROUP BY approval_status
+        ORDER BY approval_status`,
+    );
     const authorityReview = await client.query(
       `SELECT count(*) FILTER (
                 WHERE authority.status = 'approved'
@@ -159,6 +166,7 @@ async function main() {
               mapping_summary #>> $10::text[] AS package_approved,
               mapping_summary #>> $11::text[] AS inventory_missing_warehouses
          FROM wms.maintenance_run
+        WHERE status IN ('succeeded', 'partial', 'failed')
         ORDER BY started_at DESC, maintenance_run_id DESC
         LIMIT 1`,
       [
@@ -174,6 +182,15 @@ async function main() {
         ['coverage', 'package', 'approved'],
         ['coverage', 'inventoryAuthority', 'missing_warehouses'],
       ],
+    );
+    const maintenanceInProgress = await client.query(
+      `SELECT maintenance_run_id::text,
+              trigger_source,
+              started_at
+         FROM wms.maintenance_run
+        WHERE status = 'running'
+        ORDER BY started_at DESC, maintenance_run_id DESC
+        LIMIT 1`,
     );
     const reconciliations = await client.query(
       `SELECT reconciliation_kind, status, matched_count,
@@ -234,13 +251,64 @@ async function main() {
     const openSourceIssues = await client.query(
       `SELECT dataset,
               rule_code,
+              severity,
               COALESCE(details->>$1, 'unknown') AS failure_code,
               count(*)::bigint AS row_count
          FROM wms.source_issue
         WHERE status = $2
-        GROUP BY dataset, rule_code, COALESCE(details->>$1, 'unknown')
-        ORDER BY dataset, rule_code, failure_code`,
+        GROUP BY
+          dataset, rule_code, severity,
+          COALESCE(details->>$1, 'unknown')
+        ORDER BY severity, dataset, rule_code, failure_code`,
       ['code', 'open'],
+    );
+    const approvedMappingReview = await client.query(
+      `WITH approved AS (
+         SELECT 'sku_mapping'::text AS entity_type,
+                mapping_id AS entity_id, reviewed_by, reviewed_at
+           FROM wms.channel_catalog_mapping
+          WHERE status = 'approved'
+         UNION ALL
+         SELECT 'warehouse_mapping'::text,
+                mapping_id, reviewed_by, reviewed_at
+           FROM wms.warehouse_mapping
+          WHERE approval_status = 'approved'
+         UNION ALL
+         SELECT 'inventory_authority'::text,
+                authority_id, reviewed_by, reviewed_at
+           FROM wms.inventory_authority
+          WHERE status = 'approved'
+         UNION ALL
+         SELECT 'external_record_link'::text,
+                link_id, reviewed_by, reviewed_at
+           FROM wms.external_record_link
+          WHERE status = 'approved'
+       )
+       SELECT count(*)::bigint AS approved_count,
+              count(*) FILTER (
+                WHERE approved.reviewed_by IS NULL
+                   OR btrim(approved.reviewed_by) = ''
+                   OR approved.reviewed_at IS NULL
+                   OR latest_review.decision IS DISTINCT FROM 'approved'
+                   OR latest_review.reviewed_by IS DISTINCT FROM
+                      approved.reviewed_by
+                   OR latest_review.reviewed_at IS DISTINCT FROM
+                      approved.reviewed_at
+                   OR latest_review.evidence IS NULL
+                   OR jsonb_typeof(latest_review.evidence) <> 'object'
+              )::bigint AS invalid_approved_count
+         FROM approved
+         LEFT JOIN LATERAL (
+           SELECT review.decision,
+                  review.reviewed_by,
+                  review.reviewed_at,
+                  review.evidence
+             FROM wms.review_event review
+            WHERE review.entity_type = approved.entity_type
+              AND review.entity_id = approved.entity_id
+            ORDER BY review.reviewed_at DESC, review.review_event_id DESC
+            LIMIT 1
+         ) latest_review ON true`,
     );
 
     await client.query('COMMIT');
@@ -255,12 +323,22 @@ async function main() {
         `${row.left_record_type}->${row.right_record_type}:${row.status}`,
     );
     const authorityStatus = countStatuses(authority.rows, (row) => row.status);
+    const warehouseStatus = countStatuses(
+      warehouseMappings.rows,
+      (row) => row.status,
+    );
     const latest = latestMaintenance.rows[0] ?? null;
-    const approvedAutomaticMappingsZero =
-      (skuStatus['primary:approved'] ?? 0) === 0 &&
-      Object.entries(linkStatus)
-        .filter(([key]) => key.endsWith(':approved'))
-        .every(([, value]) => value === 0);
+    const approvedMappingsReviewed =
+      number(approvedMappingReview.rows[0]?.approved_count) ===
+        Object.entries(skuStatus)
+          .filter(([key]) => key.endsWith(':approved'))
+          .reduce((sum, [, value]) => sum + number(value), 0)
+        + Object.entries(linkStatus)
+          .filter(([key]) => key.endsWith(':approved'))
+          .reduce((sum, [, value]) => sum + number(value), 0)
+        + number(authorityStatus.approved)
+        + number(warehouseStatus.approved) &&
+      number(approvedMappingReview.rows[0]?.invalid_approved_count) === 0;
     const approvedInventoryAuthorityReviewed =
       number(authorityReview.rows[0]?.approved_count) ===
         number(authorityStatus.approved) &&
@@ -270,13 +348,17 @@ async function main() {
         migration.rowCount === 1 &&
         receiptScopeMigration.rowCount === 1 &&
         receiptScopeIndex.rowCount === 1,
-      approvedAutomaticMappingsZero,
+      approvedMappingsReviewed,
       approvedInventoryAuthorityReviewed,
       latestMaintenanceSucceeded: latest?.status === 'succeeded',
       latestReconciliationsSucceeded:
         reconciliations.rows.length > 0 &&
         reconciliations.rows.every((row) => row.status === 'succeeded'),
       noOpenWmsWorkOrders: number(openWorkOrders.rows[0]?.open_count) === 0,
+      noOpenErrorSourceIssues:
+        openSourceIssues.rows
+          .filter((row) => ['error', 'fatal'].includes(row.severity))
+          .reduce((sum, row) => sum + number(row.row_count), 0) === 0,
     };
     const output = {
       ok: Object.values(checks).every(Boolean),
@@ -295,13 +377,24 @@ async function main() {
         sku: skuStatus,
         externalLinks: linkStatus,
         inventoryAuthority: authorityStatus,
+        warehouse: warehouseStatus,
         inventoryAuthorityReview: {
           approved_count: number(authorityReview.rows[0]?.approved_count),
           invalid_approved_count:
             number(authorityReview.rows[0]?.invalid_approved_count),
         },
+        approvedReview: {
+          approved_count: number(
+            approvedMappingReview.rows[0]?.approved_count,
+          ),
+          invalid_approved_count: number(
+            approvedMappingReview.rows[0]?.invalid_approved_count,
+          ),
+        },
       },
       latestMaintenance: latest,
+      maintenanceInProgress:
+        maintenanceInProgress.rows[0] ?? null,
       reconciliations: reconciliations.rows,
       openWmsWorkOrders: number(openWorkOrders.rows[0]?.open_count),
       openWmsWorkOrderRows: openWorkOrderRows.rows,

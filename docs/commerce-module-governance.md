@@ -60,9 +60,10 @@ TikTok 广告写操作。
   `approval_id`，执行以 `plan_id`，日报以 `report_id`，周报以
   `weekly_report_id`，控制请求以 `control_request_id` 为主键。
 - 当前可用能力：官方只读采集与报表、计划草稿、精确审批、受控执行、官方读回、
-  监控周期、日报/周报、控制请求和停投草稿投影。
-- 未接入或未开放：Campaign `ENABLE`、`DELETE`、Max Delivery、更多 Campaign
-  字段更新、任意工具透传和自动停投。
+  监控周期、日报/周报、控制请求、停投与预算/ROAS 更新草稿、Campaign
+  `ENABLE`/`DELETE`、Creative Boost 和 Max Delivery 受控生命周期。
+- 未接入或未开放：未经实时 schema 核验的更多 Campaign 字段更新、任意工具
+  透传、无审批自动停投和真实发送授权。
 - 读写权限：现有采集和监控只读。真实写入仅由受控 CLI 链执行；静态页无写能力。
 - 人工审批点：每个真实动作必须先确认精确对象、参数卡 SHA-256、币种、预算、时长、
   累计金额上限和执行边界。审批页只记录结果，不创建授权。

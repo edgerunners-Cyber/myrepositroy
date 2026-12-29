@@ -59,6 +59,15 @@
   },
   "recent_active": [
     {
+      "id": "EV-WMS-POSTGRES-SMOKE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/wms-postgres-smoke-v1.json",
+      "generated_at": "2026-12-29T03:48:51.085Z",
+      "validation_status": "passed",
+      "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
+    },
+    {
       "id": "EV-SG-AD-IDENTITY-SOURCE-LIMITATIONS-001",
       "kind": "report",
       "status": "active",
@@ -93,15 +102,6 @@
       "generated_at": "2026-12-28T07:23:10.346Z",
       "validation_status": "passed",
       "summary": "控制面迁移与 blocked 约束齐全，正式库 queued-with-inbox 为 0；dispatch 领取、映射三次校验和拦截回执已由 42 项契约测试及 11 项隔离 PostgreSQL 集成测试验证，真实外部写入 0"
-    },
-    {
-      "id": "EV-WMS-POSTGRES-SMOKE-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/wms-postgres-smoke-v1.json",
-      "generated_at": "2026-12-28T05:57:36.143Z",
-      "validation_status": "passed",
-      "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
     },
     {
       "id": "EV-WMS-READONLY-BASELINE-001",

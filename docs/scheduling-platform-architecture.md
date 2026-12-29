@@ -20,12 +20,16 @@ Boostware 的采集、映射、对账、健康检查和工单同步已按 `DEC-0
 ## 任务目录
 
 目录从 `source_platform.connector_catalog_release` 的只读 capability 派生。
-当前目录版本为 `2026-12-28.3`，共 20 个任务：
+当前目录版本为 `2026-12-29.1`，共 20 个任务：
 
 - 10 个 `enabled` 物理采集任务：9 个 Shop/Ads 任务和 1 个 Boostware 整组
   维护任务。
 - 2 个 `blocked` 任务：TikTok 客服会话和消息，官方接口返回权限阻塞。
 - 8 个 `planned` 任务：6 个派生任务、合规读取和 Marketing API 读取。
+
+目录状态与运行态分列。当前运行态为 9 个 `scheduled`、3 个 `blocked`、
+8 个 `planned`；其中 3 个真实阻塞是客服权限 2 项和 Ads 报表连接器导致的
+重试耗尽。派生项和无权限/数据源门禁项保持 `planned`，不再算作失败阻塞。
 
 每个任务绑定 `connectorId`、`capabilityId`、`dataset`、UTC 周期、最大数据
 年龄、`singleton` 重叠策略、指数退避和依赖关系。错过运行只记录缺口，不追赶；
@@ -167,10 +171,11 @@ invalid_running_schedules = 0
 为 19 个调度项：9 个 `scheduled`、10 个 `blocked`、0 个运行中、
 0 个退避、0 个 `outcome_unknown`。9 个绑定任务均执行成功，外部写入为 0。
 
-正式切换使用源目录与调度目录 `2026-12-28.3`。源目录 SHA-256 为
-`0ff0d03e6f4272a404f49e2af1495cb585cab0ef7098fab447aab94c24c65fab`，
+正式切换后，2026-12-29 广告受控生命周期目录升级为 `2026-12-29.1`：
+34 项来源能力，其中 12 项受控写入、16 项启用只读能力。源目录 SHA-256 为
+`bd1eb85afb4765a0d454311266a995458006f3cb8095a5977eca7921bccf0f6b`，
 调度目录 SHA-256 为
-`31723848080784dc9054458f0cf329af867e1e61c802ec4f3f39b05fff4b1dcc`。
+`0dbd648f4966f3aceb3fcf6ae74ea5b0495dd6e37dab245da66a98f817ac866f`。
 切换验收已满足：
 
 ```text
@@ -189,9 +194,9 @@ schedule external_write_runs = 0
 与 WMS 维护运行 `e6988fc8-74d2-4246-854d-e0bda07dfed7` 也均 `succeeded`，
 维护耗时 169,673 毫秒。
 
-空闲态 20 个调度项为 10 个 `scheduled`、10 个 `blocked`、0 个运行中、
-0 个退避、0 个 `outcome_unknown`、0 个活动租约；20 项中 10 个为启用物理
-任务、2 个为 blocked、8 个为 planned。Windows 计划任务验收状态为
+无外部阻塞时，20 个调度项应为 10 个 `scheduled`、2 个 `blocked`、8 个
+`planned`、0 个运行中、0 个退避、0 个 `outcome_unknown`、0 个活动租约。
+当前 Ads 报表连接器阻塞使运行态为 9/3/8。Windows 计划任务验收状态为
 `TikTokControlPlaneWorker1m = Ready`、`TikTokSchedulingRuntime1m = Ready`、
 `TikTokWmsMaintain15m = Disabled`；自动发布只在最终验证、提交和推送完成后
 恢复为 `Ready`。切换步骤、回退顺序和禁止并发约束见 `DEC-0016`。
