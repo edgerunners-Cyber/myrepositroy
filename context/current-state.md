@@ -22,15 +22,13 @@
   `127.0.0.1:3210`；2026-12-29 已恢复为 `Running`，根页返回 200、`no-store`
   且带 CSP。审批页不是外部写授权。
 - 统一调度目录 `2026-12-29.1`：20 项中目录为 10 个 enabled、2 个 blocked、
-  8 个 planned。运行态为 9 个 `scheduled`、3 个 `blocked`、8 个 `planned`、
-  0 个运行/退避/`outcome_unknown`，外部写入 0。3 个真实阻塞为客服 2 项和
-  Ads 报表重试耗尽；派生项不再误计为 blocked。
-- `tiktok-ads-sg.ads.report.read` 重试耗尽。客户端现在自行提供官方 MCP URL，
-  并用项目内 CONNECT 代理按 DoH Akamai 地址转发，绕过被污染的本地 DNS，
-  不修改 Codex config。探测已到官方端，当前 `authenticationRequired`；
-  用户完成一次 OAuth 后先真实只读采集，再审计重排报表任务。
-- 运维当前 15 条流 `fresh`、3 条 `late`、2 条 `never`、0 `failed`；5 个开放
-  工单为 1 个报表运行失败 P1、3 个 Ads 报表过期 P2、1 个客服 scope 决定。
+  8 个 planned。运行态为 10 个 `scheduled`、2 个 `blocked`、8 个 `planned`、
+  0 个运行/退避/`outcome_unknown`，外部写入 0。仅客服 2 项目录阻塞。
+- Ads 客户端提供官方 MCP URL、DoH 地址解析和项目内 CONNECT 代理，绕过污染
+  DNS 且不修改 Codex config；OAuth 已重新授权。真实只读报表 6/6 推进，调度
+  Worker 运行 `19cb6f3b-a76c-44bb-a5d7-0f93a36d0fba` 成功，尝试数归零。
+- 运维当前 18 条流 `fresh`、0 `late`、2 条 `never`、0 `failed`；仅剩 1 个
+  客服 scope `waiting_decision` P2 工单，Ads 失败/过期工单已自动关闭。
 
 ## 数据与发布
 
@@ -94,8 +92,8 @@
 
 ## 当前缺口
 
-- `tiktok_ads` 官方端点可达，但 OAuth 凭据当前为 `notLoggedIn`；需用户完成
-  一次授权，之后才能恢复 Ads 报表真实采集。
+- `tiktok_ads` 官方端点、OAuth、真实只读采集和调度恢复均已验证；绝对
+  Codex 运行时路径已缓存，计划任务不再依赖交互会话 PATH。
 - 客服会话与消息仍缺 `TIKTOK_API_105005` scope，必须补权限并重新授权，不能
   绕过或伪造新鲜度。
 - 未开放任意工具透传、`tool_execute`、无审批自动停投，以及尚未按实时 schema
@@ -119,5 +117,5 @@
 - 上下文检查点 20 项通过：隐私、严格日期、篡改、超限、重命名、Git、审计和打包。
 - Ads 58 项通过；迁移 `051`–`053` 和 PostgreSQL 冒烟通过：11 计划、9 审批、
   9 模拟执行、2 控制请求/复核，外部副作用无、回滚残留 0。
-- 2026-12-29 最终回归：445 项中 444 通过、1 个需 PostgreSQL 集成环境跳过、
+- 2026-12-29 最终回归：447 项中 446 通过、1 个需 PostgreSQL 集成环境跳过、
   0 失败；控制面、调度、WMS 与来源平台定向测试通过。

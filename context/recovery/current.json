@@ -12,35 +12,37 @@
     "scheduling runtime separated planned tasks from real blocked tasks",
     "WMS source issue lifecycle, reviewed mapping validation, and non-failing maintenance findings",
     "all non-customer/non-finance module verification, migrations, tests, and live runtime checks",
-    "project-local TikTok Ads MCP URL and CONNECT proxy bypass poisoned system DNS"
+    "project-local TikTok Ads MCP URL and CONNECT proxy bypass poisoned system DNS",
+    "official OAuth completed; real MCP probe and read-only report collection succeeded",
+    "Ads report schedule recovered with zero attempts and stale operations cleared"
   ],
   "pending": [
-    "complete one-time user OAuth authorization for the official tiktok_ads MCP endpoint",
-    "run real read-only Ads report collection after OAuth and requeue the report task",
     "read live schema before enabling additional Campaign fields not yet approved",
     "customer service and finance remain intentionally frozen by user scope"
   ],
   "verification": [
-    "npm test: 446 total, 445 passed, 1 skipped, 0 failed",
+    "npm test: 447 total, 446 passed, 1 skipped, 0 failed",
     "control-plane PostgreSQL integration: 11 passed, 73 migrations, temporary DB removed",
     "scheduling PostgreSQL integration passed with external writes 0",
     "Ads PostgreSQL smoke passed: 11 plans, 9 approvals, 9 executions, rollback residue 0",
     "WMS real maintenance succeeded and wms:verify passed all checks",
     "source, scheduling, control-plane, WMS, Parquet, database, and context audits passed",
     "startup context bytes 14506 with 0 audit errors and warnings",
-    "official TikTok MCP probe reaches authenticationRequired through project-local DNS-safe proxy"
+    "official TikTok MCP probe: OK, 22 authorized advertisers",
+    "real read-only Ads reports: 6 scopes advanced, 0 failed",
+    "scheduled Ads report run succeeded; attempts reset to 0",
+    "operations: 18 fresh, 0 late, 2 frozen customer-service never, 1 waiting P2"
   ],
   "agent_status": [
     "three audit routes completed",
     "main implementation, review, and acceptance completed"
   ],
   "blockers": [
-    "official tiktok_ads OAuth credential is currently notLoggedIn; user authorization is required",
     "customer service remains frozen and permission-blocked by user scope",
-    "real campaign writes require connector restoration and live schema revalidation"
+    "additional Campaign fields require live schema revalidation"
   ],
-  "next_action": "Complete the pending official TikTok Ads OAuth authorization, then verify a real read-only report collection before requeuing its schedule; keep customer service, finance, automatic stop, and arbitrary tool execution frozen.",
-  "updated_at": "2026-12-29T04:23:48.266Z",
-  "latest_commit": "4a256113a5fbe9eabf769ca719c5f75eb7b91716",
-  "integrity_sha256": "3bf2225f941c8260f4348ca18305650e9dced90845008f358cbabb9f81245388"
+  "next_action": "Continue read-only production monitoring; before any real Ads write revalidate the live official schema and require a separately approved exact plan; keep customer service, finance, automatic stop, and arbitrary tool execution frozen.",
+  "updated_at": "2026-12-29T04:34:23.533Z",
+  "latest_commit": "ab011ecc24e4179a137b705547917da941d7381c",
+  "integrity_sha256": "98f7a090e221c911570c53155e235673a5215a17e9b4e99b0e55057244e3af37"
 }
