@@ -3,55 +3,50 @@
   "task_id": "TASK-P1B-AD-002",
   "status": "operational-with-external-blockers",
   "objective": "Run the SG single-store data platform with every customer- and finance-external module implemented and verified.",
-  "phase": "wms-provider-onboarding-ready",
+  "phase": "miaoshou-erp-warehouse-core-active",
   "completed": [
     "official categories, brands, and promotion reference snapshots collected",
     "product, SKU, video, diagnosis, opportunity, coupon, and listing prerequisite projections collected",
     "25 current leaf-category v2 attributes and rules collected with 347 attribute definitions and 225 rule groups",
     "recent order price details, warehouse delivery options, shipping templates, and combinable packages integrated",
     "price details cover all 80 recent orders and backfill queue advanced coverage to 420 orders",
-    "source catalog 2026-12-29.3 has 50 capabilities, 32 enabled read capabilities, and zero external writes",
-    "schedule catalog 2026-12-29.3 has 36 tasks; 13 enabled and 21 planned derived tasks",
-    "commerce intelligence, catalog policy, and operations scheduled runs all succeeded with external writes 0",
-    "commerce projections, ops integrity checks, and Parquet now include new safe versioned datasets",
-    "all Node scheduled tasks continue to run through the hidden wrapper with no terminal popup",
-    "read-only supply-chain overview and WMS verification remain current",
-    "README, commerce governance, current-state, recovery checkpoint, and verification scripts updated",
-    "isolated WMS provider onboarding ledger, service, CLI, state gates, append-only events and provider-scoped vaults implemented",
-    "new warehouse system draft created in profile stage without provider code, account or credentials",
-    "runtime adapter factory registry and source selectors now distinguish providers while Boostware remains the only enabled WMS"
+    "commerce intelligence, catalog policy, and operations scheduled runs succeeded with external writes 0",
+    "read-only supply-chain overview and Boostware WMS verification remain current",
+    "isolated WMS provider onboarding ledger, service, CLI, state gates and provider-scoped vaults implemented",
+    "Miaoshou ERP MCP integrated as a provider distinct from Boostware with separate account and DPAPI vault",
+    "Miaoshou warehouse, SKU and self-operated inventory read-only collection running hourly with external writes 0",
+    "Miaoshou package capability explicitly unsupported after proving an official deep-pagination defect"
   ],
   "pending": [
     "historical order price detail backfill continues from the missing queue under the hourly read-only schedule",
-    "new warehouse system identity, vendor documentation, authentication protocol and capabilities await user input",
+    "Miaoshou package and other non-warehouse read tools remain disabled pending reliable scoped pagination",
+    "rotate the Miaoshou MCP key because it appeared in a user screenshot, then update DPAPI through hidden input",
     "customer service and finance remain intentionally frozen by user scope"
   ],
   "verification": [
-    "npm test: 460 total, 459 passed, 1 skipped, 0 failed",
-    "commerce intelligence: 24 pages, 0 failed profiles, 0 rejected rows",
-    "category policy: 50 requests, 25 categories, 347 attributes, 225 rule groups, 0 failures",
-    "operations: 420 order price details, 6 warehouses, 5 delivery options, empty templates and packages proven",
-    "scheduled runtime: commerce intelligence, catalog policy, and operations succeeded with external writes 0",
-    "operations maintenance: 22 fresh, 0 late, 2 frozen customer-service never, 0 failed, integrity findings 0",
-    "latest Parquet export is fresh: 15 tables, 190,780 rows, 75,037,447 bytes",
-    "context audit: 0 errors and 0 warnings after startup budget reduction",
-    "WMS onboarding migration 058 applied; draft 18bdbb69-87f3-4f44-a36d-bba4c748f8c0 has one audit event and remains profile",
-    "Boostware remains the only provider and enabled source account; WMS verification passes",
-    "new provider assignment rejects boostware and unsupported adapters fail closed with WMS_ADAPTER_NOT_IMPLEMENTED"
+    "npm test: 463 total, 462 passed, 1 skipped, 0 failed",
+    "source catalog 2026-12-29.4: 4 connectors, 55 capabilities, 36 enabled reads, 0 external writes",
+    "schedule catalog 2026-12-29.4: 40 tasks, 14 enabled; Miaoshou hourly run succeeded",
+    "Miaoshou real read-only probe verified MCP protocol 2025-03-26, 3 warehouses, 205 SKU and 201 inventory rows",
+    "Miaoshou verification passed 11 checks; normalized projection privacy scan returned 0 violations",
+    "raw fetch objects use the Miaoshou provider-scoped encrypted path",
+    "Boostware WMS verification remains green and provider separation is enforced",
+    "context audit: 0 errors and 0 warnings"
   ],
   "agent_status": [
     "WMS inventory gap audit completed without edits",
-    "product content audit identified candidate defects; main agent fixed, collected, and verified",
+    "product content audit completed without edits",
     "main implementation, review, and acceptance completed"
   ],
   "blockers": [
     "customer service remains frozen and permission-blocked by user scope",
     "global category rules endpoint returned a permission error for the current SG authorization",
     "additional Campaign fields require live schema revalidation",
-    "new warehouse system has no provider manifest or read-only adapter until vendor details are supplied"
+    "Miaoshou package list pagination cannot be proven complete without shop/platform scoping",
+    "plaintext MCP key was exposed in the provided screenshot and should be rotated"
   ],
-  "next_action": "Wait for the new warehouse system name, official API documentation and authentication method; then assign a distinct provider code, implement the read-only adapter, register a disabled account and credentials in its isolated vault, prove read-only verification, and only then activate.",
-  "updated_at": "2026-12-29T06:13:22.111Z",
-  "latest_commit": "c3ec7cf1618558697054fb92b8a9d672f0c6c510",
-  "integrity_sha256": "c93e2625f83f75e0850102337e6e9ee86610853017e762d3d4754724a0e9dd0c"
+  "next_action": "Keep the Miaoshou hourly warehouse-core schedule and Boostware separate; rotate and securely re-register the MCP key, then address package scoping and additional read-only tools only after completeness can be proven.",
+  "updated_at": "2026-12-29T06:33:20.322Z",
+  "latest_commit": "be415453e7ad5a7898f863b111c8c6f68a79046c",
+  "integrity_sha256": "7f574f8e6213dad4376a6c411e3671c5735f8c1ed89585d46fe0c5d9be80217b"
 }
