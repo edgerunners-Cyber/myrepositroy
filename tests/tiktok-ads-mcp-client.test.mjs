@@ -59,6 +59,14 @@ test('TikTok Ads MCP does not retry missing runtime or invalid transport', () =>
   );
   assert.equal(
     isRetryableTikTokAdsMcpError(
+      new Error(
+        'TikTok Ads MCP is not connected: {"runtimeStatus":"authenticationRequired"}',
+      ),
+    ),
+    false,
+  );
+  assert.equal(
+    isRetryableTikTokAdsMcpError(
       new Error('TikTok Ads MCP is not connected'),
     ),
     true,

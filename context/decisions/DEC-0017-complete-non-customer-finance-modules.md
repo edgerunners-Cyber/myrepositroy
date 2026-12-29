@@ -46,4 +46,5 @@ scope_supersedes:
 ## 当前结果
 
 本地生命周期、迁移、CLI、预检、回读和回滚烟测通过；真实 TikTok 写入仍为 0。
-当前官方 MCP transport 缺失，真实发送前仍必须恢复连接器并重读实时 schema。
+官方 MCP URL 已由项目内客户端提供并可通过本地 CONNECT 桥到达；真实发送前
+仍需完成用户 OAuth 授权并重读实时 schema。
