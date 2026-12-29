@@ -2,10 +2,12 @@
 
 ## 先读
 
-1. `recovery/current.json`：压缩或重启后的固定恢复检查点。运行
-   `npm run context:recover`，验证通过后按 `next_action` 继续。
-2. 检查点验证失败时，才按失败项读取对应证据；不要在恢复成功后重复全量扫描。
-3. 重建上下文时依次读取：
+1. 聊天压缩恢复来自绑定实际 `SessionCwd` 的
+   `D:\codex\agents\context-bridge` 检查点，不能绑定项目根。先读 hook 注入的
+   checkpoint，再手动读取 `AGENTS.md`、`TIMEOFF.md`、`README.md` 并核对 Git。
+2. `recovery/current.json` 是项目状态辅助检查点；`npm run context:recover`
+   只验证仓库状态，不代替聊天恢复。
+3. 重建项目上下文时依次读取：
    - `project.md`：目标、范围、不做事项。
    - `../knowledge/index.md`：广告操作、配置、错误和指标问题先查这里。
    - `current-state.md`：当前阶段、完成项、阻塞、下一步。
@@ -39,10 +41,10 @@
 ## 操作
 
 - `npm run context:recover`：只读取并验证 `recovery/current.json`，校验大小、
-  schema、隐私、完整性哈希和 Git 提交，然后输出紧凑状态与 `next_action`。
+  schema、隐私、完整性哈希和 Git 历史关系，然后输出紧凑状态与 `next_action`。
 - `npm run context:checkpoint -- --file=<draft>`：从紧凑 JSON 草稿生成检查点。
   命令自动写入 `updated_at`、当前 `latest_commit` 和 `integrity_sha256`，验证
-  失败时不覆盖旧检查点。
+  失败时不覆盖旧检查点。后续线性提交保持有效，分叉历史判定为冲突。
 - `rg -n "主题|错误原文|工具名" knowledge`：先查项目知识库。
 - `npm run context:evidence -- --id=<evidence-id> --detail`：按需查证据详情。
 - `npm run context:evidence -- --id=<evidence-id> --content`：按需读证据原文。

@@ -1,2 +1,62 @@
-# myrepositroy
-我的github仓库
+# TikTok Shop Data Platform
+
+面向 TikTok Shop SG 单店的只读数据与业务中台。当前范围包括官方 Shop/Ads
+采集、PostgreSQL 与 Parquet、统一调度、运维工作台、受控审批及 Boostware
+只读仓库域。真实采购成本、人工、仓储、到账和利润保留 `NULL`。
+
+## 固定工作目录
+
+```powershell
+Set-Location 'D:\codex\projects\tiktok-shop-data-platform'
+$ErrorView = 'ConciseView'
+```
+
+项目命令、Git 和文件操作都显式使用此 workdir。聊天可能没有自动绑定项目，
+因此开始或压缩后必须手动完整读取 `AGENTS.md`、`TIMEOFF.md`、本文件，并用
+`git status` 和项目证据核对当前状态。
+
+聊天压缩检查点绑定实际 `SessionCwd`，不绑定项目根：
+
+```powershell
+node D:\codex\agents\context-bridge\update-checkpoint.js `
+  --cwd "<SessionCwd>" --file "<checkpoint.md>"
+```
+
+`context/recovery/current.json` 和 `npm run context:recover` 只辅助恢复仓库
+项目状态，不代替 SessionCwd 聊天检查点。
+
+## 常用验证
+
+```powershell
+npm test
+npm run context:audit
+npm run ads:workflow:postgres-smoke
+npm run control-plane:status
+npm run scheduling-platform:status
+```
+
+数据库迁移使用隐藏凭据库：
+
+```powershell
+npm run postgres:migrate
+```
+
+## 当前状态与边界
+
+- 实际能力、外部阻塞和最近验证见 `context/current-state.md`。
+- 总体结构与平台边界见 `context/architecture.md`。
+- 调度、控制面、可观测、智能与 WMS 设计见 `docs/`。
+- 广告操作、配置、错误和指标先查 `knowledge/index.md`，再查官方资料。
+- 受控广告写入必须经过精确计划、人工独立审批、计划哈希、现金门禁、单次发送
+  和官方回读；当前真实外部写入为 0。
+- PowerShell 7 是默认 shell；凭据只使用现有隐藏 vault，不进入文件、日志、
+  检查点、报告或聊天。
+
+## 主要能力
+
+- Shop、订单、售后、包裹、Tracking、商品、SKU 与库存只读采集和版本化。
+- Ads 官方只读采集、受控工作流、日报/周报、审批与官方回读边界。
+- Boostware 多服务商 WMS 只读同步、映射、对账、Webhook 和维护工单。
+- PostgreSQL 租约调度、控制面 Worker、本地审批 API 与自动发布门禁。
+- Parquet 不可变发布、严格验证、生命周期和保留。
+- 上下文证据冷热分层、任务打包及项目状态辅助检查点。

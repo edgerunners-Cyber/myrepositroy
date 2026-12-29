@@ -39,7 +39,7 @@ function parseOptions(argv) {
   const [command, ...rest] = argv;
   if (!command || command.startsWith('--')) {
     throw new Error(
-      'Use plan, preflight, approve, execute, readback, status, monitor, monitor-cycle, cash-evidence, daily-report, weekly-report, control-request, control-review, preview, stop, enable, delete, update, heat, heat-update, heat-stop, max-delivery, max-delivery-update or max-delivery-delete',
+      'Use plan, preflight, approve, execute, readback, status, monitor, monitor-cycle, cash-evidence, daily-report, weekly-report, control-request, control-review, preview, stop, update, heat, heat-update or heat-stop',
     );
   }
   const options = {};

@@ -2197,3 +2197,30 @@ test('Creative Boost readback rejects mismatched bid type and budget', () => {
     /budget mismatch/,
   );
 });
+
+test('unapproved Campaign and Max Delivery operations stay disabled', () => {
+  for (const operation of [
+    'gmv_max_enable',
+    'gmv_max_delete',
+    'gmv_max_max_delivery_create',
+    'gmv_max_max_delivery_update',
+    'gmv_max_max_delivery_delete',
+  ]) {
+    assert.throws(
+      () =>
+        createPlanDraft({
+          created_by: 'boundary-test',
+          operation,
+          request_id: '1',
+          cash_cap_minor: 5000,
+          target_campaign_id: 'campaign-test',
+          parameters: {},
+        }),
+      /not enabled by the approved workflow/,
+    );
+    assert.throws(
+      () => buildAdminInvocation({ operation }),
+      /GMV Max admin operation is not enabled/,
+    );
+  }
+});

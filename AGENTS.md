@@ -5,12 +5,16 @@ PowerShell 7、凭据、隐私和存储规则。
 
 ## 开始任务前
 
-1. 先运行 `npm run context:recover`。它只读取并验证
-   `context/recovery/current.json`；验证通过后按输出中的 `next_action` 继续，
-   不重复扫描整个仓库或上下文。
-2. 只有检查点缺失、损坏、完整性哈希不符、Git SHA 冲突或验证失败时，才读取
-   与该失败对应的证据。
-3. 需要重新建立上下文时，按顺序读取：
+1. 所有项目文件、Git 和命令显式使用
+   `D:\codex\projects\tiktok-shop-data-platform` 作为 workdir；聊天可能未绑定
+   项目，必须手动完整读取本文件、`TIMEOFF.md`、`README.md`。
+2. 第一次回复先 `Get-Location`，把实际聊天目录记为 `SessionCwd`。聊天检查点
+   必须绑定 `SessionCwd`，不能绑定项目根：
+   `node D:\codex\agents\context-bridge\update-checkpoint.js --cwd "<SessionCwd>" --file "<markdown>"`。
+   首次盘点后、材料状态变化后和长测试/批量修改前更新。
+3. 项目 `npm run context:recover` 只辅助恢复仓库状态，不代替 SessionCwd
+   检查点。压缩后先读 hook 注入的恢复检查点，再核对 Git、TIMEOFF 和项目文件。
+4. 需要重建项目上下文时：
 
    - `D:\codex\AGENTS.md`
    - 本文件
@@ -73,8 +77,8 @@ PowerShell 7、凭据、隐私和存储规则。
 - 新决策写入 `decisions/`。
 - 新报告先登记到 `context/evidence-index.json`。
 - 上下文不写入 Token、授权码、Cookie、密码、买家 PII、银行账号或原始载荷。
-- `context/recovery/current.json` 是压缩或重启后的固定恢复入口，最大 12 KiB。
-  它只保存紧凑状态和下一步，不保存聊天全文、长报告、代码、原始数据或凭据。
+- `context/recovery/current.json` 是项目状态辅助检查点，最大 12 KiB；不能代替
+  绑定 `SessionCwd` 的聊天检查点，也不保存聊天全文、代码、原始数据或凭据。
 - 任务结束前用安全草稿运行
   `npm run context:checkpoint -- --file=<draft>` 更新检查点，确保
   `latest_commit`、`updated_at` 和完整性哈希与新状态一致。

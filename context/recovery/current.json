@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "task_id": "TASK-P1B-AD-002",
+  "status": "handoff",
+  "objective": "Keep the SG single-store data platform verified, read-only, and recoverable.",
+  "phase": "final-verification-complete",
+  "completed": [
+    "compact context checkpoint, recovery CLI, audit, and pack integration",
+    "Creative Boost PostgreSQL planned_days constraint alignment",
+    "runtime Codex executable resolution and fail-fast MCP error handling",
+    "unapproved Campaign enable/delete and Max Delivery invocation lockdown",
+    "local operator API restored and runtime state reconciled"
+  ],
+  "pending": [
+    "restore the official tiktok_ads MCP connector transport through Codex management",
+    "run real read-only Ads reports after connector restoration and requeue the report task",
+    "obtain TikTok app scope TIKTOK_API_105005 for customer-service streams"
+  ],
+  "verification": [
+    "npm test: 438 total, 437 passed, 1 skipped, 0 failed",
+    "context system tests: 20 passed",
+    "10 changed scripts passed node syntax checks",
+    "PostgreSQL Ads workflow smoke passed with zero persisted smoke rows",
+    "control-plane and scheduling platform verification passed",
+    "context audit: 0 errors, 0 warnings, startup 13945 bytes"
+  ],
+  "agent_status": [
+    "main work integrated and verified",
+    "three review routes completed; confirmed findings fixed"
+  ],
+  "blockers": [
+    "Codex migration removed the tiktok_ads MCP transport; project policy forbids modifying Codex config",
+    "TikTok app lacks scope TIKTOK_API_105005 for customer-service conversation and message collection"
+  ],
+  "next_action": "Restore the official tiktok_ads connector through Codex management, then verify a real read-only report collection before requeuing the Ads report schedule.",
+  "updated_at": "2026-12-29T03:45:45.157Z",
+  "latest_commit": "7f05750a07e9220a0139ebee979e2d83cb63490b",
+  "integrity_sha256": "e4b00d8512ee0a413d705431fbe13e542e7dc28405c5b9c9efe01e4960b4c801"
+}
