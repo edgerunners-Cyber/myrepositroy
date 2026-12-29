@@ -13,6 +13,8 @@ test('TikTok Ads MCP resolves the current Codex executable at runtime', () => {
     resolveCodexPath({
       environment: {},
       platform: 'win32',
+      readCachedExecutable: () => null,
+      discoverExecutable: () => null,
     }),
     'codex.exe',
   );
@@ -20,6 +22,8 @@ test('TikTok Ads MCP resolves the current Codex executable at runtime', () => {
     resolveCodexPath({
       environment: {},
       platform: 'linux',
+      readCachedExecutable: () => null,
+      discoverExecutable: () => null,
     }),
     'codex',
   );
@@ -27,8 +31,33 @@ test('TikTok Ads MCP resolves the current Codex executable at runtime', () => {
     resolveCodexPath({
       environment: { CODEX_CLI_PATH: 'custom-codex' },
       platform: 'win32',
+      readCachedExecutable: () => null,
+      discoverExecutable: () => null,
     }),
     'custom-codex',
+  );
+});
+
+test('TikTok Ads MCP prefers cached and discovered absolute Codex paths', () => {
+  assert.equal(
+    resolveCodexPath({
+      environment: {},
+      platform: 'win32',
+      executableExists: (value) => value === 'C:\\runtime\\codex.exe',
+      readCachedExecutable: () => 'C:\\runtime\\codex.exe',
+      discoverExecutable: () => 'C:\\other\\codex.exe',
+    }),
+    'C:\\runtime\\codex.exe',
+  );
+  assert.equal(
+    resolveCodexPath({
+      environment: {},
+      platform: 'win32',
+      executableExists: (value) => value === 'C:\\runtime\\codex.exe',
+      readCachedExecutable: () => null,
+      discoverExecutable: () => 'C:\\runtime\\codex.exe',
+    }),
+    'C:\\runtime\\codex.exe',
   );
 });
 
