@@ -20,16 +20,17 @@ Boostware 的采集、映射、对账、健康检查和工单同步已按 `DEC-0
 ## 任务目录
 
 目录从 `source_platform.connector_catalog_release` 的只读 capability 派生。
-当前目录版本为 `2026-12-29.1`，共 20 个任务：
+当前目录版本为 `2026-12-29.4`，共 40 个任务：
 
-- 10 个 `enabled` 物理采集任务：9 个 Shop/Ads 任务和 1 个 Boostware 整组
-  维护任务。
+- 14 个 `enabled` 物理采集任务：4 个 Ads、8 个 Shop、Boostware 整组维护和
+  妙手仓库核心读取。
 - 2 个 `blocked` 任务：TikTok 客服会话和消息，官方接口返回权限阻塞。
-- 8 个 `planned` 任务：6 个派生任务、合规读取和 Marketing API 读取。
+- 24 个 `planned` 任务：派生任务、待启用读取及尚未开放的数据源/字段能力。
 
-目录状态与运行态分列。当前运行态为 9 个 `scheduled`、3 个 `blocked`、
-8 个 `planned`；其中 3 个真实阻塞是客服权限 2 项和 Ads 报表连接器导致的
-重试耗尽。派生项和无权限/数据源门禁项保持 `planned`，不再算作失败阻塞。
+目录状态与运行态分列。当前运行态为 14 个 `scheduled`、2 个 `blocked`、
+24 个 `planned`、0 个运行中、0 个退避、0 个 `outcome_unknown`。2 个真实
+阻塞均为客服权限；派生项和无权限/数据源门禁项保持 `planned`。24 小时滚动
+失败计数保留历史恢复轨迹，不表示当前存在未恢复运行。
 
 每个任务绑定 `connectorId`、`capabilityId`、`dataset`、UTC 周期、最大数据
 年龄、`singleton` 重叠策略、指数退避和依赖关系。错过运行只记录缺口，不追赶；
@@ -45,30 +46,33 @@ Boostware 的采集、映射、对账、健康检查和工单同步已按 `DEC-0
   `boostware-sg.wms.packages.read`、`boostware-sg.wms.inventory.read` 和
   `boostware-sg.wms.returns.read` 全部派生自
   `boostware-sg.wms.maintenance.read`。
+- 妙手库存、商品和仓库读取项派生自
+  `miaoshou-erp-sg.miaoshou.warehouse_core.read`。
 
 派生任务在目录中为 `executionMode = "derived"`、`state = "planned"`，并通过
 `dependsOn` 指向唯一物理采集任务。执行器注册表不包含任何派生任务，因此不会
-发生双 API 调用或并发写同一业务表。6 个派生任务均不能独立执行；WMS 只通过
-一个物理任务持有完整生命周期。
+发生双 API 调用或并发写同一业务表。派生任务均不能独立执行；每个 WMS
+provider 只通过一个物理任务持有完整生命周期。
 
 `tiktok-shop-sg.shop.compliance.read` 在取得官方数据源、字段契约和可靠采集
 脚本前保持 `planned`，不会在运行时反复登记执行器缺失。
 
-当前受控运行时执行器绑定 10 个物理只读任务，固定脚本、固定参数。
+当前受控运行时执行器绑定 14 个物理只读任务，固定脚本、固定参数。
 `boostware-sg.wms.maintenance.read` 固定执行
 `scripts/maintain-wms.mjs --trigger=scheduled-runtime`。它按顺序完成仓库 API
 采集、SKU/订单/包裹精确映射提案、连接覆盖、对账、健康检查和工单同步，不能
-拆成 4 个独立采集器。
+拆成多个独立采集器。妙手由 `miaoshou-erp-sg.miaoshou.warehouse_core.read`
+统一执行自身 manifest 声明的只读数据集。
 
 当前执行所有权固定为：
 
 | 所有者 | 范围 | 约束 |
 | --- | --- | --- |
-| `TikTokSchedulingRuntime1m` | Ads account、entities、identity、report；Shop after_sales、orders、packages、products、tracking；Boostware 整组维护 | 调用统一调度运行时，持有 10 个固定只读执行器；禁止外部写入 |
+| `TikTokSchedulingRuntime1m` | Ads、Shop、Boostware 整组维护与妙手仓库核心读取 | 调用统一调度运行时，持有 14 个固定只读执行器；禁止外部写入 |
 | `TikTokControlPlaneWorker1m` | 快速控制面阶段与健康快照 | 只执行 `--once`；不运行长采集，不传 `--runtime-collectors` |
 | `TikTokWmsMaintain15m` | Boostware 旧入口 | 生产切换后保持 `Disabled`，仅保留审计和受控回退定义，不得与运行时并行 |
-| 物理任务派生层 | Shop returns；WMS warehouses、orders、packages、inventory、returns | 不独立调用 API，不进入执行器注册表 |
-| 目录门禁项 | 客服会话、客服消息、合规读取、Marketing API 读取 | 未达到数据源、权限或字段契约门禁 |
+| 物理任务派生层 | Shop/WMS 派生读取项 | 不独立调用 API，不进入执行器注册表 |
+| 目录门禁项 | 客服、合规、Marketing API 及待启用读取 | 未达到数据源、权限或字段契约门禁 |
 
 ## 数据库边界
 
@@ -194,9 +198,9 @@ schedule external_write_runs = 0
 与 WMS 维护运行 `e6988fc8-74d2-4246-854d-e0bda07dfed7` 也均 `succeeded`，
 维护耗时 169,673 毫秒。
 
-无外部阻塞时，20 个调度项应为 10 个 `scheduled`、2 个 `blocked`、8 个
+当前 40 个调度项的运行态为 14 个 `scheduled`、2 个 `blocked`、24 个
 `planned`、0 个运行中、0 个退避、0 个 `outcome_unknown`、0 个活动租约。
-当前 Ads 报表连接器阻塞使运行态为 9/3/8。Windows 计划任务验收状态为
+Windows 计划任务验收状态为
 `TikTokControlPlaneWorker1m = Ready`、`TikTokSchedulingRuntime1m = Ready`、
 `TikTokWmsMaintain15m = Disabled`；自动发布只在最终验证、提交和推送完成后
 恢复为 `Ready`。切换步骤、回退顺序和禁止并发约束见 `DEC-0016`。

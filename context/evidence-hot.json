@@ -1,27 +1,31 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-29T10:17:49.193Z",
+  "index_updated_at": "2026-12-29T10:34:08.371Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 32,
+    "total": 36,
     "by_status": {
-      "active": 30,
+      "active": 34,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 31
+      "report": 35
     }
   },
   "ids": {
     "active": [
       "EV-CONTROL-PLANE-HARDENING-001",
+      "EV-ENG-LOAD-EXTREME-001",
+      "EV-ENG-LOAD-SMOKE-001",
+      "EV-ENG-LOAD-STANDARD-001",
       "EV-PLATFORM-FINAL-VERIFICATION-001",
+      "EV-POSTGRES-RESTORE-DRILL-001",
       "EV-SG-A1-MAINTENANCE-001",
       "EV-SG-AD-CANDIDATES-001",
       "EV-SG-AD-EXPORT-CREATIVE-SAMPLE-001",
@@ -59,6 +63,33 @@
   },
   "recent_active": [
     {
+      "id": "EV-POSTGRES-RESTORE-DRILL-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/postgresql-restore-drill-current.json",
+      "generated_at": "2026-12-29T10:34:08.371Z",
+      "validation_status": "passed",
+      "summary": "对象备份 60,538/60,538 哈希通过且清单内嵌；PostgreSQL 748,890,050 字节备份恢复 8.9 GB 临时库耗时 570.079 秒，67 个迁移与核心表计数通过，临时库已删除"
+    },
+    {
+      "id": "EV-ENG-LOAD-EXTREME-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-load-baseline-v1.json",
+      "generated_at": "2026-12-29T10:19:48.283Z",
+      "validation_status": "passed",
+      "summary": "extreme 已测包络通过：2,000 任务、48 Worker、1,000,000 行 WMS 合成页；全部任务仅领取一次、0 外部写入、临时库删除；非理论最大极限"
+    },
+    {
+      "id": "EV-ENG-LOAD-STANDARD-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-load-standard-v1.json",
+      "generated_at": "2026-12-29T10:19:37.650Z",
+      "validation_status": "passed",
+      "summary": "standard 容量档通过：200 个只读调度任务、24 Worker、100,000 行 WMS 合成分页；领取约 1250 次/秒、p99 36 ms、0 重复领取、临时库已删除"
+    },
+    {
       "id": "EV-WMS-POSTGRES-SMOKE-001",
       "kind": "report",
       "status": "active",
@@ -66,6 +97,15 @@
       "generated_at": "2026-12-29T10:17:49.193Z",
       "validation_status": "passed",
       "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
+    },
+    {
+      "id": "EV-ENG-LOAD-SMOKE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-load-smoke-v1.json",
+      "generated_at": "2026-12-29T10:17:27.065Z",
+      "validation_status": "passed",
+      "summary": "smoke 容量档通过：40 个只读调度任务、8 Worker、10,000 行 WMS 合成分页；临时 PostgreSQL 库已删除、0 外部写入"
     },
     {
       "id": "EV-SG-AD-IDENTITY-SOURCE-LIMITATIONS-001",
@@ -93,42 +133,6 @@
       "generated_at": "2026-12-28T07:24:26.808Z",
       "validation_status": "passed",
       "summary": "正式库写入前备份 SHA-256 校验通过，53 份迁移幂等重放通过；核心数据量稳定，未解决质量问题 0，控制面队列全空，4 个精确识别的临时测试库已删除，真实外部写入 0"
-    },
-    {
-      "id": "EV-CONTROL-PLANE-HARDENING-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/control-plane-hardening-v1.json",
-      "generated_at": "2026-12-28T07:23:10.346Z",
-      "validation_status": "passed",
-      "summary": "控制面迁移与 blocked 约束齐全，正式库 queued-with-inbox 为 0；dispatch 领取、映射三次校验和拦截回执已由 42 项契约测试及 11 项隔离 PostgreSQL 集成测试验证，真实外部写入 0"
-    },
-    {
-      "id": "EV-WMS-READONLY-BASELINE-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/wms-real-readonly-baseline-v1.json",
-      "generated_at": "2026-12-28T04:58:26.156Z",
-      "validation_status": "passed",
-      "summary": "Boostware 真实只读基线：详情待办 0，根集合一致，5 类对账成功，正式审批关系 0，TikTok 与 WMS 库存分库且缺失值保持 NULL"
-    },
-    {
-      "id": "EV-SG-ADS-SHOP-BINDING-003",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/evidence/sg-ads-shop-binding/bf1d48bd9356ba0df192540c4c8f6f1ba21bca408be593e836205217117ce80e.json",
-      "generated_at": "2026-12-28T02:04:24.300Z",
-      "validation_status": "passed",
-      "summary": "SG Shop 与官方 Ads Store list 绑定不可变快照；绑定检查只读，不授权广告写入"
-    },
-    {
-      "id": "EV-SG-ADS-WORKFLOW-PG-SMOKE-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/ads-workflow-postgres-smoke-v1.json",
-      "generated_at": "2026-12-25T09:42:27Z",
-      "validation_status": "passed",
-      "summary": "真实 PostgreSQL 单事务覆盖广告工作流、日报、周报和控制审批后回滚；事务内预期行数全部匹配，正式库新增行数 0，未产生真实广告写操作"
     }
   ],
   "query": {

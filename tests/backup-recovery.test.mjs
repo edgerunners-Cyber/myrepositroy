@@ -163,5 +163,24 @@ test(
     assert.equal(verified.ok, true);
     assert.equal(verified.manifest_source, 'sibling');
     assert.equal(verified.objects_verified, 3);
+
+    fs.rmSync(`${finalBackupPath}.manifest.json`);
+    const verifiedEmbedded = JSON.parse(execFileSync(
+      pwshExecutable,
+      [
+        '-NoLogo',
+        '-NoProfile',
+        '-NonInteractive',
+        '-File',
+        verifyPowerShellScript,
+        '-BackupFile',
+        finalBackupPath,
+        '-PlatformRoot',
+        platformRoot,
+      ],
+      { encoding: 'utf8', windowsHide: true },
+    ));
+    assert.equal(verifiedEmbedded.ok, true);
+    assert.equal(verifiedEmbedded.manifest_source, 'embedded');
   },
 );
