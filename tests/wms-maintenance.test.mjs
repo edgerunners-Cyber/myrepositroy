@@ -11,6 +11,7 @@ import {
   buildWmsFindings,
   buildWmsMaintenanceFailureFinding,
   buildWmsDatasetQueries,
+  collectWmsMaintenanceData,
   recoverStaleWmsMaintenanceRuns,
   resolveWmsMaintenanceProfile,
   runWmsMaintenanceProviders,
@@ -224,6 +225,7 @@ test('Miaoshou maintenance profile stays within supported warehouse datasets', (
   assert.deepEqual(profile.detailDatasets, []);
   assert.deepEqual(profile.rootDatasets, []);
   assert.equal(profile.detailBatchLimit, null);
+  assert.equal(profile.detailCatchupRounds, 0);
   assert.equal(profile.proposeSkuMappings, true);
   assert.equal(profile.proposeOrderLinks, false);
   assert.equal(profile.proposePackageLinks, false);
@@ -238,6 +240,7 @@ test('Boostware maintenance bounds and round-robins detail backlog', async () =>
   );
   const profile = resolveWmsMaintenanceProfile('boostware', manifest);
   assert.equal(profile.detailBatchLimit, 96);
+  assert.equal(profile.detailCatchupRounds, 1);
   const calls = [];
   const runtime = {
     manifest: { rateLimit: { maxConcurrency: 2 } },
@@ -291,6 +294,67 @@ test('Boostware maintenance bounds and round-robins detail backlog', async () =>
     calls.filter((value) => value.startsWith('return_order:')).length,
     1,
   );
+});
+
+test('Boostware detail catch-up is bounded to one extra batch and fails closed', async () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(
+      path.join(projectRoot, 'config', 'wms', 'providers', 'boostware.json'),
+      'utf8',
+    ),
+  );
+  const profile = resolveWmsMaintenanceProfile('boostware', manifest);
+  const calls = [];
+  const collection = ({
+    ok = true,
+    detailCount,
+  }) => ({
+    ok,
+    collected_at: '2026-12-29T10:00:00.000Z',
+    source_account_id: 'source-1',
+    concurrency: 4,
+    snapshots: [],
+    detail_count: detailCount,
+    detail_summary: {
+      created: detailCount,
+      updated: 0,
+      unchanged: 0,
+      failed: ok ? 0 : 1,
+    },
+    failures: ok ? [] : [{ phase: 'detail', code: 'SYNTHETIC_FAILURE' }],
+    skips: [],
+  });
+  const merged = await collectWmsMaintenanceData({
+    profile,
+    baseOptions: { synthetic: true },
+    collect: async (options) => {
+      calls.push(options);
+      return collection({ detailCount: calls.length === 1 ? 96 : 18 });
+    },
+  });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].runSnapshots, true);
+  assert.equal(calls[0].detailLimit, 96);
+  assert.equal(calls[1].runSnapshots, false);
+  assert.equal(calls[1].detailLimit, 96);
+  assert.equal(merged.detail_count, 114);
+  assert.equal(merged.ok, true);
+
+  const failedCalls = [];
+  const failed = await collectWmsMaintenanceData({
+    profile,
+    baseOptions: { synthetic: true },
+    collect: async (options) => {
+      failedCalls.push(options);
+      return collection({
+        ok: failedCalls.length === 1,
+        detailCount: 96,
+      });
+    },
+  });
+  assert.equal(failedCalls.length, 2);
+  assert.equal(failed.ok, false);
+  assert.equal(failed.failures.length, 1);
 });
 
 test('Miaoshou maintenance builds a bounded Singapore turnover window', () => {

@@ -445,3 +445,17 @@ quarantinedQuantity` 不成立，只记录 `formula_variance` 并保留官方原
 4. 烟测通过后实施 P2 库存闭环，再实施 P3 和 Webhook。
 
 在真实凭据进入隐藏库前，本方案不宣称 Boostware 已连接或仓库数据已同步。
+
+## 11. 当前实现状态（2026-12-29）
+
+前文为设计演进记录。当前 Boostware 已通过独立 DPAPI 凭据接入，完成只读采集、
+映射审批、库存权威、对账、维护工单和 Parquet 投影；外部写入仍为 0。
+
+详情补数策略：
+
+- 待刷新记录按最旧 `fetched_at`、再按 `external_id` 排序，避免字母序尾部饥饿。
+- 单批仍为 96、并发与 dataset/record lock 不变。
+- 首批满 96 且成功后，最多执行 1 个有界追补批次（单批仍不超过 96，总上限 192）；
+  追补失败立即按 fail-closed 合并。
+- 真机验收 `cd90827c-19c3-4309-8c6e-a432416d456e`：`detailCount=110`、
+  `detailBacklog=0`、`findings=0`，P2 工单 `#35` 自动 resolved，外部写入 0。

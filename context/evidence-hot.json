@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-29T10:34:08.371Z",
+  "index_updated_at": "2026-12-29T11:06:27.444Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 36,
+    "total": 40,
     "by_status": {
-      "active": 34,
+      "active": 38,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 35
+      "report": 39
     }
   },
   "ids": {
@@ -24,8 +24,11 @@
       "EV-ENG-LOAD-EXTREME-001",
       "EV-ENG-LOAD-SMOKE-001",
       "EV-ENG-LOAD-STANDARD-001",
+      "EV-ENG-SOAK-CHAOS-001",
+      "EV-ENG-SOAK-SMOKE-001",
       "EV-PLATFORM-FINAL-VERIFICATION-001",
       "EV-POSTGRES-RESTORE-DRILL-001",
+      "EV-SELFHOSTED-GATES-001",
       "EV-SG-A1-MAINTENANCE-001",
       "EV-SG-AD-CANDIDATES-001",
       "EV-SG-AD-EXPORT-CREATIVE-SAMPLE-001",
@@ -52,6 +55,7 @@
       "EV-SG-PRODUCT-HISTORY-GAP-001",
       "EV-SG-S5-SELECTION-JSON-001",
       "EV-SG-S5-SELECTION-MD-001",
+      "EV-WMS-DETAIL-BACKLOG-001",
       "EV-WMS-POSTGRES-SMOKE-001",
       "EV-WMS-READONLY-BASELINE-001"
     ],
@@ -62,6 +66,60 @@
     "other": []
   },
   "recent_active": [
+    {
+      "id": "EV-WMS-POSTGRES-SMOKE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/wms-postgres-smoke-v1.json",
+      "generated_at": "2026-12-29T11:06:23.972Z",
+      "validation_status": "passed",
+      "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
+    },
+    {
+      "id": "EV-SELFHOSTED-GATES-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/selfhosted-gates-v1.json",
+      "generated_at": "2026-12-29T11:06:01.550Z",
+      "validation_status": "passed",
+      "summary": "自托管端到端门禁 6/6 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验；临时库无残留、外部写 0"
+    },
+    {
+      "id": "EV-WMS-DETAIL-BACKLOG-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/wms-detail-backlog-resolution-v1.json",
+      "generated_at": "2026-12-29T11:04:40.241Z",
+      "validation_status": "passed",
+      "summary": "Boostware 详情补数改为最旧变更优先并最多追补 1 批（≤96）；真机运行 detailCount=110、backlog=0、findings=0、P2 工单 #35 resolved、外部写 0"
+    },
+    {
+      "id": "EV-ENG-SOAK-CHAOS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-soak-chaos-v1.json",
+      "generated_at": "2026-12-29T10:42:40.839Z",
+      "validation_status": "passed",
+      "summary": "120.14 秒 soak：469 轮、37,520 次领取全部完成、0 重复、0 外部写入；过期/迟到/未知结果混沌全部通过，临时库已删"
+    },
+    {
+      "id": "EV-ENG-SOAK-SMOKE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-soak-smoke-v1.json",
+      "generated_at": "2026-12-29T10:42:26.727Z",
+      "validation_status": "passed",
+      "summary": "短时 soak smoke 通过：临时 PostgreSQL 清理完成、0 外部写入、租约混沌检查通过"
+    },
+    {
+      "id": "EV-ENG-LOAD-SMOKE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-load-smoke-v1.json",
+      "generated_at": "2026-12-29T10:40:23.224Z",
+      "validation_status": "passed",
+      "summary": "smoke 容量档通过：40 任务、8/8 Worker、约 1420 次领取/秒、p99 15 ms、0 重复；10,000 行 WMS 合成页；临时库已删除"
+    },
     {
       "id": "EV-POSTGRES-RESTORE-DRILL-001",
       "kind": "report",
@@ -79,60 +137,6 @@
       "generated_at": "2026-12-29T10:19:48.283Z",
       "validation_status": "passed",
       "summary": "extreme 已测包络通过：2,000 任务、48 Worker、1,000,000 行 WMS 合成页；全部任务仅领取一次、0 外部写入、临时库删除；非理论最大极限"
-    },
-    {
-      "id": "EV-ENG-LOAD-STANDARD-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-load-standard-v1.json",
-      "generated_at": "2026-12-29T10:19:37.650Z",
-      "validation_status": "passed",
-      "summary": "standard 容量档通过：200 个只读调度任务、24 Worker、100,000 行 WMS 合成分页；领取约 1250 次/秒、p99 36 ms、0 重复领取、临时库已删除"
-    },
-    {
-      "id": "EV-WMS-POSTGRES-SMOKE-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/wms-postgres-smoke-v1.json",
-      "generated_at": "2026-12-29T10:17:49.193Z",
-      "validation_status": "passed",
-      "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
-    },
-    {
-      "id": "EV-ENG-LOAD-SMOKE-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-load-smoke-v1.json",
-      "generated_at": "2026-12-29T10:17:27.065Z",
-      "validation_status": "passed",
-      "summary": "smoke 容量档通过：40 个只读调度任务、8 Worker、10,000 行 WMS 合成分页；临时 PostgreSQL 库已删除、0 外部写入"
-    },
-    {
-      "id": "EV-SG-AD-IDENTITY-SOURCE-LIMITATIONS-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/tiktok-ads-identity-source-limitations-verification-20261228.json",
-      "generated_at": "2026-12-28T09:09:16.923Z",
-      "validation_status": "passed_with_official_limits",
-      "summary": "官方身份素材源限制与采集器故障已分离；权威 run succeeded，138 成功、6 个官方源限制、collector_failures 0；A1 自动将 P2 工单 8 置为 resolved，worker 自动将旧 case 收敛为 verified_healthy；18/18 数据流 fresh，开放工单 0、开放 case 0；广告 25/25、运维 18/18、控制面 54/54、工作流 47/47、上下文 9/9 通过，真实外部写入 0"
-    },
-    {
-      "id": "EV-SG-AD-IDENTITY-PAGINATION-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/tiktok-ads-identity-pagination-verification-20261228.json",
-      "generated_at": "2026-12-28T08:42:29.887Z",
-      "validation_status": "passed_with_official_gaps",
-      "summary": "官方身份素材分页：144 个 VIDEO/CAROUSEL 范围中 138 个成功；6 个剩余范围为官方 40002 身份不可用 2 个、官方空页 has_more=true 契约异常 4 个；18/18 数据流 fresh，完整性 0 问题；广告 23/23、工作流 47/47、控制面 54/54、上下文 9/9 通过，真实外部写入 0"
-    },
-    {
-      "id": "EV-PLATFORM-FINAL-VERIFICATION-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/platform-final-verification-20261228.json",
-      "generated_at": "2026-12-28T07:24:26.808Z",
-      "validation_status": "passed",
-      "summary": "正式库写入前备份 SHA-256 校验通过，53 份迁移幂等重放通过；核心数据量稳定，未解决质量问题 0，控制面队列全空，4 个精确识别的临时测试库已删除，真实外部写入 0"
     }
   ],
   "query": {

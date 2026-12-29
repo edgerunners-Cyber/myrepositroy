@@ -29,7 +29,11 @@ node D:\codex\agents\context-bridge\update-checkpoint.js `
 
 ```powershell
 npm test
+npm run verify:release
+npm run verify:selfhosted
 npm run context:audit
+npm run engineering:load
+npm run engineering:soak
 npm run ads:workflow:postgres-smoke
 npm run control-plane:status
 npm run scheduling-platform:status
@@ -47,6 +51,9 @@ npm run postgres:migrate
 - 总体结构与平台边界见 `context/architecture.md`。
 - 调度、控制面、可观测、智能与 WMS 设计见 `docs/`。
 - 广告操作、配置、错误和指标先查 `knowledge/index.md`，再查官方资料。
+- 发布门禁见 `docs/engineering-release-gates.md`，容量/长稳见
+  `docs/engineering-load-baseline.md`，备份恢复见
+  `docs/engineering-backup-recovery.md`。
 - 受控广告写入必须经过精确计划、人工独立审批、计划哈希、现金门禁、单次发送
   和官方回读；当前真实外部写入为 0。
 - PowerShell 7 是默认 shell；凭据只使用现有隐藏 vault，不进入文件、日志、

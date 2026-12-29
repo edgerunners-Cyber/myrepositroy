@@ -18,24 +18,25 @@
     "mapping review is provider-scoped; 77 Miaoshou SKUs and 2 sellable authorities approved; owner retained existing hidden DPAPI key without rotation",
     "CI/release gates and auto-publish syntax verified; 18:30 commit 222f238 pushed",
     "load: 2000 tasks/48 workers, 441 claims/s p99 143ms, 0 duplicates; WMS 1M rows/10k pages",
+    "soak/chaos: 120s, 469 cycles, 37520 claims, 0 dup; lease/late-finish fail closed",
+    "selfhosted gates 6/6; Boostware backlog 0, P2 resolved",
     "backup recovery: 60538 object hashes pass; PG 749MB/8.9GB restore 570s/67 migrations, temp DB removed",
     "authoritative Parquet covers 43 tables including 28 provider-neutral WMS projections"
   ],
   "pending": [
     "real Miaoshou writes require explicit exact-action authorization and independent approval",
     "historical order price detail backfill continues with 1100 entities verified",
-    "Boostware detail backlog is 18 latest-change outbound rows and scheduled refresh is bounded",
     "customer service and finance remain intentionally frozen by user scope",
     "long-duration soak/chaos, DB HA/failover and external paging remain unverified"
   ],
   "verification": [
-    "verify:release: 527 total, 526 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 313; context 0/0",
-    "control-plane PG integration 11/11; scheduling PG + WMS/Ads smokes passed",
+    "verify:release: 536 total, 535 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 318; context 0/0",
+    "selfhosted gates 6/6; control-plane PG integration 11/11; scheduling PG + WMS/Ads smokes passed",
     "Miaoshou probe: 15 supported reads passed; cancellation pagination defect proven separately",
     "Miaoshou collect succeeded with external writes 0 and preserved detail-only multi-mode SKUs",
     "Miaoshou verify passed: 212 SKU, 201 inventory, 105 movements, 62 turnover, 17 suppliers, 3 sales, 54 order-stats, 4 returns; unsafe rows 0",
     "Miaoshou maintenance succeeded with finding 0 and failure 0",
-    "Boostware maintenance refreshed 96 details, failure 0, backlog reduced from 89 to 18",
+    "Boostware detail run cd90827c: detailCount=110, backlog=0, findings=0, P2 #35 resolved",
     "wms:capabilities overview and 5-gap official probe succeeded with external writes 0",
     "mapping: 77/77 and authority 2/2 approved; reconciliation used 77/2; 220 stale, 272 diffs, no auto adjust",
     "20 write capabilities enabled for controlled planning; real write plans/executions 0",
@@ -52,7 +53,7 @@
     "WMS Parquet implementation completed, published and independently reverified",
     "maintenance stability, Miaoshou gap audit and capability CLI completed and verified",
     "mapping approvals/reconciliation wiring, key rotation CLI, auto-publish PATH fix verified",
-    "engineering gates, load baseline and backup recovery verified",
+    "engineering gates, load/soak chaos and backup recovery verified",
     "root implementation, regression and acceptance completed"
   ],
   "blockers": [
@@ -63,8 +64,8 @@
     "real external writes remain zero until exact action authorization and independent approval",
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
   ],
-  "next_action": "Keep verified read schedules and Parquet publication running; review fresh reconciliation evidence and use controlled writes only for an explicitly authorized exact action.",
-  "updated_at": "2026-12-29T10:36:47.088Z",
-  "latest_commit": "222f238725e5d49505d43689837edcdc355383c9",
-  "integrity_sha256": "906afaca6c0828778b2ebc8f7c581c320bc74962f2cd188a7584e138c2e71023"
+  "next_action": "Keep verified read schedules and Parquet publication running; run verify:release, verify:selfhosted and periodic soak/load gates; use controlled writes only for an explicitly authorized exact action.",
+  "updated_at": "2026-12-29T11:07:22.790Z",
+  "latest_commit": "febc5a026abb95aac98cd1e6c07563a15aaf07f5",
+  "integrity_sha256": "34f33637071d5decf06156f2722d6185b09b954f077a6489a07b8a86f12f11f4"
 }

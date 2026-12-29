@@ -21,6 +21,7 @@
 ```powershell
 npm run check:syntax
 npm run verify:release
+npm run verify:selfhosted
 ```
 
 已接入的 package scripts：
@@ -28,6 +29,7 @@ npm run verify:release
 ```json
 "check:syntax": "node scripts/check-js-syntax.mjs",
 "verify:release": "node scripts/verify-release-gates.mjs",
+"verify:selfhosted": "node scripts/verify-selfhosted-gates.mjs",
 "engineering:load": "node scripts/run-engineering-load-tests.mjs --tier=standard",
 "engineering:load:extreme": "node scripts/run-engineering-load-tests.mjs --tier=extreme"
 ```
@@ -50,3 +52,7 @@ npm run verify:release
 
 这些步骤依赖本机工具、数据库或外部权限，必须作为独立自托管门禁执行并保存证据，
 不能因为离线 CI 通过而宣称已完成。
+
+`verify:selfhosted` 在本机顺序运行控制面/调度 PostgreSQL 集成、控制面/WMS/Ads
+回滚 smoke 和已发布 Parquet 独立校验，6 项全部通过才返回零；它不调用真实外部写
+API，临时数据库在每步结束后清理，结果写入 `reports/selfhosted-gates-v1.json`。

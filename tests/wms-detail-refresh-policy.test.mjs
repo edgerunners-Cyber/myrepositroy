@@ -51,3 +51,20 @@ test('detail refresh skips unchanged completed records but retries newer changes
   assert.match(capturedSql, /stage\.staged_at >= latest\.fetched_at/);
   assert.match(capturedSql, /latest\.change_kind <> 'removed'/);
 });
+
+test('detail refresh drains the oldest pending changes first', async () => {
+  let capturedSql = '';
+  const pool = {
+    query: async (sql) => {
+      capturedSql = sql;
+      return { rows: [] };
+    },
+  };
+
+  await idsToRefresh(pool, 'source-1', 'outbound_order');
+  assert.match(
+    capturedSql,
+    /ORDER BY MIN\(pending\.fetched_at\), pending\.external_id/,
+  );
+  assert.match(capturedSql, /GROUP BY pending\.external_id/);
+});

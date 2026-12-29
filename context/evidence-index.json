@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T10:34:08.371Z",
+  "updated_at": "2026-12-29T11:06:27.444Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -578,10 +578,10 @@
       "kind": "report",
       "status": "active",
       "path": "reports/wms-postgres-smoke-v1.json",
-      "sha256": "aef1096f11701bf5d8f5b5f1cbd15558fdf5d53ddeeceb77a4b0d546ec060010",
+      "sha256": "3c1c52f899322bf72429dea8efbaf73186c7f86dcdcacda41c759e7aa56030f5",
       "size_bytes": 970,
       "report_version": "wms-postgres-smoke-v1",
-      "generated_at": "2026-12-29T10:17:49.193Z",
+      "generated_at": "2026-12-29T11:06:23.972Z",
       "data_as_of": {
         "provider_code": "boostware",
         "data_source": "synthetic"
@@ -590,7 +590,7 @@
         "status": "passed",
         "assertion_count": 24,
         "command": "npm run wms:smoke",
-        "verified_at": "2026-12-29T10:17:49.193Z"
+        "verified_at": "2026-12-29T11:06:23.972Z"
       },
       "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
     },
@@ -706,10 +706,10 @@
       "kind": "report",
       "status": "active",
       "path": "reports/engineering-load-smoke-v1.json",
-      "sha256": "17ce57abb219ee0c3c98f47619aa19d9f3619b3427dce0059adbacaaffc71c35",
-      "size_bytes": 2926,
+      "sha256": "39a05ba7ca46ba9d5cb3ec0ba8954f4ab10536574d50c4a5ecfdd0c166dd2041",
+      "size_bytes": 2920,
       "report_version": "engineering-load-smoke-v1",
-      "generated_at": "2026-12-29T10:17:27.065Z",
+      "generated_at": "2026-12-29T10:40:23.224Z",
       "data_as_of": {
         "tier": "smoke",
         "scheduler_tasks": 40,
@@ -721,9 +721,9 @@
         "status": "passed",
         "assertion_count": 3,
         "command": "node scripts/run-engineering-load-tests.mjs --tier=smoke --output=reports/engineering-load-smoke-v1.json",
-        "verified_at": "2026-12-29T10:17:35.072Z"
+        "verified_at": "2026-12-29T10:40:31.333Z"
       },
-      "summary": "smoke 容量档通过：40 个只读调度任务、8 Worker、10,000 行 WMS 合成分页；临时 PostgreSQL 库已删除、0 外部写入"
+      "summary": "smoke 容量档通过：40 任务、8/8 Worker、约 1420 次领取/秒、p99 15 ms、0 重复；10,000 行 WMS 合成页；临时库已删除"
     },
     {
       "id": "EV-ENG-LOAD-STANDARD-001",
@@ -795,6 +795,97 @@
         "verified_at": "2026-12-29T10:34:03.471Z"
       },
       "summary": "对象备份 60,538/60,538 哈希通过且清单内嵌；PostgreSQL 748,890,050 字节备份恢复 8.9 GB 临时库耗时 570.079 秒，67 个迁移与核心表计数通过，临时库已删除"
+    },
+    {
+      "id": "EV-ENG-SOAK-SMOKE-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-soak-smoke-v1.json",
+      "sha256": "73decb9186a95bb444095a121765c7fdfb49f2bac051f784ccfa5581ce2ac666",
+      "size_bytes": 5672,
+      "report_version": "engineering-soak-smoke-v1",
+      "generated_at": "2026-12-29T10:42:26.727Z",
+      "data_as_of": {
+        "mode": "short_soak_smoke",
+        "temporary_postgresql_only": true
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 4,
+        "command": "node scripts/run-engineering-soak-chaos.mjs --duration-seconds=5 --tasks=8 --workers=2 --pacing-ms=50 --output=reports/engineering-soak-smoke-v1.json",
+        "verified_at": "2026-12-29T10:42:38.237Z"
+      },
+      "summary": "短时 soak smoke 通过：临时 PostgreSQL 清理完成、0 外部写入、租约混沌检查通过"
+    },
+    {
+      "id": "EV-ENG-SOAK-CHAOS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-soak-chaos-v1.json",
+      "sha256": "7c7adcbdad6f8b74a246b4925b30593a307a2a28c4f51db8479a956e0060fdac",
+      "size_bytes": 5722,
+      "report_version": "engineering-soak-chaos-v1",
+      "generated_at": "2026-12-29T10:42:40.839Z",
+      "data_as_of": {
+        "duration_seconds": 120,
+        "cycles": 469,
+        "tasks_per_cycle": 80,
+        "workers": 16,
+        "temporary_postgresql_only": true
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 13,
+        "command": "node scripts/run-engineering-soak-chaos.mjs --duration-seconds=120 --tasks=80 --workers=16 --pacing-ms=250 --output=reports/engineering-soak-chaos-v1.json",
+        "verified_at": "2026-12-29T10:44:47.754Z"
+      },
+      "summary": "120.14 秒 soak：469 轮、37,520 次领取全部完成、0 重复、0 外部写入；过期/迟到/未知结果混沌全部通过，临时库已删"
+    },
+    {
+      "id": "EV-SELFHOSTED-GATES-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/selfhosted-gates-v1.json",
+      "sha256": "a725cef07e74680b74a964a6180866984c4017b27c1b90bb430f4218408a16d5",
+      "size_bytes": 3470,
+      "report_version": "selfhosted-gates-v1",
+      "generated_at": "2026-12-29T11:06:01.550Z",
+      "data_as_of": {
+        "scope": "local_self_hosted_postgresql_smokes_and_published_parquet",
+        "steps": 6,
+        "external_api_writes": 0
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 6,
+        "command": "npm run verify:selfhosted",
+        "verified_at": "2026-12-29T11:06:27.444Z"
+      },
+      "summary": "自托管端到端门禁 6/6 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验；临时库无残留、外部写 0"
+    },
+    {
+      "id": "EV-WMS-DETAIL-BACKLOG-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/wms-detail-backlog-resolution-v1.json",
+      "sha256": "0e78da5620d141d11248b4c521ee898f40575bfde8460ca787582b404a36e3fd",
+      "size_bytes": 1198,
+      "report_version": "wms-detail-backlog-resolution-v1",
+      "generated_at": "2026-12-29T11:04:40.241Z",
+      "data_as_of": {
+        "provider_code": "boostware",
+        "dataset": "outbound_order",
+        "maintenance_run_id": "cd90827c-19c3-4309-8c6e-a432416d456e",
+        "detail_backlog_before": 14,
+        "detail_backlog_after": 0
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 9,
+        "command": "npm run wms:maintain -- --provider=boostware",
+        "verified_at": "2026-12-29T11:04:40.241Z"
+      },
+      "summary": "Boostware 详情补数改为最旧变更优先并最多追补 1 批（≤96）；真机运行 detailCount=110、backlog=0、findings=0、P2 工单 #35 resolved、外部写 0"
     }
   ]
 }
