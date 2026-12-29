@@ -42,7 +42,7 @@
     "additional Campaign fields require live schema revalidation"
   ],
   "next_action": "Continue read-only production monitoring; before any real Ads write revalidate the live official schema and require a separately approved exact plan; keep customer service, finance, automatic stop, and arbitrary tool execution frozen.",
-  "updated_at": "2026-12-29T04:34:23.533Z",
-  "latest_commit": "ab011ecc24e4179a137b705547917da941d7381c",
-  "integrity_sha256": "98f7a090e221c911570c53155e235673a5215a17e9b4e99b0e55057244e3af37"
+  "updated_at": "2026-12-29T04:36:14.429Z",
+  "latest_commit": "439400405893f0a1cc4605ec90d5becc511e7bf1",
+  "integrity_sha256": "17e778c13452fb936432c6d5a86750ca5e140ce501b856bded1ca4b3e74a349e"
 }
