@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-28T09:09:16.923Z",
+  "index_updated_at": "2026-12-29T10:17:49.193Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -63,7 +63,7 @@
       "kind": "report",
       "status": "active",
       "path": "reports/wms-postgres-smoke-v1.json",
-      "generated_at": "2026-12-29T03:48:51.085Z",
+      "generated_at": "2026-12-29T10:17:49.193Z",
       "validation_status": "passed",
       "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
     },

@@ -215,6 +215,7 @@ test('validation child tests inherit the resolved Git PATH', (t) => {
     ].join('\n'),
   );
   writeFile(projectRoot, 'scripts/context-audit.mjs', "process.exit(0);\n");
+  writeFile(projectRoot, 'scripts/check-js-syntax.mjs', "process.exit(0);\n");
 
   const originalPath = process.env.PATH;
   process.env.PATH = 'C:\\Windows\\System32;C:\\Windows';

@@ -528,8 +528,9 @@ export class SchedulingPlatformRuntimeService {
     if (executorTaskIds.length === 0) return null;
     const taskById = new Map(catalog.tasks.map((task) => [task.taskId, task]));
     return transaction(this.pool, async (client) => {
-      const candidates = (await client.query(
-        `SELECT task_id, catalog_version, connector_id, capability_id,
+      for (let scanned = 0; scanned < 100; scanned += 1) {
+        const candidates = (await client.query(
+          `SELECT task_id, catalog_version, connector_id, capability_id,
                 dataset, catalog_state, runtime_state, interval_minutes,
                 lease_seconds, maximum_attempts, backoff_base_seconds,
                 backoff_maximum_seconds, next_due_at, last_due_at, attempt,
@@ -546,10 +547,11 @@ export class SchedulingPlatformRuntimeService {
             AND task_id = ANY($2::text[])
           ORDER BY next_due_at, task_id
           FOR UPDATE SKIP LOCKED
-          LIMIT 100`,
-        [timestamp, executorTaskIds],
-      )).rows;
-      for (const candidateRow of candidates) {
+          LIMIT 1`,
+          [timestamp, executorTaskIds],
+        )).rows;
+        if (candidates.length === 0) return null;
+        const candidateRow = candidates[0];
         const candidate = scheduleRun(candidateRow);
         const task = taskById.get(candidate.taskId);
         if (!task || task.state !== 'enabled') continue;

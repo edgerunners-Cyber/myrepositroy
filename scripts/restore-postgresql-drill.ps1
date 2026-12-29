@@ -8,6 +8,7 @@ param(
 
 $ErrorView = 'ConciseView'
 Add-Type -AssemblyName System.Security.Cryptography.ProtectedData -ErrorAction Stop
+$startedAtUtc = [DateTime]::UtcNow
 
 $vaultPath = Join-Path $ProjectRoot '.secrets\postgresql\postgres-superuser.dpapi'
 $psql = Join-Path $ToolsRoot 'bin\psql.exe'
@@ -34,12 +35,13 @@ $backup = Get-Item -LiteralPath $resolvedBackup -ErrorAction Stop
 $backupDirectory = Split-Path -Parent $resolvedBackup
 $backupStem = [IO.Path]::GetFileNameWithoutExtension($backup.Name)
 $manifestPath = Join-Path $backupDirectory "$backupStem.json"
-if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
-    $manifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
-    $actualHash = (Get-FileHash -LiteralPath $resolvedBackup -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
-    if ($backup.Length -ne $manifest.bytes -or $actualHash -ne $manifest.sha256) {
-        throw "PostgreSQL backup does not match manifest: $resolvedBackup"
-    }
+if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+    throw "PostgreSQL backup manifest missing: $manifestPath"
+}
+$manifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+$actualHash = (Get-FileHash -LiteralPath $resolvedBackup -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+if ($backup.Length -ne $manifest.bytes -or $actualHash -ne $manifest.sha256) {
+    throw "PostgreSQL backup does not match manifest: $resolvedBackup"
 }
 
 $cipher = [IO.File]::ReadAllBytes($vaultPath)
@@ -132,10 +134,20 @@ SELECT json_build_object(
         $counts.tracking_event_versions -gt 0 -and
         $counts.tracking_collection_states -gt 0
     )
+    $restoreCompletedAtUtc = [DateTime]::UtcNow
     [ordered]@{
         ok = $ok
+        manifest_verified = $true
         backup_file = $backup.Name
+        backup_bytes = [int64]$backup.Length
+        backup_sha256 = $actualHash
         restored_database = $targetDatabase
+        started_at_utc = $startedAtUtc.ToString('o')
+        restore_completed_at_utc = $restoreCompletedAtUtc.ToString('o')
+        restore_elapsed_seconds = [math]::Round(
+            ($restoreCompletedAtUtc - $startedAtUtc).TotalSeconds,
+            3
+        )
         counts = $counts
     } | ConvertTo-Json -Compress -Depth 4
     if (-not $ok) {

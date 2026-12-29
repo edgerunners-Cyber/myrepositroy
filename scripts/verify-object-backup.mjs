@@ -7,11 +7,30 @@ if (backupArgumentIndex < 0 || !process.argv[backupArgumentIndex + 1]) {
   throw new Error('Usage: verify-object-backup.mjs --backup <directory>');
 }
 const backupPath = path.resolve(process.argv[backupArgumentIndex + 1]);
-const manifest = JSON.parse(
-  await fs.readFile(`${backupPath}.manifest.json`, 'utf8'),
-);
+const siblingManifestPath = `${backupPath}.manifest.json`;
+const embeddedManifestPath = path.join(backupPath, 'backup-manifest.json');
+let manifestPath = null;
+for (const candidate of [siblingManifestPath, embeddedManifestPath]) {
+  try {
+    if ((await fs.stat(candidate)).isFile()) {
+      manifestPath = candidate;
+      break;
+    }
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+}
+if (!manifestPath) {
+  throw new Error(
+    `Object backup manifest missing: ${siblingManifestPath} or ${embeddedManifestPath}`,
+  );
+}
+const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
 if (manifest.artifact_type !== 'directory') {
   throw new Error('Fast verifier expects a directory snapshot');
+}
+if (manifest.archive !== path.basename(backupPath)) {
+  throw new Error('Object backup manifest archive name mismatch');
 }
 
 async function listFiles(root) {
@@ -78,6 +97,7 @@ console.log(JSON.stringify({
   object_hash_failures: hashFailures,
   object_bytes: totalObjectBytes,
   response_manifests_restored: responseManifestFiles.length,
+  manifest_source: manifestPath === siblingManifestPath ? 'sibling' : 'embedded',
 }));
 if (!ok) {
   process.exitCode = 1;

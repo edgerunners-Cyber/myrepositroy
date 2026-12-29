@@ -20,6 +20,7 @@ const reportSourceExceptions = new Set([
   'reports/ops-console/operator.html',
 ]);
 const allowlist = [
+  '.github',
   '.gitattributes',
   '.gitignore',
   'AGENTS.md',
@@ -247,6 +248,7 @@ function discoverTests(projectRoot) {
 
 export function validateProject(projectRoot = root) {
   node(['--test', ...discoverTests(projectRoot)], 'system tests', projectRoot);
+  node(['scripts/check-js-syntax.mjs'], 'syntax check', projectRoot);
   node(['scripts/context-audit.mjs'], 'context audit', projectRoot);
 }
 

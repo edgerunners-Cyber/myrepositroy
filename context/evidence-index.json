@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T09:09:16.923Z",
+  "updated_at": "2026-12-29T10:17:49.193Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -578,10 +578,10 @@
       "kind": "report",
       "status": "active",
       "path": "reports/wms-postgres-smoke-v1.json",
-      "sha256": "46dd16bb4442e1312164f53035a7e84bc01b6e521b6616b8ae2b865c8b1f7c29",
+      "sha256": "aef1096f11701bf5d8f5b5f1cbd15558fdf5d53ddeeceb77a4b0d546ec060010",
       "size_bytes": 970,
       "report_version": "wms-postgres-smoke-v1",
-      "generated_at": "2026-12-29T03:48:51.085Z",
+      "generated_at": "2026-12-29T10:17:49.193Z",
       "data_as_of": {
         "provider_code": "boostware",
         "data_source": "synthetic"
@@ -590,7 +590,7 @@
         "status": "passed",
         "assertion_count": 24,
         "command": "npm run wms:smoke",
-        "verified_at": "2026-12-29T03:48:51.085Z"
+        "verified_at": "2026-12-29T10:17:49.193Z"
       },
       "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
     },

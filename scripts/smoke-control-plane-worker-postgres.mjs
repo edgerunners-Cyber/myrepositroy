@@ -12,6 +12,7 @@ import { SourcePlatformService } from '../source-platform/service.mjs';
 import { SourcePlatformWorker } from '../source-platform/worker.mjs';
 import { SchedulingPlatformService } from '../scheduling-platform/service.mjs';
 import { SchedulingPlatformWorker } from '../scheduling-platform/worker.mjs';
+import { SCHEDULE_TASK_CATALOG } from '../scheduling-platform/catalog.mjs';
 import { AgentPlatformService } from '../agent-platform/service.mjs';
 import { AgentPlatformWorker } from '../agent-platform/worker.mjs';
 import { CollaborationPlatformService } from '../collaboration-platform/service.mjs';
@@ -290,7 +291,10 @@ async function main() {
     assert.equal(processed.source.catalog.active, true);
     assert.equal(processed.source.externalWrites, 0);
     assert.equal(processed.scheduling.externalWrites, 0);
-    assert.equal(processed.scheduling.catalog.taskCount, 19);
+    assert.equal(
+      processed.scheduling.catalog.taskCount,
+      SCHEDULE_TASK_CATALOG.tasks.length,
+    );
     assert.equal(processed.agent.externalWrites, 0);
     assert.equal(processed.agent.catalog.active, true);
     assert.equal(processed.agent.catalog.agentCount, 4);

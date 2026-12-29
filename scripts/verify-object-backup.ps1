@@ -6,12 +6,22 @@ param(
 
 $ErrorView = 'ConciseView'
 $archivePath = (Resolve-Path -LiteralPath $BackupFile -ErrorAction Stop).Path
-$manifestPath = "$archivePath.manifest.json"
-if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
-    throw "Object backup manifest missing: $manifestPath"
+$siblingManifestPath = "$archivePath.manifest.json"
+$embeddedManifestPath = Join-Path $archivePath 'backup-manifest.json'
+if (Test-Path -LiteralPath $siblingManifestPath -PathType Leaf) {
+    $manifestPath = $siblingManifestPath
+}
+elseif (Test-Path -LiteralPath $embeddedManifestPath -PathType Leaf) {
+    $manifestPath = $embeddedManifestPath
+}
+else {
+    throw "Object backup manifest missing: $siblingManifestPath or $embeddedManifestPath"
 }
 $manifest = Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
 $archive = Get-Item -LiteralPath $archivePath -ErrorAction Stop
+if ($manifest.archive -ne [IO.Path]::GetFileName($archivePath)) {
+    throw "Object backup manifest archive name mismatch: $manifestPath"
+}
 $isDirectorySnapshot = $manifest.artifact_type -eq 'directory'
 if ($isDirectorySnapshot) {
     if (-not $archive.PSIsContainer) {

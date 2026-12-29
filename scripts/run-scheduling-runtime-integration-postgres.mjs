@@ -87,19 +87,21 @@ async function run() {
     dependent.dependsOn = [parent.taskId];
 
     const release = await service.publishScheduleCatalog(catalog);
-    assert.equal(release.taskCount, 40);
+    assert.equal(release.taskCount, catalog.tasks.length);
     const synced = await runtime.syncTaskSchedules({
       catalog,
       at: at(),
     });
-    assert.equal(synced.inserted, 40);
-    const schedules = await runtime.listSchedules({ limit: 50 });
-    assert.equal(schedules.length, 40);
+    assert.equal(synced.inserted, catalog.tasks.length);
+    const schedules = await runtime.listSchedules({
+      limit: catalog.tasks.length,
+    });
+    assert.equal(schedules.length, catalog.tasks.length);
     assert.equal(schedules.every((row) => row.runtimeState === 'blocked'), true);
     const enabledSchedules = schedules.filter(
       (row) => row.catalogState === 'enabled',
     );
-    assert.equal(enabledSchedules.length, 14);
+    assert.equal(enabledSchedules.length, enabled.length);
     assert.equal(
       enabledSchedules.every(
         (row) => row.skipReason === 'CATALOG_REENABLED_REQUIRES_REQUEUE',
@@ -108,7 +110,7 @@ async function run() {
     );
     assert.equal(
       (await runtime.syncTaskSchedules({ catalog, at: at(1000) })).unchanged,
-      20,
+      catalog.tasks.length,
     );
     assert.equal((await service.verify()).ok, true);
 
@@ -459,7 +461,7 @@ async function run() {
       catalog: transitionedCatalog,
       at: at(intervalMs + 3000),
     });
-    assert.equal(transitioned.updated, 20);
+    assert.equal(transitioned.updated, catalog.tasks.length);
     const transitionedSchedule = (
       await runtime.listSchedules({ taskId: parent.taskId })
     )[0];
