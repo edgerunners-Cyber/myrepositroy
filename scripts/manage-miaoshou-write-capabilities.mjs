@@ -5,9 +5,14 @@ import {
   validateWriteCapabilityCatalog,
   writeCapabilitySummary,
 } from '../lib/wms/write-capability-catalog.mjs';
+import {
+  loadWriteCapabilityContracts,
+  validateWriteCapabilityContracts,
+} from '../lib/wms/controlled-write-contracts.mjs';
 import path from 'node:path';
 
 const catalog = loadWriteCapabilityCatalog();
+const contracts = loadWriteCapabilityContracts();
 const manifest = loadProviderManifests(
   path.join(projectRoot, 'config', 'wms', 'providers'),
 ).map((item) => item.manifest).find(
@@ -17,8 +22,16 @@ const errors = validateWriteCapabilityCatalog(catalog, {
   readOnlyTools: manifest?.readOnlyTools ?? [],
   prohibitedTools: manifest?.prohibitedTools ?? [],
 });
-if (errors.length) {
-  throw new Error(`Miaoshou write catalog invalid: ${errors.join('; ')}`);
+const contractErrors = validateWriteCapabilityContracts(
+  catalog,
+  contracts,
+  { allowedReadTools: manifest?.readOnlyTools ?? [] },
+);
+if (errors.length || contractErrors.length) {
+  throw new Error([
+    ...errors,
+    ...contractErrors,
+  ].join('; '));
 }
 const domainArgument = process.argv.find(
   (value) => value.startsWith('--domain='),
@@ -30,6 +43,8 @@ const capabilities = domain
 process.stdout.write(`${JSON.stringify({
   ok: true,
   summary: writeCapabilitySummary(catalog),
+  contractVersion: contracts.contractVersion,
+  contractSha256: contracts.catalogSha256,
   domain,
   automaticExecution: false,
   realWritesPerformed: 0,

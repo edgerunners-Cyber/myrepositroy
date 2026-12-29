@@ -8,6 +8,7 @@ import {
 } from '../lib/wms/core/connection-coverage.mjs';
 import {
   WMS_RECONCILIATION_CODES,
+  WmsReconciliationService,
   wmsReconciliationInternals,
 } from '../lib/wms/core/reconciliation-service.mjs';
 
@@ -284,6 +285,69 @@ test('connection coverage is counts-only and audit performs SELECT queries only'
       (sql) => !/\b(INSERT|UPDATE|DELETE|MERGE|TRUNCATE)\b/.test(sql),
     ),
     true,
+  );
+});
+
+test('connection coverage scopes approved mappings and authority by provider', async () => {
+  const calls = [];
+  await auditWmsConnectionCoverage({
+    shopId: 'shop-1',
+    sourceAccountId: '00000000-0000-0000-0000-000000000001',
+    providerCode: 'miaoshou_erp',
+    pool: {
+      query: async (sql, params) => {
+        calls.push({ sql, params });
+        return { rows: [] };
+      },
+    },
+  });
+  assert.equal(calls.length, 5);
+  assert.equal(
+    calls.every(({ params }) => params[2] === 'miaoshou_erp'),
+    true,
+  );
+  assert.equal(
+    calls.some(({ sql }) => sql.includes("provider_code = 'boostware'")),
+    false,
+  );
+});
+
+test('inventory reconciliation scopes approved mappings and authority by provider', async () => {
+  const queries = [];
+  const client = {
+    query: async (sql, params = []) => {
+      queries.push({ sql, params });
+      return { rows: [] };
+    },
+    release: () => {},
+  };
+  const service = new WmsReconciliationService({
+    pool: {
+      connect: async () => client,
+    },
+  });
+  await service.runInventory({
+    shopId: 'shop-1',
+    sourceAccountId: '00000000-0000-0000-0000-000000000001',
+    providerCode: 'miaoshou_erp',
+  });
+  const scoped = queries.filter(
+    ({ sql }) =>
+      sql.includes('FROM wms.channel_catalog_mapping')
+      || sql.includes('FROM wms.inventory_authority'),
+  );
+  assert.equal(scoped.length, 2);
+  assert.equal(
+    scoped.every(
+      ({ sql, params }) =>
+        sql.includes('provider_code = $4')
+        && params[3] === 'miaoshou_erp',
+    ),
+    true,
+  );
+  assert.equal(
+    scoped.some(({ sql }) => sql.includes("provider_code = 'boostware'")),
+    false,
   );
 });
 

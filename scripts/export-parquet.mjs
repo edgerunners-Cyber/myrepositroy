@@ -4,7 +4,7 @@ import path from 'node:path';
 import parquet from '@dsnp/parquetjs';
 import { closePool, getPool } from '../lib/postgres.mjs';
 import {
-  latestVersionSql,
+  parquetQueryFor,
   parquetTableSpecs,
 } from '../lib/parquet-specs.mjs';
 import {
@@ -23,7 +23,14 @@ import { ensurePlatformDirectories, paths } from '../lib/runtime.mjs';
 import { safeFailureEvidence } from '../lib/safe-failure-evidence.mjs';
 
 const { ParquetSchema, ParquetWriter } = parquet;
-const region = process.argv
+const argumentsList = process.argv.slice(2);
+const dryRun = argumentsList.includes('--dry-run');
+const unknownArguments = argumentsList.filter(
+  (argument) =>
+    argument !== '--dry-run'
+    && !argument.startsWith('--region='),
+);
+const region = argumentsList
   .find((argument) => argument.startsWith('--region='))
   ?.slice('--region='.length)
   .toUpperCase() || 'SG';
@@ -66,8 +73,9 @@ function parquetSchemaFor(spec) {
   );
 }
 
-async function exportTable({ pool, shopId, spec, outputDir }) {
-  const queryResult = await pool.query(latestVersionSql(spec), [shopId]);
+async function exportTable({ pool, shopId, region, spec, outputDir }) {
+  const query = parquetQueryFor(spec, { shopId, region });
+  const queryResult = await pool.query(query.text, query.values);
   const fileName = `${spec.name}.parquet`;
   const filePath = path.join(outputDir, fileName);
   const writer = await ParquetWriter.openFile(parquetSchemaFor(spec), filePath);
@@ -88,7 +96,11 @@ async function exportTable({ pool, shopId, spec, outputDir }) {
     file_bytes: buffer.byteLength,
     sha256: sha256(buffer),
     key_columns: spec.keyColumns,
-    columns: spec.columns,
+    columns: spec.columns.map(({ name, type, nullable }) => ({
+      name,
+      type,
+      nullable,
+    })),
     relationships: spec.relationships ?? [],
   };
 }
@@ -101,6 +113,11 @@ let output;
 let failure;
 let published = false;
 try {
+  if (unknownArguments.length > 0) {
+    const error = new Error('Parquet export received an unsupported argument');
+    error.code = 'PARQUET_INVALID_ARGUMENT';
+    throw error;
+  }
   lifecycleLock = acquireParquetLifecycleLock(paths.parquet);
   pool = getPool();
   const shops = await pool.query(
@@ -123,6 +140,7 @@ try {
       await exportTable({
         pool,
         shopId: shop.shop_id,
+        region: shop.region,
         spec,
         outputDir: temporaryDirectory,
       }),
@@ -151,6 +169,7 @@ try {
       export_id: exportId,
       shop_id: shop.shop_id,
       region: shop.region,
+      dry_run: dryRun,
       published: false,
       pointer_unchanged: true,
       totals: verification.totals,
@@ -162,6 +181,23 @@ try {
       errors: verification.errors,
     };
     process.exitCode = 1;
+  } else if (dryRun) {
+    output = {
+      ok: true,
+      export_id: exportId,
+      shop_id: shop.shop_id,
+      region: shop.region,
+      dry_run: true,
+      published: false,
+      pointer_unchanged: true,
+      totals: verification.totals,
+      files: verification.files.map((file) => ({
+        name: file.name,
+        rows: file.rows,
+        bytes: file.bytes,
+      })),
+      errors: [],
+    };
   } else {
     const publication = await publishVerifiedParquetExport({
       rootDirectory: paths.parquet,

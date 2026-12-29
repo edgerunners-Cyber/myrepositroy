@@ -1,0 +1,982 @@
+{
+  "schemaVersion": 1,
+  "providerCode": "miaoshou_erp",
+  "contractVersion": "2026-12-29.1",
+  "reviewState": "reviewed",
+  "reviewedAt": "2026-12-29T07:20:00.000Z",
+  "catalogSha256": "0f94d3174a01c16cd96a78427487f76f7b1a55e5d80e1b87f830843d9b5fd110",
+  "source": {
+    "kind": "official_mcp_tool_schema",
+    "server": "miaoshou-erp-mcp 1.0.0",
+    "protocolVersion": "2025-03-26",
+    "method": "getToolListByGroup"
+  },
+  "$defs": {
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nonNegativeInteger": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "decimalString": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "smallString": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "goodsSkuList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["purchasePrice"],
+        "properties": {
+          "goodsSkuId": {"type": "integer"},
+          "goodsSkuOuterId": {"type": "string", "maxLength": 200},
+          "platformOuterSkuIds": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "platformSkuIds": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "skuImgUrl": {"type": "string"},
+          "purchasePrice": {"$ref": "#/$defs/decimalString"},
+          "weight": {"type": "string"},
+          "width": {"type": "string"},
+          "height": {"type": "string"},
+          "length": {"type": "string"},
+          "goodsAttributeList": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "goodsAttributeId": {"type": "integer"},
+                "goodsAttributeValueId": {"type": "integer"},
+                "attributeName": {"type": "string"},
+                "attributeValue": {"type": "string"}
+              }
+            }
+          },
+          "goodsSkuBundleList": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "goodsSkuOuterId": {"type": "string"},
+                "goodsName": {"type": "string"},
+                "goodsSkuSubName": {"type": "string"},
+                "logoUrl": {"type": "string"},
+                "quantity": {"type": "string"}
+              }
+            }
+          },
+          "goodsSkuPackagingList": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "packagingId": {"type": "integer"},
+                "packableQuantity": {"type": "integer"}
+              }
+            }
+          },
+          "customsDeclaration": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "productAttrs": {
+                "type": "array",
+                "items": {"type": "string"}
+              },
+              "productSubAttrs": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "withBattery": {"type": "string"}
+                }
+              },
+              "productChineseName": {"type": "string"},
+              "productEnglishName": {"type": "string"},
+              "productWeight": {"type": "string"},
+              "productPrice": {"type": "string"},
+              "exportCountryDeclaredPrice": {"type": "string"},
+              "productMaterial": {"type": "string"},
+              "productPurpose": {"type": "string"},
+              "customCode": {"type": "string"}
+            }
+          },
+          "goodsSkuCustomCode": {"type": "string"},
+          "goodsSkuNote": {"type": "string"}
+        }
+      }
+    },
+    "stockStorageList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["warehouseShelfCellId", "quantity"],
+        "properties": {
+          "warehouseShelfCellId": {"$ref": "#/$defs/positiveInteger"},
+          "quantity": {"$ref": "#/$defs/positiveInteger"}
+        }
+      }
+    },
+    "stockGoodsSkuList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goodsSkuId", "storageList"],
+        "properties": {
+          "goodsSkuId": {"$ref": "#/$defs/positiveInteger"},
+          "purchasePrice": {"$ref": "#/$defs/decimalString"},
+          "storageList": {"$ref": "#/$defs/stockStorageList"}
+        }
+      }
+    },
+    "purchaseSkuList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goodsSkuId", "purchaseNum", "purchasePrice"],
+        "properties": {
+          "goodsPurchaseOrderSkuId": {"type": "integer"},
+          "goodsSkuId": {"$ref": "#/$defs/positiveInteger"},
+          "purchaseNum": {"$ref": "#/$defs/positiveInteger"},
+          "purchasePrice": {"$ref": "#/$defs/decimalString"},
+          "thirdWarehouseGoodsSkuId": {"type": "string"}
+        }
+      }
+    },
+    "purchasePackageList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["logisticsName", "waybillCode"],
+        "properties": {
+          "logisticsName": {"type": "string", "minLength": 1},
+          "waybillCode": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "packageIdList": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {"$ref": "#/$defs/positiveInteger"}
+    },
+    "packageWeightDimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "length",
+        "width",
+        "height",
+        "dimensionUnit",
+        "weight",
+        "weightUnit",
+        "isSavePackageWeightAndDimension"
+      ],
+      "properties": {
+        "length": {"type": "number", "minimum": 0},
+        "width": {"type": "number", "minimum": 0},
+        "height": {"type": "number", "minimum": 0},
+        "dimensionUnit": {"type": "string"},
+        "weight": {"type": "number", "minimum": 0},
+        "weightUnit": {"type": "string"},
+        "isSavePackageWeightAndDimension": {"type": "integer"}
+      }
+    },
+    "searchReadbackParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["page", "pageSize"],
+      "properties": {
+        "page": {"$ref": "#/$defs/positiveInteger"},
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "packageInfoReadbackParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["opOrderPackageId"],
+      "properties": {
+        "opOrderPackageId": {"$ref": "#/$defs/positiveInteger"}
+      }
+    }
+  },
+  "capabilities": {
+    "catalog.goods.add": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsOperateAddGoods",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goodsName", "goodsStatus", "goodsSkuList"],
+        "properties": {
+          "goodsGroupId": {"type": "integer"},
+          "goodsMode": {"type": "string", "enum": ["single", "multi"]},
+          "goodsName": {"type": "string", "minLength": 1, "maxLength": 500},
+          "goodsStatus": {"type": "string", "enum": ["0", "1", "2", "3", "4", "5"]},
+          "foreignGoodsName": {"type": "string"},
+          "marketName": {"type": "string"},
+          "staffName": {"type": "string"},
+          "goodsGroupName": {"type": "string"},
+          "invoiceNcm": {"type": "string"},
+          "icmsOrigem": {"type": "string"},
+          "units": {"type": "string"},
+          "goodsBrandId": {"type": "string"},
+          "goodsSkuList": {"$ref": "#/$defs/goodsSkuList"}
+        }
+      },
+      "readback": {
+        "toolName": "ewmGoodsFetchGetGoodsInfo",
+        "paramsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["goodsId"],
+          "properties": {
+            "goodsId": {"$ref": "#/$defs/positiveInteger"}
+          }
+        },
+        "pointerPatterns": [
+          "^/data/(?:goodsId|goodsName|goodsStatus|goodsMode)$"
+        ],
+        "examplePointer": "/data/goodsName",
+        "exampleExpected": "fixture-goods"
+      }
+    },
+    "catalog.goods.edit": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsOperateEditGoods",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goodsId", "goodsName", "goodsStatus", "goodsSkuList"],
+        "properties": {
+          "goodsId": {"$ref": "#/$defs/positiveInteger"},
+          "goodsGroupId": {"type": "string"},
+          "goodsMode": {"type": "string", "enum": ["single", "multi"]},
+          "goodsName": {"type": "string", "minLength": 1, "maxLength": 500},
+          "goodsStatus": {"type": "string", "enum": ["0", "1", "2", "3", "4", "5"]},
+          "foreignGoodsName": {"type": "string"},
+          "marketName": {"type": "string"},
+          "staffName": {"type": "string"},
+          "goodsGroupName": {"type": "string"},
+          "invoiceNcm": {"type": "string"},
+          "icmsOrigem": {"type": "string"},
+          "units": {"type": "string"},
+          "goodsBrandId": {"type": "string"},
+          "goodsSkuList": {"$ref": "#/$defs/goodsSkuList"}
+        }
+      },
+      "readback": {
+        "toolName": "ewmGoodsFetchGetGoodsInfo",
+        "paramsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["goodsId"],
+          "properties": {
+            "goodsId": {"$ref": "#/$defs/positiveInteger"}
+          }
+        },
+        "pointerPatterns": [
+          "^/data/(?:goodsId|goodsName|goodsStatus|goodsMode)$"
+        ],
+        "examplePointer": "/data/goodsName",
+        "exampleExpected": "fixture-goods"
+      }
+    },
+    "catalog.safety_stock.set": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsOperateBatchSaveGoodsSuggestConfig",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goodsSuggestConfigList"],
+        "properties": {
+          "goodsSuggestConfigList": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "goodsSkuId",
+                "warehouseId",
+                "computeMode",
+                "safeStock"
+              ],
+              "properties": {
+                "goodsSkuId": {"$ref": "#/$defs/positiveInteger"},
+                "warehouseId": {"$ref": "#/$defs/positiveInteger"},
+                "computeMode": {"type": "string", "enum": ["newValue"]},
+                "safeStock": {"$ref": "#/$defs/nonNegativeInteger"},
+                "minTriggerSuggestNum": {
+                  "$ref": "#/$defs/nonNegativeInteger"
+                }
+              }
+            }
+          }
+        }
+      },
+      "readback": {
+        "toolName": "ewmStorageWarehouseGetGoodsSkuSafeStockNumList",
+        "paramsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["goodsSkuOuterIds", "warehouseId"],
+          "properties": {
+            "goodsSkuOuterIds": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {"type": "string", "minLength": 1}
+            },
+            "warehouseId": {"$ref": "#/$defs/positiveInteger"}
+          }
+        },
+        "pointerPatterns": [
+          "^/data/(?:list|goodsSkuList)/\\d+/(?:safeStock|goodsSkuId|warehouseId|goodsSkuOuterId)$"
+        ],
+        "examplePointer": "/data/list/0/safeStock",
+        "exampleExpected": 10
+      }
+    },
+    "stock.inbound_apply.create": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsOutInOperateAddInApplyOrder",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["warehouseId", "bizCode", "goodsSkuList", "saveType"],
+        "properties": {
+          "warehouseId": {"$ref": "#/$defs/positiveInteger"},
+          "bizCode": {
+            "type": "string",
+            "enum": [
+              "inventory_profit_in_storage",
+              "allocate_in_storage",
+              "manual_return_in_storage",
+              "manual_purchase_in_storage",
+              "other_in_storage"
+            ]
+          },
+          "goodsSkuList": {"$ref": "#/$defs/stockGoodsSkuList"},
+          "note": {"type": "string"},
+          "saveType": {
+            "type": "string",
+            "enum": ["save", "saveAndSubmit"]
+          }
+        }
+      },
+      "readback": {
+        "toolName": "ewmGoodsOutInFetchSearchGoodsSkuWarehouseLogPage",
+        "paramsSchema": {"$ref": "#/$defs/searchReadbackParams"},
+        "pointerPatterns": [
+          "^/data/goodsSkuWarehouseLogList/\\d+/(?:bizNo|bizCode|outInType|goodsSkuId|warehouseId|quantity)$"
+        ],
+        "examplePointer": "/data/goodsSkuWarehouseLogList/0/bizNo",
+        "exampleExpected": "fixture-stock-order-1"
+      }
+    },
+    "stock.outbound_apply.create": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsOutInOperateAddOutApplyOrder",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["warehouseId", "bizCode", "goodsSkuList", "saveType"],
+        "properties": {
+          "warehouseId": {"$ref": "#/$defs/positiveInteger"},
+          "bizCode": {
+            "type": "string",
+            "enum": [
+              "inventory_loss_out_storage",
+              "allocate_out_storage",
+              "manual_sale_out_storage",
+              "other_out_storage"
+            ]
+          },
+          "goodsSkuList": {"$ref": "#/$defs/stockGoodsSkuList"},
+          "note": {"type": "string"},
+          "saveType": {
+            "type": "string",
+            "enum": ["save", "saveAndSubmit"]
+          }
+        }
+      },
+      "readback": {
+        "toolName": "ewmGoodsOutInFetchSearchGoodsSkuWarehouseLogPage",
+        "paramsSchema": {"$ref": "#/$defs/searchReadbackParams"},
+        "pointerPatterns": [
+          "^/data/goodsSkuWarehouseLogList/\\d+/(?:bizNo|bizCode|outInType|goodsSkuId|warehouseId|quantity)$"
+        ],
+        "examplePointer": "/data/goodsSkuWarehouseLogList/0/bizNo",
+        "exampleExpected": "fixture-stock-order-1"
+      }
+    },
+    "purchase.order.create": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsPurchaseOrderOperateAddGoodsPurchaseOrder",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "supplierId",
+          "warehouseId",
+          "warehouseType",
+          "goodsShareFeeType",
+          "goodsSkuList",
+          "saveOption"
+        ],
+        "properties": {
+          "supplierId": {"$ref": "#/$defs/smallString"},
+          "warehouseId": {"$ref": "#/$defs/smallString"},
+          "warehouseType": {"type": "string", "enum": ["self", "forwarder"]},
+          "thirdWarehouseProviderAuthId": {"type": "string"},
+          "gmtPredictArrival": {"type": "string"},
+          "accountNote": {"type": "string"},
+          "goodsShareFeeType": {"type": "string", "enum": ["1", "2", "3"]},
+          "otherFee": {"type": "string"},
+          "shippingFee": {"type": "string"},
+          "goodsSkuList": {"$ref": "#/$defs/purchaseSkuList"},
+          "saveOption": {
+            "type": "string",
+            "enum": ["save", "submitAudit", "passAudit"]
+          }
+        }
+      },
+      "readback": {
+        "toolName": "ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage",
+        "paramsSchema": {"$ref": "#/$defs/searchReadbackParams"},
+        "pointerPatterns": [
+          "^/data/goodsPurchaseOrderList/\\d+/(?:goodsPurchaseOrderId|status|goodsPurchaseOrderSn|supplierId|warehouseId)$"
+        ],
+        "examplePointer": "/data/goodsPurchaseOrderList/0/status",
+        "exampleExpected": "fixture-purchase-status"
+      }
+    },
+    "purchase.order.update": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsPurchaseOrderOperateUpdateGoodsPurchaseOrder",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "goodsPurchaseOrderId",
+          "supplierId",
+          "warehouseId",
+          "warehouseType"
+        ],
+        "properties": {
+          "goodsPurchaseOrderId": {"$ref": "#/$defs/positiveInteger"},
+          "supplierId": {"$ref": "#/$defs/smallString"},
+          "warehouseId": {"$ref": "#/$defs/smallString"},
+          "warehouseType": {"type": "string", "enum": ["self", "forwarder"]},
+          "thirdWarehouseProviderAuthId": {"type": "string"},
+          "gmtPredictArrival": {"type": "string"},
+          "accountNote": {"type": "string"},
+          "goodsShareFeeType": {"type": "string", "enum": ["1", "2", "3"]},
+          "ali1688Payment": {"type": "string"},
+          "totalPurchasePrice": {"type": "string"},
+          "discountFee": {"type": "string"},
+          "otherFee": {"type": "string"},
+          "shippingFee": {"type": "string"},
+          "goodsSkuList": {"$ref": "#/$defs/purchaseSkuList"},
+          "saveOption": {
+            "type": "string",
+            "enum": ["save", "submitAudit", "passAudit"]
+          }
+        }
+      },
+      "readback": {
+        "toolName": "ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage",
+        "paramsSchema": {"$ref": "#/$defs/searchReadbackParams"},
+        "pointerPatterns": [
+          "^/data/goodsPurchaseOrderList/\\d+/(?:goodsPurchaseOrderId|status|goodsPurchaseOrderSn|supplierId|warehouseId)$"
+        ],
+        "examplePointer": "/data/goodsPurchaseOrderList/0/status",
+        "exampleExpected": "fixture-purchase-status"
+      }
+    },
+    "purchase.order.cancel": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsPurchaseOrderOperateCancelGoodsPurchaseOrder",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goodsPurchaseOrderId", "cancelReason"],
+        "properties": {
+          "goodsPurchaseOrderId": {"$ref": "#/$defs/positiveInteger"},
+          "cancelReason": {
+            "type": "string",
+            "enum": ["outOfStock", "exchangeGoods", "dontWant", "other"]
+          },
+          "cancelNote": {"type": "string"},
+          "isCancel1688": {"type": "integer", "enum": [0, 1]}
+        }
+      },
+      "readback": {
+        "toolName": "ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage",
+        "paramsSchema": {"$ref": "#/$defs/searchReadbackParams"},
+        "pointerPatterns": [
+          "^/data/goodsPurchaseOrderList/\\d+/(?:goodsPurchaseOrderId|status|goodsPurchaseOrderSn)$"
+        ],
+        "examplePointer": "/data/goodsPurchaseOrderList/0/status",
+        "exampleExpected": "cancelled"
+      }
+    },
+    "purchase.order.finish": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsPurchaseOrderOperateFinishGoodsPurchaseOrder",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goodsPurchaseOrderId"],
+        "properties": {
+          "goodsPurchaseOrderId": {"$ref": "#/$defs/positiveInteger"}
+        }
+      },
+      "readback": {
+        "toolName": "ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage",
+        "paramsSchema": {"$ref": "#/$defs/searchReadbackParams"},
+        "pointerPatterns": [
+          "^/data/goodsPurchaseOrderList/\\d+/(?:goodsPurchaseOrderId|status|goodsPurchaseOrderSn)$"
+        ],
+        "examplePointer": "/data/goodsPurchaseOrderList/0/status",
+        "exampleExpected": "finished"
+      }
+    },
+    "purchase.order.shipping.set": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsPurchaseOrderOperateUpdateGoodsPurchaseOrderShipping",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goodsPurchaseOrderId", "orderShippingId", "packageList"],
+        "properties": {
+          "goodsPurchaseOrderId": {"$ref": "#/$defs/smallString"},
+          "orderShippingId": {"$ref": "#/$defs/smallString"},
+          "packageList": {"$ref": "#/$defs/purchasePackageList"}
+        }
+      },
+      "readback": {
+        "toolName": "ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage",
+        "paramsSchema": {"$ref": "#/$defs/searchReadbackParams"},
+        "pointerPatterns": [
+          "^/data/goodsPurchaseOrderList/\\d+/(?:goodsPurchaseOrderId|status|packageList|shippingStatus)$"
+        ],
+        "examplePointer": "/data/goodsPurchaseOrderList/0/status",
+        "exampleExpected": "fixture-shipping-status"
+      }
+    },
+    "purchase.order.shipping.manual": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmGoodsPurchaseOrderOperateAddGoodsPurchaseOrderShipping",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goodsPurchaseOrderId", "packageList"],
+        "properties": {
+          "goodsPurchaseOrderId": {"$ref": "#/$defs/smallString"},
+          "packageList": {"$ref": "#/$defs/purchasePackageList"}
+        }
+      },
+      "readback": {
+        "toolName": "ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage",
+        "paramsSchema": {"$ref": "#/$defs/searchReadbackParams"},
+        "pointerPatterns": [
+          "^/data/goodsPurchaseOrderList/\\d+/(?:goodsPurchaseOrderId|status|packageList|shippingStatus)$"
+        ],
+        "examplePointer": "/data/goodsPurchaseOrderList/0/status",
+        "exampleExpected": "fixture-shipping-status"
+      }
+    },
+    "supplier.create": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmSupplierOperateAddSupplier",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["shopName", "source"],
+        "properties": {
+          "shopName": {"type": "string", "minLength": 1, "maxLength": 200},
+          "source": {"type": "string", "minLength": 1},
+          "homeUrl": {"type": "string"},
+          "purchaseUrl": {"type": "string"},
+          "arrivalDays": {"type": "string"},
+          "accountNote": {"type": "string"},
+          "address": {"type": "string"},
+          "contactName": {"type": "string"},
+          "contactPhone": {"type": "string"},
+          "companyPhone": {"type": "string"},
+          "wangwang": {"type": "string"},
+          "email": {"type": "string"},
+          "qq": {"type": "string"},
+          "settlementMethod": {"type": "string"},
+          "paymentMethod": {"type": "string"},
+          "bankName": {"type": "string"},
+          "bankCardNumber": {"type": "string"},
+          "bankCardOwnerName": {"type": "string"}
+        }
+      },
+      "readback": {
+        "toolName": "ewmSupplierFetchGetSupplierInfo",
+        "paramsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["goodsSupplierId"],
+          "properties": {
+            "goodsSupplierId": {"$ref": "#/$defs/positiveInteger"}
+          }
+        },
+        "pointerPatterns": [
+          "^/data/(?:goodsSupplierId|shopName|source)$"
+        ],
+        "examplePointer": "/data/shopName",
+        "exampleExpected": "fixture-supplier"
+      }
+    },
+    "supplier.edit": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "ewmSupplierOperateEditSupplier",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["goodsSupplierId", "shopName"],
+        "properties": {
+          "goodsSupplierId": {"$ref": "#/$defs/positiveInteger"},
+          "shopName": {"type": "string", "minLength": 1, "maxLength": 200},
+          "source": {"type": "string"},
+          "homeUrl": {"type": "string"},
+          "purchaseUrl": {"type": "string"},
+          "arrivalDays": {"type": "string"},
+          "accountNote": {"type": "string"},
+          "address": {"type": "string"},
+          "contactName": {"type": "string"},
+          "contactPhone": {"type": "string"},
+          "companyPhone": {"type": "string"},
+          "wangwang": {"type": "string"},
+          "email": {"type": "string"},
+          "qq": {"type": "string"},
+          "settlementMethod": {"type": "string"},
+          "paymentMethod": {"type": "string"},
+          "bankName": {"type": "string"},
+          "bankCardNumber": {"type": "string"},
+          "bankCardOwnerName": {"type": "string"}
+        }
+      },
+      "readback": {
+        "toolName": "ewmSupplierFetchGetSupplierInfo",
+        "paramsSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["goodsSupplierId"],
+          "properties": {
+            "goodsSupplierId": {"$ref": "#/$defs/positiveInteger"}
+          }
+        },
+        "pointerPatterns": [
+          "^/data/(?:goodsSupplierId|shopName|source)$"
+        ],
+        "examplePointer": "/data/shopName",
+        "exampleExpected": "fixture-supplier"
+      }
+    },
+    "package.waybill.apply": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "orderPackageLogisticsBatchApply",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["opOrderPackageIds"],
+        "properties": {
+          "opOrderPackageIds": {"$ref": "#/$defs/packageIdList"},
+          "shippingMethod": {"type": "string"},
+          "addressId": {"type": "string"},
+          "pickupTimeId": {"type": "integer"},
+          "trackingNo": {"type": "string"},
+          "slug": {"type": "string"},
+          "senderRealName": {"type": "string"},
+          "isShipAfterHasLogisticsNo": {"type": "string"},
+          "isSetDefaultAddress": {"type": "string"},
+          "partItemRelationSupplierGoodsProcessType": {
+            "type": "string",
+            "enum": ["skipPackage", "skipNotRelationItem"]
+          },
+          "isConfirmSupplierGoodsSkuIdChange": {
+            "type": "integer",
+            "enum": [0, 1]
+          }
+        }
+      },
+      "readback": {
+        "toolName": "orderPackageFetchGetPackageInfo",
+        "paramsSchema": {"$ref": "#/$defs/packageInfoReadbackParams"},
+        "pointerPatterns": ["^/data/[A-Za-z][A-Za-z0-9_]*$"],
+        "examplePointer": "/data/appPackageStatus",
+        "exampleExpected": "fixture-package-status"
+      }
+    },
+    "package.logistics.set": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "orderPackageLogisticsSaveLogisticsAgentProduct",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "opOrderPackageIds",
+          "logisticsAgentAuthConfigId",
+          "type",
+          "packageWeightAndDimension"
+        ],
+        "properties": {
+          "opOrderPackageIds": {"$ref": "#/$defs/packageIdList"},
+          "logisticsAgentAuthConfigId": {
+            "$ref": "#/$defs/positiveInteger"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["logisticsAgent", "thirdWarehouse"]
+          },
+          "logisticsAgentWarehouseChannelConfigId": {
+            "$ref": "#/$defs/positiveInteger"
+          },
+          "aliexpressDomesticLogisticsCompanyName": {"type": "string"},
+          "aliexpressDomesticLogisticsCompanyId": {"type": "integer"},
+          "aliexpressDomesticTrackingNo": {"type": "string"},
+          "warehouseId": {"type": "integer"},
+          "partItemRelationSupplierGoodsProcessType": {
+            "type": "string",
+            "enum": ["skipPackage", "skipNotRelationItem"]
+          },
+          "isShipLater": {"type": "string"},
+          "packageWeightAndDimension": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "$ref": "#/$defs/packageWeightDimension"
+            }
+          }
+        }
+      },
+      "readback": {
+        "toolName": "orderPackageFetchGetPackageInfo",
+        "paramsSchema": {"$ref": "#/$defs/packageInfoReadbackParams"},
+        "pointerPatterns": ["^/data/[A-Za-z][A-Za-z0-9_]*$"],
+        "examplePointer": "/data/appPackageStatus",
+        "exampleExpected": "fixture-package-status"
+      }
+    },
+    "package.waybill.download": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "orderPackageLogisticsBatchGetWaybill",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["opOrderPackageIds"],
+        "properties": {
+          "opOrderPackageIds": {"$ref": "#/$defs/packageIdList"}
+        }
+      },
+      "readback": {
+        "toolName": "orderPackageFetchGetPackageInfo",
+        "paramsSchema": {"$ref": "#/$defs/packageInfoReadbackParams"},
+        "pointerPatterns": ["^/data/[A-Za-z][A-Za-z0-9_]*$"],
+        "examplePointer": "/data/appPackageStatus",
+        "exampleExpected": "fixture-package-status"
+      }
+    },
+    "package.ship": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "orderPackageShipPackageShipPackages",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "opOrderPackageIds",
+          "isVirtualShipment",
+          "tiktokLocalShopShipType"
+        ],
+        "properties": {
+          "opOrderPackageIds": {"$ref": "#/$defs/packageIdList"},
+          "isVirtualShipment": {"type": "integer", "enum": [0, 1]},
+          "tiktokLocalShopShipType": {
+            "type": "string",
+            "enum": ["1", "2"]
+          }
+        }
+      },
+      "readback": {
+        "toolName": "orderPackageFetchGetPackageInfo",
+        "paramsSchema": {"$ref": "#/$defs/packageInfoReadbackParams"},
+        "pointerPatterns": ["^/data/[A-Za-z][A-Za-z0-9_]*$"],
+        "examplePointer": "/data/appPackageStatus",
+        "exampleExpected": "shipped"
+      }
+    },
+    "package.note.local.set": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "orderPackageBaseInfoModifySaveOrderPackageAppNote",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["opOrderPackageId", "appNote", "isRsyncToForwarder"],
+        "properties": {
+          "opOrderPackageId": {"$ref": "#/$defs/positiveInteger"},
+          "appNote": {"type": "string", "maxLength": 2000},
+          "isRsyncToForwarder": {"type": "integer", "enum": [0, 1]}
+        }
+      },
+      "readback": {
+        "toolName": "orderPackageFetchGetPackageInfo",
+        "paramsSchema": {"$ref": "#/$defs/packageInfoReadbackParams"},
+        "pointerPatterns": ["^/data/[A-Za-z][A-Za-z0-9_]*$"],
+        "examplePointer": "/data/appNote",
+        "exampleExpected": "fixture-note"
+      }
+    },
+    "package.note.seller.set": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "orderPackageBaseInfoModifySaveSellerNote",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "opOrderIds",
+          "sellerNote",
+          "isCoverOriginalSellerNote"
+        ],
+        "properties": {
+          "opOrderIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "minLength": 1}
+          },
+          "sellerNote": {"type": "string", "maxLength": 2000},
+          "isCoverOriginalSellerNote": {
+            "type": "integer",
+            "enum": [0, 1]
+          }
+        }
+      },
+      "readback": {
+        "toolName": "orderPackageFetchGetPackageInfo",
+        "paramsSchema": {"$ref": "#/$defs/packageInfoReadbackParams"},
+        "pointerPatterns": ["^/data/[A-Za-z][A-Za-z0-9_]*$"],
+        "examplePointer": "/data/sellerNote",
+        "exampleExpected": "fixture-note"
+      }
+    },
+    "package.customs.save": {
+      "contractVersion": "2026-12-29.1",
+      "reviewState": "reviewed",
+      "toolName": "orderItemCustomsDeclarationBatchSaveCustomDeclaration",
+      "argumentSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["itemCustomDeclarationList"],
+        "properties": {
+          "itemCustomDeclarationList": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["opOrderPackageId"],
+              "properties": {
+                "opOrderPackageId": {"$ref": "#/$defs/positiveInteger"},
+                "opOrderItemId": {"type": "integer"},
+                "opOrderPackageGiftId": {"type": "integer"},
+                "productChineseName": {"type": "string"},
+                "productEnglishName": {"type": "string"},
+                "productPrice": {"type": "number", "minimum": 0},
+                "exportCountryDeclaredPrice": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "productWeight": {"type": "number", "minimum": 0},
+                "customCode": {"type": "string"},
+                "productMaterial": {"type": "string"},
+                "productPurpose": {"type": "string"},
+                "productAttrs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "with_battery",
+                      "aneroid_markup",
+                      "special_product"
+                    ]
+                  }
+                },
+                "productSubAttrs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["attrKey", "attrValue"],
+                    "properties": {
+                      "attrKey": {"type": "string"},
+                      "attrValue": {"type": "string"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "readback": {
+        "toolName": "orderPackageFetchGetPackageInfo",
+        "paramsSchema": {"$ref": "#/$defs/packageInfoReadbackParams"},
+        "pointerPatterns": ["^/data/[A-Za-z][A-Za-z0-9_]*$"],
+        "examplePointer": "/data/customsDeclarationStatus",
+        "exampleExpected": "fixture-status"
+      }
+    }
+  }
+}

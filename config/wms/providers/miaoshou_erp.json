@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "providerCode": "miaoshou_erp",
-  "adapterVersion": "0.1.0",
+  "adapterVersion": "0.2.0",
   "displayName": "妙手ERP MCP",
   "service": {
     "baseUrl": "https://j.erp.91miaoshou.com",
@@ -47,6 +47,13 @@
       "dataset": "product"
     },
     {
+      "operationId": "miaoshou_erp.product.detail",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmGoodsFetchGetGoodsInfo",
+      "dataset": "product_detail"
+    },
+    {
       "operationId": "miaoshou_erp.inventory_balance.list",
       "method": "POST",
       "path": "/mcp",
@@ -80,6 +87,48 @@
       "path": "/mcp",
       "toolName": "ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage",
       "dataset": "purchase_order"
+    },
+    {
+      "operationId": "miaoshou_erp.third_party_warehouse_auth.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmThirdWarehouseFetchSearchThirdProviderAuthPage",
+      "dataset": "third_party_warehouse_auth"
+    },
+    {
+      "operationId": "miaoshou_erp.third_party_warehouse.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmThirdWarehouseFetchSearchPlatformWarehousePage",
+      "dataset": "third_party_warehouse"
+    },
+    {
+      "operationId": "miaoshou_erp.sales_stat.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "ewmStatGoodsSaleDataSearchGoodsSaleDataPage",
+      "dataset": "sales_stat"
+    },
+    {
+      "operationId": "miaoshou_erp.order_stat_item.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "orderDataOrderStatSearchItemStatList",
+      "dataset": "order_stat_item"
+    },
+    {
+      "operationId": "miaoshou_erp.after_sales_cancel.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "orderAfterSalesFetchOrderCancelList",
+      "dataset": "after_sales_cancel"
+    },
+    {
+      "operationId": "miaoshou_erp.after_sales_return.list",
+      "method": "POST",
+      "path": "/mcp",
+      "toolName": "orderAfterSalesFetchOrderReturnList",
+      "dataset": "after_sales_return"
     }
   ],
   "prohibitedEndpoints": [],
@@ -93,7 +142,15 @@
     "ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage",
     "ewmStorageWarehouseGetGoodsSkuSafeStockNumList",
     "ewmGoodsFetchGetGoodsInfo",
-    "orderPackageFetchGetPackageInfo"
+    "ewmSupplierFetchGetSupplierInfo",
+    "orderPackageFetchGetPackageInfo",
+    "ewmThirdWarehouseFetchSearchThirdProviderAuthPage",
+    "ewmThirdWarehouseFetchSearchPlatformWarehousePage",
+    "ewmStorageThirdWarehouseSearchThirdGoodsSkuWarehousePage",
+    "ewmStatGoodsSaleDataSearchGoodsSaleDataPage",
+    "orderDataOrderStatSearchItemStatList",
+    "orderAfterSalesFetchOrderCancelList",
+    "orderAfterSalesFetchOrderReturnList"
   ],
   "readOnlyDirectTools": [
     "productShopGetShopList"
@@ -129,10 +186,11 @@
     },
     "product": {
       "listOperationId": "miaoshou_erp.product.list",
-      "detailOperationId": null,
+      "detailOperationId": "miaoshou_erp.product.detail",
       "paginationMode": "page",
       "pageLimit": 100,
-      "incrementalMode": "full_snapshot"
+      "incrementalMode": "full_snapshot",
+      "removeInference": false
     },
     "inventory_balance": {
       "listOperationId": "miaoshou_erp.inventory_balance.list",
@@ -168,6 +226,48 @@
       "paginationMode": "page",
       "pageLimit": 100,
       "incrementalMode": "full_snapshot"
+    },
+    "third_party_warehouse_auth": {
+      "listOperationId": "miaoshou_erp.third_party_warehouse_auth.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "full_snapshot"
+    },
+    "third_party_warehouse": {
+      "listOperationId": "miaoshou_erp.third_party_warehouse.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "full_snapshot"
+    },
+    "sales_stat": {
+      "listOperationId": "miaoshou_erp.sales_stat.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "window_snapshot"
+    },
+    "order_stat_item": {
+      "listOperationId": "miaoshou_erp.order_stat_item.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 100,
+      "incrementalMode": "window_snapshot"
+    },
+    "after_sales_cancel": {
+      "listOperationId": "miaoshou_erp.after_sales_cancel.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 20,
+      "incrementalMode": "window_snapshot"
+    },
+    "after_sales_return": {
+      "listOperationId": "miaoshou_erp.after_sales_return.list",
+      "detailOperationId": null,
+      "paginationMode": "page",
+      "pageLimit": 20,
+      "incrementalMode": "window_snapshot"
     }
   },
   "capabilities": {
@@ -177,7 +277,18 @@
     "stock_movement": "supported",
     "turnover_stat": "supported",
     "supplier": "supported",
-    "purchase_order": "supported"
+    "purchase_order": "supported",
+    "product_detail": "supported",
+    "third_party_warehouse_auth": "supported",
+    "third_party_warehouse": "supported",
+    "third_party_inventory": "unknown",
+    "sales_stat": "supported",
+    "order_stat_daily": "unknown",
+    "order_stat_item": "supported",
+    "sales_analysis_v2": "unsupported",
+    "after_sales_cancel": "unsupported",
+    "after_sales_return": "supported",
+    "shipment_package": "unsupported"
   },
   "webhooks": {
     "signatureHeader": "not_applicable",

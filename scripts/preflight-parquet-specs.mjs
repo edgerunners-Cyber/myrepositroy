@@ -1,11 +1,36 @@
 import { closePool, getPool } from '../lib/postgres.mjs';
-import { parquetTableSpecs } from '../lib/parquet-specs.mjs';
+import {
+  parquetQueryFor,
+  parquetTableSpecs,
+} from '../lib/parquet-specs.mjs';
+import { isWmsParquetSpec } from '../lib/parquet-wms-specs.mjs';
 
 let failures = 0;
+const region = process.argv
+  .find((argument) => argument.startsWith('--region='))
+  ?.slice('--region='.length)
+  .toUpperCase() || 'SG';
 
 try {
   const pool = getPool();
   for (const spec of parquetTableSpecs) {
+    if (isWmsParquetSpec(spec)) {
+      const query = parquetQueryFor(spec, { shopId: null, region });
+      try {
+        await pool.query(
+          `SELECT * FROM (${query.text}) AS validated_projection WHERE FALSE`,
+          query.values,
+        );
+      } catch {
+        failures += 1;
+        console.log(JSON.stringify({
+          table: spec.name,
+          source: spec.sourceTable,
+          error_code: 'PARQUET_WMS_PROJECTION_INVALID',
+        }));
+      }
+      continue;
+    }
     const [schemaName, tableName] = spec.sourceTable.split('.');
     const result = await pool.query(
       `SELECT column_name

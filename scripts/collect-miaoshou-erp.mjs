@@ -11,6 +11,11 @@ const defaultDatasets = [
   'turnover_stat',
   'supplier',
   'purchase_order',
+  'third_party_warehouse_auth',
+  'third_party_warehouse',
+  'sales_stat',
+  'order_stat_item',
+  'after_sales_return',
 ];
 
 function dateInSingapore(instant = new Date()) {
@@ -57,10 +62,26 @@ try {
   });
   const runtime = createWmsRuntime({ pool, providerCode });
   const today = dateInSingapore();
+  const windowStart = shiftDate(today, -30);
   const datasetQueries = {
     turnover_stat: {
-      gmtStart: shiftDate(today, -30),
+      gmtStart: windowStart,
       gmtEnd: today,
+    },
+    sales_stat: {
+      gmtStart: windowStart,
+      gmtEnd: today,
+    },
+    order_stat_item: {
+      dtStart: windowStart,
+      dtEnd: today,
+      currency: 'SGD',
+      dimension: 'sku',
+    },
+    after_sales_return: {
+      platform: 'tiktok',
+      gmtStartFrom: windowStart,
+      gmtStartTo: today,
     },
   };
   const results = [];
@@ -74,6 +95,14 @@ try {
       });
       results.push({ dataset, status: 'succeeded', result });
     } catch (error) {
+      if (error?.code === 'WMS_SYNC_IN_PROGRESS') {
+        results.push({
+          dataset,
+          status: 'skipped',
+          errorCode: error.code,
+        });
+        continue;
+      }
       results.push({
         dataset,
         status: 'failed',
@@ -81,7 +110,53 @@ try {
       });
     }
   }
-  const failed = results.filter((result) => result.status !== 'succeeded');
+  if (requestedDatasets.includes('inventory_balance')) {
+    const missingProducts = await pool.query(
+      `SELECT DISTINCT b.external_product_id
+         FROM wms.inventory_balance_current_v1 b
+        WHERE b.source_account_id = $1::uuid
+          AND NOT EXISTS (
+            SELECT 1
+              FROM wms.item_current_v1 item
+             WHERE item.source_account_id = b.source_account_id
+               AND item.external_product_id = b.external_product_id
+          )
+        ORDER BY b.external_product_id`,
+      [binding.sourceAccountId],
+    );
+    for (const row of missingProducts.rows) {
+      try {
+        const result = await runtime.syncService.refreshDetail({
+          sourceAccountId: binding.sourceAccountId,
+          dataset: 'product',
+          recordId: row.external_product_id,
+        });
+        results.push({
+          dataset: 'product_detail',
+          targetRef: row.external_product_id,
+          status: 'succeeded',
+          result,
+        });
+      } catch (error) {
+        if (error?.code === 'WMS_SYNC_IN_PROGRESS') {
+          results.push({
+            dataset: 'product_detail',
+            targetRef: row.external_product_id,
+            status: 'skipped',
+            errorCode: error.code,
+          });
+          continue;
+        }
+        results.push({
+          dataset: 'product_detail',
+          targetRef: row.external_product_id,
+          status: 'failed',
+          errorCode: error?.code ?? 'MIAOSHOU_PRODUCT_DETAIL_BACKFILL_FAILED',
+        });
+      }
+    }
+  }
+  const failed = results.filter((result) => result.status === 'failed');
   process.stdout.write(`${JSON.stringify({
     ok: failed.length === 0,
     providerCode,

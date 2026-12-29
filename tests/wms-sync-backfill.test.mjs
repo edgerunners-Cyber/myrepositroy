@@ -12,6 +12,41 @@ const context = {
 };
 const hash = 'a'.repeat(64);
 
+test('concurrent WMS sync is rejected before creating a run', async () => {
+  const service = Object.create(WmsSyncService.prototype);
+  service.clock = () => Date.parse('2026-12-29T00:00:00.000Z');
+  const queries = [];
+  let released = null;
+  const client = {
+    query: async (sql) => {
+      queries.push(sql);
+      if (sql.includes('pg_try_advisory_lock')) {
+        return { rows: [{ acquired: false }] };
+      }
+      throw new Error(`unexpected query: ${sql}`);
+    },
+    release: (destroy) => {
+      released = destroy;
+    },
+  };
+  service.pool = {
+    connect: async () => client,
+  };
+  await assert.rejects(
+    () => service.syncSnapshot({
+      sourceAccountId: '00000000-0000-4000-8000-000000000001',
+      dataset: 'inventory_balance',
+    }),
+    (error) => error.code === 'WMS_SYNC_IN_PROGRESS',
+  );
+  assert.equal(
+    queries.some((sql) => sql.includes('INSERT INTO wms.sync_run')),
+    false,
+  );
+  assert.equal(queries.length, 1);
+  assert.equal(released, false);
+});
+
 test('current observation is state baseline even without a change event', async () => {
   const service = Object.create(WmsSyncService.prototype);
   const client = {

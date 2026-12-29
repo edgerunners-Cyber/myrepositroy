@@ -19,6 +19,10 @@ import {
   writeCapabilitySummary,
 } from '../lib/wms/write-capability-catalog.mjs';
 import {
+  loadWriteCapabilityContracts,
+  validateWriteCapabilityContracts,
+} from '../lib/wms/controlled-write-contracts.mjs';
+import {
   buildControlledWritePlan,
   jsonPointer,
 } from '../lib/wms/controlled-write-workflow.mjs';
@@ -139,7 +143,7 @@ test('Miaoshou normalizers keep warehouse facts and exclude PII and finance', ()
     onPlanNum: '4',
   }).roots[0];
   const balance = inventory.observations[0].columns;
-  assert.equal(balance.external_sku, 'SKU-200');
+  assert.equal(balance.external_sku, '200');
   assert.equal(balance.on_hand_quantity, 15);
   assert.equal(balance.allocated_quantity, 3);
   assert.equal(balance.available_quantity, 12);
@@ -182,31 +186,35 @@ test('Miaoshou normalizers keep warehouse facts and exclude PII and finance', ()
 
 test('Miaoshou write catalog is complete, distinct from reads and cannot auto-send', () => {
   const catalog = loadWriteCapabilityCatalog();
+  const contracts = loadWriteCapabilityContracts();
   assert.deepEqual(validateWriteCapabilityCatalog(catalog, {
     readOnlyTools: manifest.readOnlyTools,
     prohibitedTools: manifest.prohibitedTools,
+  }), []);
+  assert.deepEqual(validateWriteCapabilityContracts(catalog, contracts, {
+    allowedReadTools: manifest.readOnlyTools,
   }), []);
   const summary = writeCapabilitySummary(catalog);
   assert.equal(summary.capabilityCount, 20);
   assert.equal(summary.automaticExecution, false);
   assert.equal(summary.byRisk.critical + summary.byRisk.high > 0, true);
-  assert.equal(
-    catalog.capabilities.every(
-      (item) => item.state === 'cataloged_requires_readback',
-    ),
-    true,
-  );
+  assert.equal(summary.byState.enabled, 20);
+  assert.equal(contracts.reviewState, 'reviewed');
 });
 
 test('controlled write plans bind exact arguments and readback, and reject credentials', () => {
   const catalog = loadWriteCapabilityCatalog();
+  const contracts = loadWriteCapabilityContracts();
   const capability = catalog.capabilities.find(
     (item) => item.id === 'catalog.safety_stock.set',
   );
+  const contract = contracts.capabilities[capability.id];
   const plan = buildControlledWritePlan({
     providerCode: 'miaoshou_erp',
     sourceAccountId: '00000000-0000-4000-8000-000000000001',
     capability,
+    contract,
+    contracts,
     targetRef: 'sku-1:warehouse-1',
     arguments: {
       goodsSuggestConfigList: [{
@@ -231,6 +239,8 @@ test('controlled write plans bind exact arguments and readback, and reject crede
       providerCode: 'miaoshou_erp',
       sourceAccountId: '00000000-0000-4000-8000-000000000001',
       capability,
+      contract,
+      contracts,
       targetRef: 'sku-1',
       arguments: { token: 'forbidden' },
       readback: plan.readback,

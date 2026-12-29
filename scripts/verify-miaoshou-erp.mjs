@@ -14,6 +14,7 @@ const manifestPath = path.join(
   'providers',
   'miaoshou_erp.json',
 );
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 const manifestSha256 = crypto
   .createHash('sha256')
   .update(fs.readFileSync(manifestPath))
@@ -50,9 +51,13 @@ try {
             record_count, failed_count
        FROM wms.sync_run
       WHERE source_account_id = $1::uuid
+        AND sync_mode = 'full'
         AND dataset IN (
           'warehouse', 'product', 'inventory_balance', 'stock_movement',
-          'turnover_stat', 'supplier', 'purchase_order'
+          'turnover_stat', 'supplier', 'purchase_order',
+          'third_party_warehouse_auth', 'third_party_warehouse',
+          'sales_stat', 'order_stat_item', 'after_sales_cancel',
+          'after_sales_return'
         )
       ORDER BY dataset, started_at DESC, run_id DESC`,
     [sourceAccountId],
@@ -77,6 +82,18 @@ try {
        (SELECT count(*)::int FROM wms.provider_auxiliary_observation
          WHERE source_account_id = $1::uuid
            AND dataset = 'purchase_order') AS purchase_orders,
+       (SELECT count(*)::int FROM wms.provider_auxiliary_observation
+         WHERE source_account_id = $1::uuid
+           AND dataset = 'sales_stat') AS sales_stats,
+       (SELECT count(*)::int FROM wms.provider_auxiliary_observation
+         WHERE source_account_id = $1::uuid
+           AND dataset = 'order_stat_item') AS order_stats_by_sku,
+       (SELECT count(*)::int FROM wms.provider_auxiliary_observation
+         WHERE source_account_id = $1::uuid
+           AND dataset = 'after_sales_cancel') AS after_sales_cancellations,
+       (SELECT count(*)::int FROM wms.provider_auxiliary_observation
+         WHERE source_account_id = $1::uuid
+           AND dataset = 'after_sales_return') AS after_sales_returns,
        (SELECT count(*)::int FROM wms.sync_stage s
           JOIN wms.sync_run r ON r.run_id = s.run_id
          WHERE r.source_account_id = $1::uuid
@@ -118,14 +135,26 @@ try {
       && capabilityStatus.stock_movement === 'supported'
       && capabilityStatus.turnover_stat === 'supported'
       && capabilityStatus.supplier === 'supported'
-      && capabilityStatus.purchase_order === 'supported',
+      && capabilityStatus.purchase_order === 'supported'
+      && capabilityStatus.third_party_warehouse_auth === 'supported'
+      && capabilityStatus.third_party_warehouse === 'supported'
+      && capabilityStatus.third_party_inventory === 'unknown'
+      && capabilityStatus.sales_stat === 'supported'
+      && capabilityStatus.order_stat_daily === 'unknown'
+      && capabilityStatus.order_stat_item === 'supported'
+      && capabilityStatus.sales_analysis_v2 === 'unsupported'
+      && capabilityStatus.after_sales_cancel === 'unsupported'
+      && capabilityStatus.after_sales_return === 'supported',
     packageCapabilityExplicitlyUnsupported:
       capabilityStatus.shipment_package === 'unsupported',
     latestCoreRunsComplete:
       ['warehouse', 'product', 'inventory_balance'].every(
         (dataset) =>
           byDataset[dataset]?.status === 'succeeded'
-          && byDataset[dataset]?.complete_pagination === true
+          && (
+            byDataset[dataset]?.complete_pagination === true
+            || manifest.datasets[dataset]?.removeInference === false
+          )
           && byDataset[dataset]?.failed_count === 0,
       ),
     latestAuxiliaryRunsComplete:
@@ -138,6 +167,18 @@ try {
           )
           && byDataset[dataset]?.failed_count === 0,
       ),
+    latestExtendedRunsComplete:
+      [
+        'third_party_warehouse_auth',
+        'third_party_warehouse',
+        'sales_stat',
+        'order_stat_item',
+        'after_sales_return',
+      ].every(
+        (dataset) =>
+          byDataset[dataset]?.status === 'succeeded'
+          && byDataset[dataset]?.failed_count === 0,
+      ),
     currentViewsPopulated:
       counts.rows[0].warehouses > 0
       && counts.rows[0].items > 0
@@ -145,7 +186,10 @@ try {
       && counts.rows[0].stock_movements > 0
       && counts.rows[0].turnover_stats > 0
       && counts.rows[0].suppliers > 0
-      && counts.rows[0].purchase_orders > 0,
+      && counts.rows[0].purchase_orders > 0
+      && counts.rows[0].sales_stats > 0
+      && counts.rows[0].order_stats_by_sku > 0
+      && counts.rows[0].after_sales_returns > 0,
     normalizedProjectionPrivate:
       counts.rows[0].unsafe_normalized === 0,
     rawObjectsProviderScopedAndEncrypted:

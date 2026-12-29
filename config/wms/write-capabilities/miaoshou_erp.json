@@ -1,6 +1,8 @@
 {
   "schemaVersion": 1,
   "providerCode": "miaoshou_erp",
+  "writeContractVersion": "2026-12-29.1",
+  "writeContractSha256": "0f94d3174a01c16cd96a78427487f76f7b1a55e5d80e1b87f830843d9b5fd110",
   "defaultPolicy": {
     "automaticExecution": false,
     "requiresExactPlan": true,
@@ -18,7 +20,8 @@
       "action": "create_goods",
       "risk": "high",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "catalog.goods.edit",
@@ -27,7 +30,8 @@
       "action": "update_goods",
       "risk": "high",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "catalog.safety_stock.set",
@@ -36,7 +40,8 @@
       "action": "update_safety_stock",
       "risk": "high",
       "reversible": true,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "stock.inbound_apply.create",
@@ -45,7 +50,8 @@
       "action": "create_inbound_apply",
       "risk": "critical",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "stock.outbound_apply.create",
@@ -54,7 +60,8 @@
       "action": "create_outbound_apply",
       "risk": "critical",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "purchase.order.create",
@@ -63,7 +70,8 @@
       "action": "create_purchase_order",
       "risk": "critical",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "purchase.order.update",
@@ -72,7 +80,8 @@
       "action": "update_purchase_order",
       "risk": "critical",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "purchase.order.cancel",
@@ -81,7 +90,8 @@
       "action": "cancel_purchase_order",
       "risk": "critical",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "purchase.order.finish",
@@ -90,7 +100,8 @@
       "action": "finish_purchase_order",
       "risk": "critical",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "purchase.order.shipping.set",
@@ -99,7 +110,8 @@
       "action": "update_purchase_shipping",
       "risk": "high",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "purchase.order.shipping.manual",
@@ -108,7 +120,8 @@
       "action": "add_purchase_shipping",
       "risk": "high",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "supplier.create",
@@ -117,7 +130,8 @@
       "action": "create_supplier",
       "risk": "high",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "supplier.edit",
@@ -126,7 +140,8 @@
       "action": "update_supplier",
       "risk": "high",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "package.waybill.apply",
@@ -135,7 +150,8 @@
       "action": "apply_waybill",
       "risk": "critical",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "package.logistics.set",
@@ -144,7 +160,8 @@
       "action": "set_package_logistics",
       "risk": "critical",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "package.waybill.download",
@@ -154,7 +171,8 @@
       "risk": "critical",
       "reversible": true,
       "sensitiveOutput": true,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "package.ship",
@@ -163,7 +181,8 @@
       "action": "ship_package",
       "risk": "critical",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "package.note.local.set",
@@ -172,7 +191,8 @@
       "action": "set_local_package_note",
       "risk": "medium",
       "reversible": true,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "package.note.seller.set",
@@ -181,7 +201,8 @@
       "action": "set_seller_note",
       "risk": "high",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     },
     {
       "id": "package.customs.save",
@@ -190,7 +211,8 @@
       "action": "save_customs_declaration",
       "risk": "critical",
       "reversible": false,
-      "state": "cataloged_requires_readback"
+      "contractVersion": "2026-12-29.1",
+      "state": "enabled"
     }
   ]
 }

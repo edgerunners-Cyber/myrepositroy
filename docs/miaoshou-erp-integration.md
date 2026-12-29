@@ -22,21 +22,29 @@
 |---|---|---|
 | 自营仓 | `ewmWarehouseFetchSearchWarehousePage` | `wms.warehouse_source_record` |
 | 单品/组合 SKU | `ewmGoodsGoodsSkuSearchGoodsSkuPage` | `wms.item_source_record` |
+| 多规格商品详情 | `ewmGoodsFetchGetGoodsInfo` | `wms.item_source_record` |
 | 自营仓库存 | `ewmStorageWarehouseSearchGoodsSkuWarehousePage` | `wms.inventory_balance_observation` |
 | 出入库流水 | `ewmGoodsOutInFetchSearchGoodsSkuWarehouseLogPage` | `wms.provider_auxiliary_observation` |
 | 商品周转 | `ewmStatGoodsTurnoverDataSearchGoodsTurnoverDataPage` | `wms.provider_auxiliary_observation` |
 | 供应商 | `ewmSupplierFetchSearchSupplierPage` | `wms.provider_auxiliary_observation` |
 | 采购单 | `ewmGoodsPurchaseOrderFetchSearchGoodsPurchaseOrderPage` | `wms.provider_auxiliary_observation` |
+| 第三方仓授权 | `ewmThirdWarehouseFetchSearchThirdProviderAuthPage` | `wms.provider_auxiliary_observation` |
+| FBT/FBA 平台仓 | `ewmThirdWarehouseFetchSearchPlatformWarehousePage` | `wms.provider_auxiliary_observation` |
+| 商品销售统计 | `ewmStatGoodsSaleDataSearchGoodsSaleDataPage` | `wms.provider_auxiliary_observation` |
+| 订单商品统计 | `orderDataOrderStatSearchItemStatList` | `wms.provider_auxiliary_observation` |
+| 退货退款列表 | `orderAfterSalesFetchOrderReturnList` | `wms.provider_auxiliary_observation` |
 
 真实首轮数据：
 
 - 3 个自营仓；
-- 174 个单品 SKU、31 个组合 SKU，共 205 条 SKU；
+- 列表返回 174 个单品 SKU、31 个组合 SKU，另有 7 个多规格 SKU 通过商品详情补齐，共 212 条；
 - 201 条当前仓库存，涉及 2 个有库存的仓。
 - 105 条出入库流水；
 - 最近 30 天 62 条商品周转统计；
 - 17 个供应商安全摘要；
 - 1 张采购单及安全 SKU 数量摘要。
+- 最近 30 天 3 条商品销售统计、54 条订单商品统计、4 条退货退款记录。
+- 第三方仓授权和 FBT/FBA 平台仓当前官方总数均为 0；读取合同已验证，不伪造仓库。
 
 普通投影只保留仓库和 SKU 身份、状态、尺寸、数量与官方字段映射。采购价、最后采购价、
 订单金额、佣金、运费成本、结算金额、买家消息、备注、收货地区、图片 URL 和清关金额
@@ -56,7 +64,15 @@
 - 按当前 10 个 TikTok 店铺过滤后的合计与未过滤总数不一致。
 
 因此 `shipment_package` 在 provider capability 中保持 `unsupported`，普通包表不伪造
-完整数据。销售统计、订单统计、第三方仓库存和售后列表也尚未开放。
+完整数据。
+
+取消订单接口的 `total=65`，但第 2 页重复第 1 页同一批 20 条记录，后续页继续重复；
+因此 `after_sales_cancel` 也保持 `unsupported`，采集器不写入不完整快照。
+
+新版销量分析工具 `orderDataGoodsSkuSaleSearchSaleList` 返回官方
+`responseParseError`，保持 `unsupported`。订单按天统计工具当前只返回空汇总结构，
+保持 `unknown`。第三方仓库存需要实际授权仓 ID 才能验证分页和记录结构，当前保持
+`unknown`。这些阻塞都不影响上表已列出的只读能力。
 
 ## 写入能力目录
 
@@ -69,9 +85,15 @@
 - 供应商新增、修改；
 - 包裹申请运单、设置物流、下载面单、发货、备注、报关。
 
-20 项均为 `cataloged_requires_readback`。每份执行计划必须同时包含：
+官方 MCP 工具 schema 已在 `2026-12-29.1` 版本核验并固定 SHA-256：
+`0f94d3174a01c16cd96a78427487f76f7b1a55e5d80e1b87f830843d9b5fd110`。
+20 项能力均绑定 `miaoshou_erp-contracts.json` 中的参数 JSON Schema 和只读回读
+契约，目录状态为受控执行的 `enabled`；这不代表自动发送或已执行真实写入。
+
+每份执行计划必须同时包含：
 
 - capability 与精确 toolName；
+- 已审核参数 schema 版本和契约目录 SHA-256；
 - 目标引用和完整参数 JSON；
 - 官方只读回读工具、参数、JSON Pointer 和期望值；
 - 规范化 SHA-256 计划哈希；
@@ -80,7 +102,8 @@
 
 执行前事务锁定计划并写成 `dispatching`，只允许发送一次。调用后必须执行只读回读：
 匹配才记为 `succeeded`；不匹配记为 `readback_mismatch`；传输或工具结果不确定记为
-`outcome_unknown`，禁止自动重试。
+`outcome_unknown`，禁止自动重试。执行前重新校验存储计划哈希、参数 schema、回读
+契约和与申请人不同的审批人。
 
 ```powershell
 npm run wms:miaoshou:writes
@@ -99,23 +122,45 @@ npm run wms:miaoshou:write-workflow -- approve `
 
 npm run wms:miaoshou:write-workflow -- execute `
   --plan-id=<uuid> --actor=<executor>
+
+npm run wms:miaoshou:write-workflow -- expire `
+  --actor=<operator>
+
+npm run wms:miaoshou:write-workflow -- recover `
+  --stale-after-minutes=5 --actor=<operator>
+
+npm run wms:miaoshou:write-workflow -- reconcile `
+  --plan-id=<uuid> --actor=<reviewer>
 ```
+
+`expire` 只把过期的 `approved` 计划改为 `expired`。`recover` 只把超过阈值仍未回读的
+`dispatching` 改为 `outcome_unknown`，不会重发。`reconcile` 只调用只读工具核对
+`outcome_unknown`；匹配才确认 `succeeded`，不匹配继续保持未知。
 
 当前提交没有创建真实执行计划，妙手真实写入仍为 0。
 
 ## 与其他模块的对接
 
 - 来源与调度：`miaoshou-erp-sg.miaoshou.warehouse_core.read` 小时任务已启用并真实成功。
-- 映射：已按精确 SKU 规则生成 70 条 `miaoshou_erp` 提案，全部为 proposed，未自动批准。
+- 映射：已按精确 SKU 规则生成 77 条 `miaoshou_erp` 提案，全部为 proposed，未自动批准。
 - 库存权威：已为当前 2 个有库存仓生成 sellable 提案，全部为 proposed，未自动批准。
 - 对账：已执行妙手 inventory 对账，运行成功；因为批准映射和库存权威均为 0，结果保持
-  `unmapped_tiktok_sku` / `unmapped_wms_sku`，没有自动调平。
+  `unmapped_tiktok_sku` / `unmapped_wms_sku`，没有自动调平。妙手库存以稳定
+  `goodsSkuId` 为身份，对账时通过 `wms.item_identifier.merchant_code` 解析商家 SKU。
+- 自动维护：`scripts/maintain-wms.mjs` 逐个枚举已启用 WMS provider。每个 provider
+  使用独立 `wms.maintenance_run` 记录、运行摘要、发现项键和工单 evidence；单个
+  provider 失败不会阻断后续 provider。妙手维护只运行自身 manifest 声明的数据集，
+  对账仅运行 `inventory`，不回退成 Boostware 的 ASN、订单、包裹或退货范围。
 - 运维台：按 Provider 显示 Boostware 与妙手各自的仓、SKU、库存、辅助数据、映射、
-  权威、失败、写计划与最近成功时间。
+  权威、失败、写计划、最近维护与最近成功时间。
 - 写计划：`wms.controlled_write_plan` / `wms.controlled_write_event` 与 provider、
   source account、审批和执行台账关联。
 - 原始对象：所有妙手 raw fetch 引用均落在
   `data/wms-encrypted/miaoshou_erp/`。
+- 并发保护：同一来源账号和数据集用 PostgreSQL advisory lock 互斥；重叠运行返回
+  `WMS_SYNC_IN_PROGRESS`，不创建 `sync_run`，不写重复观测。
+- Parquet：妙手与 Boostware 的 WMS 当前态及安全辅助投影进入同一 Provider-neutral
+  目录，仍保留 `provider_code` 和 `source_account_id` 隔离。
 
 ## 验证
 
@@ -129,8 +174,11 @@ npm run wms:miaoshou:verify
 
 - `reports/miaoshou-erp-readonly-verification-v1.json`
 - evidence SHA-256：
-  `3d47a1388ee615f2a74014600101f85d56de21209cb34d11f7292dbf3122bc6f`
-- 三类核心同步均成功、完整分页、0 失败；
+  `77d84b9c6034d1aa291fef2d747f802414359ac1382a26837ef7e4a19d075d5a`
+- 15 项支持读取探针全部成功；取消单缺陷检查确认前两页重复 20 条；
+- 当前同步结果：3 仓、212 SKU、201 库存、105 流水、62 周转、17 供应商、
+  1 采购单、3 销售统计、54 订单商品统计、4 退货记录，失败 0、真实写入 0；
+- 连续第二次完整同步为 0 新增、0 变更、0 删除；
 - 普通投影敏感/财务字段扫描 0；
 - 每次运行新增的 raw object 全部位于妙手 provider 独立加密路径。
 

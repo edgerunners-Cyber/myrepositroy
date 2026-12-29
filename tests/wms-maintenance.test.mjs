@@ -10,7 +10,10 @@ import {
   WMS_STALE_RUN_MAX_AGE_MS,
   buildWmsFindings,
   buildWmsMaintenanceFailureFinding,
+  buildWmsDatasetQueries,
   recoverStaleWmsMaintenanceRuns,
+  resolveWmsMaintenanceProfile,
+  runWmsMaintenanceProviders,
   syncWmsWorkOrders,
 } from '../lib/wms/maintenance.mjs';
 import {
@@ -64,6 +67,23 @@ test('healthy WMS maintenance creates no findings', () => {
       (minutes) => Number.isSafeInteger(minutes) && minutes > 0,
     ),
   );
+});
+
+test('filtered or extended full snapshot success is not reported as failure', () => {
+  const [product] = freshSnapshots().filter(
+    (item) => item.dataset === 'product',
+  );
+  assert.deepEqual(buildWmsFindings({
+    now,
+    providerCode: 'miaoshou_erp',
+    snapshotDatasets: ['product'],
+    rootDatasets: [],
+    reconciliationKinds: [],
+    fullSnapshots: [{
+      ...product,
+      complete_pagination: false,
+    }],
+  }), []);
 });
 
 test('WMS maintenance findings cover sync, freshness, details, roots and reconciliation', () => {
@@ -176,6 +196,147 @@ test('WMS maintenance task failure creates one isolated P1 work order', () => {
   assert.equal(order.evidence.maintenanceDomain, 'wms');
   assert.equal(order.evidence.signal, 'maintenance_failure');
   assert.equal(order.evidence.errorCode, 'WMS_AUTH_FAILED');
+});
+
+test('Miaoshou maintenance profile stays within supported warehouse datasets', () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(
+      path.join(projectRoot, 'config', 'wms', 'providers', 'miaoshou_erp.json'),
+      'utf8',
+    ),
+  );
+  const profile = resolveWmsMaintenanceProfile('miaoshou_erp', manifest);
+  assert.deepEqual(
+    profile.snapshotDatasets,
+    Object.keys(manifest.datasets)
+      .filter((dataset) => manifest.capabilities[dataset] !== 'unsupported')
+      .sort(),
+  );
+  assert.equal(
+    ['warehouse', 'product', 'inventory_balance'].every(
+      (dataset) => profile.snapshotDatasets.includes(dataset),
+    ),
+    true,
+  );
+  assert.equal(profile.snapshotDatasets.includes('package'), false);
+  assert.equal(profile.snapshotDatasets.includes('after_sales_cancel'), false);
+  assert.deepEqual(profile.reconciliationKinds, ['inventory']);
+  assert.deepEqual(profile.detailDatasets, []);
+  assert.deepEqual(profile.rootDatasets, []);
+  assert.equal(profile.proposeSkuMappings, true);
+  assert.equal(profile.proposeOrderLinks, false);
+  assert.equal(profile.proposePackageLinks, false);
+});
+
+test('Miaoshou maintenance builds a bounded Singapore turnover window', () => {
+  assert.deepEqual(
+    buildWmsDatasetQueries(
+      'miaoshou_erp',
+      new Date('2026-12-29T06:00:00.000Z'),
+    ),
+    {
+      turnover_stat: {
+        gmtStart: '2026-11-29',
+        gmtEnd: '2026-12-29',
+      },
+      sales_stat: {
+        gmtStart: '2026-11-29',
+        gmtEnd: '2026-12-29',
+      },
+      order_stat_item: {
+        dtStart: '2026-11-29',
+        dtEnd: '2026-12-29',
+        currency: 'SGD',
+        dimension: 'sku',
+      },
+      after_sales_return: {
+        platform: 'tiktok',
+        gmtStartFrom: '2026-11-29',
+        gmtStartTo: '2026-12-29',
+      },
+    },
+  );
+  assert.deepEqual(buildWmsDatasetQueries('boostware'), {});
+});
+
+test('Miaoshou findings are provider scoped and do not inherit Boostware gaps', () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(
+      path.join(projectRoot, 'config', 'wms', 'providers', 'miaoshou_erp.json'),
+      'utf8',
+    ),
+  );
+  const profile = resolveWmsMaintenanceProfile('miaoshou_erp', manifest);
+  const fullSnapshots = profile.snapshotDatasets.map((dataset) => ({
+    dataset,
+    status: 'succeeded',
+    complete_pagination: true,
+    last_success_at: freshAt,
+  }));
+  fullSnapshots.find((item) => item.dataset === 'warehouse').status = 'failed';
+  const findings = buildWmsFindings({
+    now,
+    providerCode: profile.providerCode,
+    snapshotDatasets: profile.snapshotDatasets,
+    rootDatasets: profile.rootDatasets,
+    reconciliationKinds: profile.reconciliationKinds,
+    fullSnapshots,
+    reconciliations: [{
+      reconciliation_kind: 'inventory',
+      status: 'succeeded',
+    }],
+  });
+  assert.deepEqual(
+    findings.map((item) => item.dedupeKey),
+    ['wms:miaoshou_erp:wms_snapshot_failure:warehouse'],
+  );
+  assert.equal(findings[0].evidence.wmsProviderCode, 'miaoshou_erp');
+  assert.equal(
+    findings.some((item) => item.dedupeKey.includes(':merchant')),
+    false,
+  );
+});
+
+test('provider maintenance failure keys stay isolated', () => {
+  const miaoshou = buildWmsMaintenanceFailureFinding('WMS_AUTH_FAILED', {
+    providerCode: 'miaoshou_erp',
+  });
+  const boostware = buildWmsMaintenanceFailureFinding('WMS_AUTH_FAILED');
+  assert.equal(
+    miaoshou.dedupeKey,
+    `wms:miaoshou_erp:${WMS_MAINTENANCE_FAILURE_KEY}`,
+  );
+  assert.equal(miaoshou.evidence.wmsProviderCode, 'miaoshou_erp');
+  assert.equal(boostware.dedupeKey, WMS_MAINTENANCE_FAILURE_KEY);
+});
+
+test('one provider outage does not stop other WMS provider maintenance', async () => {
+  const calls = [];
+  const result = await runWmsMaintenanceProviders({
+    providerCodes: ['miaoshou_erp', 'boostware'],
+    async runProvider({ providerCode }) {
+      calls.push(providerCode);
+      if (providerCode === 'boostware') {
+        const error = new Error('provider unavailable');
+        error.code = 'WMS_AUTH_FAILED';
+        error.maintenanceRunId = 'boostware-run';
+        throw error;
+      }
+      return {
+        ok: true,
+        provider_code: providerCode,
+        maintenance_run_id: 'miaoshou-run',
+        status: 'succeeded',
+      };
+    },
+  });
+  assert.deepEqual(calls, ['boostware', 'miaoshou_erp']);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'partial');
+  assert.equal(result.provider_count, 2);
+  assert.equal(result.failed_provider_count, 1);
+  assert.equal(result.provider_runs[0].error_code, 'WMS_AUTH_FAILED');
+  assert.equal(result.provider_runs[1].maintenance_run_id, 'miaoshou-run');
 });
 
 test('stale WMS maintenance recovery closes only expired running rows', async () => {
@@ -335,6 +496,88 @@ test('WMS snapshots use one bounded queue without losing dataset results', async
     output.snapshots.map((item) => item.dataset),
     ['asn', 'warehouse', 'product', 'outbound_order'],
   );
+});
+
+test('overlapping provider maintenance skips a locked dataset without failure', async () => {
+  const runtime = {
+    manifest: { rateLimit: { maxConcurrency: 1 } },
+    syncService: {
+      syncSnapshot: async () => {
+        const error = new Error('already running');
+        error.code = 'WMS_SYNC_IN_PROGRESS';
+        throw error;
+      },
+      refreshDetail: async () => {
+        throw new Error('detail must not run');
+      },
+    },
+  };
+  const output = await collectWmsData({
+    pool: { query: async () => ({ rows: [] }) },
+    runtime,
+    sourceAccountId: 'source-1',
+    datasets: ['asn'],
+    refreshDetails: false,
+  });
+  assert.equal(output.ok, true);
+  assert.deepEqual(output.failures, []);
+  assert.deepEqual(output.skips, [{
+    phase: 'snapshot',
+    dataset: 'asn',
+    code: 'WMS_SYNC_IN_PROGRESS',
+  }]);
+});
+
+test('provider-specific datasets receive their declared snapshot query', async () => {
+  const calls = [];
+  const runtime = {
+    manifest: {
+      rateLimit: { maxConcurrency: 1 },
+      datasets: {
+        warehouse: {},
+        turnover_stat: {},
+      },
+    },
+    syncService: {
+      syncSnapshot: async ({ dataset, query }) => {
+        calls.push({ dataset, query });
+        return {
+          dataset,
+          createdCount: 1,
+          updatedCount: 0,
+          unchangedCount: 0,
+          failedCount: 0,
+        };
+      },
+      refreshDetail: async () => {
+        throw new Error('detail must not run');
+      },
+    },
+  };
+  const output = await collectWmsData({
+    pool: { query: async () => ({ rows: [] }) },
+    runtime,
+    sourceAccountId: 'source-1',
+    datasets: ['warehouse', 'turnover_stat'],
+    detailDatasets: [],
+    datasetQueries: {
+      turnover_stat: {
+        gmtStart: '2026-11-29',
+        gmtEnd: '2026-12-29',
+      },
+    },
+  });
+  assert.equal(output.ok, true);
+  assert.deepEqual(calls, [
+    { dataset: 'warehouse', query: {} },
+    {
+      dataset: 'turnover_stat',
+      query: {
+        gmtStart: '2026-11-29',
+        gmtEnd: '2026-12-29',
+      },
+    },
+  ]);
 });
 
 test('WMS detail refresh shares workers across datasets', async () => {
