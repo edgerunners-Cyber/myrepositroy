@@ -14,7 +14,7 @@
 - WMS 维护逐个枚举已启用 provider，各自写运行、发现项和工单，一个 provider 失败
   不阻断另一个。
 - Boostware 全量同步用 dataset 独占锁，详情补数用 dataset 共享锁加 record 独占锁；
-  每轮最多有序补 24 条详情，降低 15 分钟租约超时和积压饥饿。
+  每轮最多有序补 96 条详情，降低 15 分钟租约超时和积压饥饿。
 - Parquet 扩展为 43 表，其中 WMS 28 表；Provider/账号/区域隔离并经过隐私和哈希
   验证。
 - `wms:capabilities` 按 Provider 输出读取/写入能力、固定阻塞码、数据量、待审项

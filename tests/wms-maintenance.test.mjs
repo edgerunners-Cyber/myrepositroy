@@ -237,7 +237,7 @@ test('Boostware maintenance bounds and round-robins detail backlog', async () =>
     ),
   );
   const profile = resolveWmsMaintenanceProfile('boostware', manifest);
-  assert.equal(profile.detailBatchLimit, 24);
+  assert.equal(profile.detailBatchLimit, 96);
   const calls = [];
   const runtime = {
     manifest: { rateLimit: { maxConcurrency: 2 } },
