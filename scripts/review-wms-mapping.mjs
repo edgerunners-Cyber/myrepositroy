@@ -60,6 +60,7 @@ async function main() {
           'source-account-id',
           defaults.sourceAccountId,
         ),
+        providerCode: defaults.providerCode,
       });
       process.stdout.write(
         `${JSON.stringify({ ok: true, proposed_count: mappings.length, mappings })}\n`,

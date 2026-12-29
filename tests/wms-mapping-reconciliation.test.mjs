@@ -196,6 +196,7 @@ test('exact WMS candidate generation is unique, read-only and never auto-approve
   await service.proposeExactSkuMappings({
     shopId: 'shop-1',
     sourceAccountId: '00000000-0000-0000-0000-000000000001',
+    providerCode: 'boostware',
   });
   await service.proposeExactOrderLinks({
     shopId: 'shop-1',
@@ -208,6 +209,8 @@ test('exact WMS candidate generation is unique, read-only and never auto-approve
 
   const [sku, order, shipment] = queries.map((item) => item.sql);
   assert.equal(queries.length, 3);
+  assert.equal(sku.includes("'boostware'"), false);
+  assert.equal(queries[0].params[2], 'boostware');
   assert.equal(sku.includes('matched_value'), false);
   assert.equal(sku.includes("'approved'"), true);
   assert.match(sku, /tiktok_candidate_count = 1[\s\S]*wms_candidate_count = 1/);

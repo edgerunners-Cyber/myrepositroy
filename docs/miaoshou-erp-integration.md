@@ -103,6 +103,20 @@ npm run wms:miaoshou:write-workflow -- execute `
 
 当前提交没有创建真实执行计划，妙手真实写入仍为 0。
 
+## 与其他模块的对接
+
+- 来源与调度：`miaoshou-erp-sg.miaoshou.warehouse_core.read` 小时任务已启用并真实成功。
+- 映射：已按精确 SKU 规则生成 70 条 `miaoshou_erp` 提案，全部为 proposed，未自动批准。
+- 库存权威：已为当前 2 个有库存仓生成 sellable 提案，全部为 proposed，未自动批准。
+- 对账：已执行妙手 inventory 对账，运行成功；因为批准映射和库存权威均为 0，结果保持
+  `unmapped_tiktok_sku` / `unmapped_wms_sku`，没有自动调平。
+- 运维台：按 Provider 显示 Boostware 与妙手各自的仓、SKU、库存、辅助数据、映射、
+  权威、失败、写计划与最近成功时间。
+- 写计划：`wms.controlled_write_plan` / `wms.controlled_write_event` 与 provider、
+  source account、审批和执行台账关联。
+- 原始对象：所有妙手 raw fetch 引用均落在
+  `data/wms-encrypted/miaoshou_erp/`。
+
 ## 验证
 
 ```powershell

@@ -65,6 +65,7 @@
     "wms:mapping": "node scripts/review-wms-mapping.mjs",
     "wms:mapping:audit": "node scripts/audit-wms-mapping-state.mjs",
     "wms:reconcile": "node scripts/reconcile-wms.mjs",
+    "wms:authority:propose": "node scripts/propose-wms-inventory-authority.mjs",
     "wms:maintain": "node scripts/maintain-wms.mjs",
     "wms:scope": "node scripts/manage-wms-shop-scope.mjs",
     "wms:provider:onboard": "node scripts/manage-wms-onboarding.mjs",
