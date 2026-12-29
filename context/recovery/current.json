@@ -3,7 +3,7 @@
   "task_id": "TASK-P1B-AD-002",
   "status": "operational-with-external-blockers",
   "objective": "Run the SG single-store data platform with every customer- and finance-external module implemented and verified.",
-  "phase": "miaoshou-erp-warehouse-core-active",
+  "phase": "miaoshou-erp-expanded-reads-write-catalog",
   "completed": [
     "official categories, brands, and promotion reference snapshots collected",
     "product, SKU, video, diagnosis, opportunity, coupon, and listing prerequisite projections collected",
@@ -15,20 +15,24 @@
     "isolated WMS provider onboarding ledger, service, CLI, state gates and provider-scoped vaults implemented",
     "Miaoshou ERP MCP integrated as a provider distinct from Boostware with separate account and DPAPI vault",
     "Miaoshou warehouse, SKU and self-operated inventory read-only collection running hourly with external writes 0",
-    "Miaoshou package capability explicitly unsupported after proving an official deep-pagination defect"
+    "Miaoshou package capability explicitly unsupported after proving an official deep-pagination defect",
+    "Miaoshou stock movement, turnover, supplier and purchase order safe projections collected",
+    "20 Miaoshou warehouse write tools cataloged with exact-plan, independent-approval, single-send and readback requirements"
   ],
   "pending": [
     "historical order price detail backfill continues from the missing queue under the hourly read-only schedule",
-    "Miaoshou package and other non-warehouse read tools remain disabled pending reliable scoped pagination",
+    "Miaoshou package and sales/order/after-sales read tools remain disabled pending reliable scoped pagination",
+    "20 cataloged Miaoshou write tools still need per-tool readback contracts and approved sender implementation",
     "rotate the Miaoshou MCP key because it appeared in a user screenshot, then update DPAPI through hidden input",
     "customer service and finance remain intentionally frozen by user scope"
   ],
   "verification": [
-    "npm test: 463 total, 462 passed, 1 skipped, 0 failed",
+    "npm test: 464 total, 463 passed, 1 skipped, 0 failed",
     "source catalog 2026-12-29.4: 4 connectors, 55 capabilities, 36 enabled reads, 0 external writes",
     "schedule catalog 2026-12-29.4: 40 tasks, 14 enabled; Miaoshou hourly run succeeded",
-    "Miaoshou real read-only probe verified MCP protocol 2025-03-26, 3 warehouses, 205 SKU and 201 inventory rows",
-    "Miaoshou verification passed 11 checks; normalized projection privacy scan returned 0 violations",
+    "Miaoshou real read-only probe verified MCP protocol 2025-03-26 with 3 warehouses, 205 SKU, 201 inventory, 105 movements, 62 turnover, 17 suppliers and 1 purchase order",
+    "Miaoshou verification passed all checks; normalized projection privacy scan returned 0 violations",
+    "write catalog: 20 capabilities, 11 critical, 8 high and 1 medium; automatic execution false",
     "raw fetch objects use the Miaoshou provider-scoped encrypted path",
     "Boostware WMS verification remains green and provider separation is enforced",
     "context audit: 0 errors and 0 warnings"
@@ -43,10 +47,11 @@
     "global category rules endpoint returned a permission error for the current SG authorization",
     "additional Campaign fields require live schema revalidation",
     "Miaoshou package list pagination cannot be proven complete without shop/platform scoping",
+    "real Miaoshou writes remain zero until each tool has an exact readback and recovery contract",
     "plaintext MCP key was exposed in the provided screenshot and should be rotated"
   ],
-  "next_action": "Keep the Miaoshou hourly warehouse-core schedule and Boostware separate; rotate and securely re-register the MCP key, then address package scoping and additional read-only tools only after completeness can be proven.",
-  "updated_at": "2026-12-29T06:33:20.322Z",
-  "latest_commit": "be415453e7ad5a7898f863b111c8c6f68a79046c",
-  "integrity_sha256": "7f574f8e6213dad4376a6c411e3671c5735f8c1ed89585d46fe0c5d9be80217b"
+  "next_action": "Keep expanded Miaoshou reads scheduled and Boostware separate; implement controlled write plans, approvals, single-send execution, official readback and outcome recovery for the 20 cataloged write capabilities, then address scoped package/sales/after-sales reads.",
+  "updated_at": "2026-12-29T06:41:03.520Z",
+  "latest_commit": "fde442b7fde48c520245573d9eac07c6d44d80a3",
+  "integrity_sha256": "f453f871a2332f5e65373c19585b885fb6b4b2dcdf4d299c30ab8613b1fa6243"
 }
