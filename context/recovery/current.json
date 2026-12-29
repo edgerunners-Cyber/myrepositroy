@@ -14,7 +14,8 @@
     "all non-customer/non-finance module verification, migrations, tests, and live runtime checks",
     "project-local TikTok Ads MCP URL and CONNECT proxy bypass poisoned system DNS",
     "official OAuth completed; real MCP probe and read-only report collection succeeded",
-    "Ads report schedule recovered with zero attempts and stale operations cleared"
+    "Ads report schedule recovered with zero attempts and stale operations cleared",
+    "all Node scheduled tasks run through a hidden wrapper with no terminal popup"
   ],
   "pending": [
     "read live schema before enabling additional Campaign fields not yet approved",
@@ -31,7 +32,8 @@
     "official TikTok MCP probe: OK, 22 authorized advertisers",
     "real read-only Ads reports: 6 scopes advanced, 0 failed",
     "scheduled Ads report run succeeded; attempts reset to 0",
-    "operations: 18 fresh, 0 late, 2 frozen customer-service never, 1 waiting P2"
+    "operations: 18 fresh, 0 late, 2 frozen customer-service never, 1 waiting P2",
+    "hidden task wrapper verified: worker LastResult=0, operator API listening, WindowsTerminal count 0"
   ],
   "agent_status": [
     "three audit routes completed",
@@ -42,7 +44,7 @@
     "additional Campaign fields require live schema revalidation"
   ],
   "next_action": "Continue read-only production monitoring; before any real Ads write revalidate the live official schema and require a separately approved exact plan; keep customer service, finance, automatic stop, and arbitrary tool execution frozen.",
-  "updated_at": "2026-12-29T04:36:14.429Z",
-  "latest_commit": "439400405893f0a1cc4605ec90d5becc511e7bf1",
-  "integrity_sha256": "17e778c13452fb936432c6d5a86750ca5e140ce501b856bded1ca4b3e74a349e"
+  "updated_at": "2026-12-29T05:27:46.820Z",
+  "latest_commit": "808680263aef41ab26cf302f0484b9ebff971935",
+  "integrity_sha256": "a6eb8f728de6e7ffb68b21321bf39f2f2c9e6d84ca4dcd99017c008b62ab432a"
 }

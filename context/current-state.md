@@ -15,6 +15,9 @@
 
 - 双 Worker 每分钟运行：`TikTokControlPlaneWorker1m` 跑快速控制面，
   `TikTokSchedulingRuntime1m` 跑租约调度；最近控制面运行成功。
+- 控制面、调度、自动发布和审批 API 四个计划任务通过
+  `scripts/run-hidden.vbs` 隐藏运行；验收无 `WindowsTerminal` 弹窗，
+  Worker `LastResult=0`，审批 API 仍正常监听。
 - `TikTokSystemAutoPublish15m` 仅在全量验证、无重叠、无 `outcome_unknown`、
   外部写入 0 且推送完成后恢复 `Ready`。旧 `TikTokWmsMaintain15m` 保持
   `Disabled`，WMS 只有统一运行时一个所有者。
