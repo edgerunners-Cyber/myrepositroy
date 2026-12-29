@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { WmsMappingService } from '../lib/wms/core/mapping-service.mjs';
+import { auditWmsMappingState } from '../lib/wms/core/mapping-audit.mjs';
 import {
   auditWmsConnectionCoverage,
   normalizeConnectionCoverage,
@@ -226,6 +227,119 @@ test('exact WMS candidate generation is unique, read-only and never auto-approve
   assert.match(shipment, /t\.package_id = w\.marketplace_package_id/);
   assert.match(shipment, /status IN \([\s\S]*'proposed', 'approved', 'rejected', 'retired'/);
   assert.match(shipment, /'proposed',[\s\S]*now\(\)/);
+});
+
+test('pending mapping review scopes external links to one current WMS source account', async () => {
+  const calls = [];
+  const sourceAccountId = '00000000-0000-0000-0000-000000000001';
+  const service = new WmsMappingService({
+    pool: {
+      connect: async () => ({}),
+      query: async (sql, params = []) => {
+        calls.push({ sql, params });
+        return { rows: [] };
+      },
+    },
+  });
+
+  const result = await service.listPending({
+    shopId: 'shop-1',
+    sourceAccountId,
+    limit: 1000,
+  });
+  assert.equal(calls.length, 3);
+  const linksQuery = calls.find(({ sql }) =>
+    sql.includes('FROM wms.external_record_link link'));
+  assert.deepEqual(linksQuery.params, ['shop-1', sourceAccountId, 500]);
+  assert.match(linksQuery.sql, /current_record\.source_account_id = \$2::uuid/);
+  assert.match(linksQuery.sql, /other_record\.source_account_id <> \$2::uuid/);
+  assert.match(linksQuery.sql, /FROM wms\.outbound_order_current_v1/);
+  assert.match(linksQuery.sql, /FROM wms\.shipment_package_current_v1/);
+  assert.match(linksQuery.sql, /current_record\.marketplace = 'TIKTOK'/);
+  assert.equal(
+    result.externalRecordLinksScope,
+    'unique_current_wms_source_account_only',
+  );
+
+  const beforeStatusQuery = calls.length;
+  await service.listExternalRecordLinkStatuses({
+    shopId: 'shop-1',
+    sourceAccountId,
+  });
+  const statusCalls = calls.slice(beforeStatusQuery);
+  assert.equal(statusCalls.length, 1);
+  assert.deepEqual(statusCalls[0].params, ['shop-1', sourceAccountId]);
+  assert.match(statusCalls[0].sql, /GROUP BY link\.status/);
+  assert.match(statusCalls[0].sql, /other_record\.source_account_id <> \$2::uuid/);
+});
+
+test('mapping state audit supports provider selection without unscoped links', async () => {
+  const calls = [];
+  const sourceAccountId = '00000000-0000-0000-0000-000000000002';
+  const pool = {
+    query: async (sql, params = []) => {
+      calls.push({ sql, params });
+      if (sql.includes('FROM wms.source_account')) {
+        return {
+          rowCount: 1,
+          rows: [{
+            source_account_id: sourceAccountId,
+            provider_code: 'miaoshou_erp',
+          }],
+        };
+      }
+      if (sql.includes('FROM meta.authorized_shop')) {
+        return { rowCount: 1, rows: [{ shop_id: 'shop-1' }] };
+      }
+      return { rowCount: 0, rows: [] };
+    },
+  };
+
+  const result = await auditWmsMappingState({
+    pool,
+    providerCode: 'miaoshou_erp',
+  });
+  assert.equal(result.provider_code, 'miaoshou_erp');
+  assert.equal(result.source_account_id, sourceAccountId);
+  assert.equal(result.shop_id, 'shop-1');
+  assert.equal(
+    result.external_record_link_scope,
+    'unique_current_wms_source_account_only',
+  );
+  assert.equal(
+    calls.some(({ sql }) => sql.includes("provider_code = 'boostware'")),
+    false,
+  );
+  assert.equal(
+    calls.every(
+      ({ sql }) =>
+        /\bSELECT\b/.test(sql)
+        && !/\b(INSERT|UPDATE|DELETE|MERGE|TRUNCATE)\b/.test(sql),
+    ),
+    true,
+  );
+
+  const providerScoped = calls.filter(
+    ({ sql }) =>
+      sql.includes('FROM wms.channel_catalog_mapping')
+      || sql.includes('FROM wms.inventory_authority')
+      || sql.includes('FROM wms.review_event'),
+  );
+  assert.equal(providerScoped.length, 3);
+  assert.equal(
+    providerScoped.every(
+      ({ sql, params }) =>
+        sql.includes('provider_code = $3')
+        && params[2] === 'miaoshou_erp',
+    ),
+    true,
+  );
+
+  const linksQuery = calls.find(({ sql }) =>
+    sql.includes('FROM wms.external_record_link link')
+    && sql.includes('GROUP BY link.status'));
+  assert.deepEqual(linksQuery.params, ['shop-1', sourceAccountId]);
+  assert.match(linksQuery.sql, /other_record\.source_account_id <> \$2::uuid/);
 });
 
 test('connection coverage is counts-only and audit performs SELECT queries only', async () => {

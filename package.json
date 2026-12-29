@@ -72,6 +72,7 @@
     "wms:provider:onboard": "node scripts/manage-wms-onboarding.mjs",
     "wms:miaoshou:probe": "node scripts/probe-miaoshou-erp.mjs",
     "wms:miaoshou:collect": "node scripts/collect-miaoshou-erp.mjs",
+    "wms:miaoshou:rotate-key": "node scripts/rotate-miaoshou-mcp-key.mjs",
     "wms:miaoshou:verify": "node scripts/verify-miaoshou-erp.mjs",
     "wms:miaoshou:writes": "node scripts/manage-miaoshou-write-capabilities.mjs",
     "wms:miaoshou:write-workflow": "node scripts/manage-miaoshou-write-workflow.mjs",

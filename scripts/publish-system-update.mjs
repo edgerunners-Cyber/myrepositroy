@@ -207,6 +207,7 @@ function node(args, label, projectRoot = root) {
     execFileSync(process.execPath, args, {
       cwd: projectRoot,
       encoding: 'utf8',
+      env: gitEnvironment(),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
   } catch (error) {

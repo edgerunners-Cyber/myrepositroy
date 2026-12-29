@@ -164,6 +164,8 @@ npm run wms:miaoshou:write-workflow -- reconcile `
 
 - 来源与调度：`miaoshou-erp-sg.miaoshou.warehouse_core.read` 小时任务已启用并真实成功。
 - 映射：已按精确 SKU 规则生成 77 条 `miaoshou_erp` 提案，全部为 proposed，未自动批准。
+  审阅与状态审计按 provider/source account 隔离；可用
+  `npm run wms:mapping:audit -- --provider-code=miaoshou_erp` 只读核对。
 - 库存权威：已为当前 2 个有库存仓生成 sellable 提案，全部为 proposed，未自动批准。
 - 对账：已执行妙手 inventory 对账，运行成功；因为批准映射和库存权威均为 0，结果保持
   `unmapped_tiktok_sku` / `unmapped_wms_sku`，没有自动调平。妙手库存以稳定
@@ -206,6 +208,14 @@ npm run wms:miaoshou:verify
 ## 密钥轮换
 
 截图中曾出现明文 MCP 密钥。当前密钥只存在于截图和隐藏 DPAPI，项目不接受把密钥写入
-其他位置。建议在妙手后台轮换该密钥，然后通过本机隐藏输入更新 DPAPI；不要把新密钥
-发送到聊天或普通文件。轮换后重新运行 `wms:miaoshou:probe` 和
-`wms:miaoshou:verify`。
+其他位置。在妙手后台轮换该密钥后，在本机交互终端执行：
+
+```powershell
+npm run wms:miaoshou:rotate-key
+npm run wms:miaoshou:probe
+npm run wms:miaoshou:verify
+```
+
+轮换命令只接受本机 TTY 隐藏输入，界面仅显示 `*`，密钥经 stdin 进入现有 DPAPI
+保护流程并保留旧密文历史。不要把新密钥发送到聊天、命令行参数、环境变量、普通文件
+或日志。轮换后必须重新运行探针和验证。

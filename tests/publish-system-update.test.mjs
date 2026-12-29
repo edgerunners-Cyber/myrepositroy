@@ -7,6 +7,7 @@ import test from 'node:test';
 import {
   runSystemPublish,
   systemGitExecutable,
+  validateProject,
 } from '../scripts/publish-system-update.mjs';
 
 function git(projectRoot, args) {
@@ -187,4 +188,39 @@ test('existing valid unpushed commits are validated before push', (t) => {
     git(projectRoot, ['rev-parse', 'origin/main']),
     git(projectRoot, ['rev-parse', 'HEAD']),
   );
+});
+
+test('validation child tests inherit the resolved Git PATH', (t) => {
+  const fixtureRoot = fs.mkdtempSync(
+    path.join(process.cwd(), '.autopublish-test-'),
+  );
+  const projectRoot = path.join(fixtureRoot, 'repo');
+  fs.mkdirSync(projectRoot);
+  t.after(() =>
+    fs.rmSync(fixtureRoot, { recursive: true, force: true }),
+  );
+  writeFile(
+    projectRoot,
+    'tests/git-path.test.mjs',
+    [
+      "import assert from 'node:assert/strict';",
+      "import { execFileSync } from 'node:child_process';",
+      "import test from 'node:test';",
+      '',
+      "test('git resolves in validation child process', () => {",
+      "  const version = execFileSync('git', ['--version'], { encoding: 'utf8' });",
+      '  assert.match(version, /^git version /);',
+      '});',
+      '',
+    ].join('\n'),
+  );
+  writeFile(projectRoot, 'scripts/context-audit.mjs', "process.exit(0);\n");
+
+  const originalPath = process.env.PATH;
+  process.env.PATH = 'C:\\Windows\\System32;C:\\Windows';
+  try {
+    validateProject(projectRoot);
+  } finally {
+    process.env.PATH = originalPath;
+  }
 });
