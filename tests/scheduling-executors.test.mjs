@@ -14,6 +14,9 @@ const EXPECTED_TASKS = [
   'tiktok-ads-sg.ads.identity.read',
   'tiktok-ads-sg.ads.report.read',
   'tiktok-shop-sg.shop.after_sales.read',
+  'tiktok-shop-sg.shop.commerce_catalog_policy.read',
+  'tiktok-shop-sg.shop.commerce_intelligence.read',
+  'tiktok-shop-sg.shop.commerce_operations.read',
   'tiktok-shop-sg.shop.orders.read',
   'tiktok-shop-sg.shop.packages.read',
   'tiktok-shop-sg.shop.products.read',
@@ -28,6 +31,10 @@ test('controlled collector allowlist maps only implemented read tasks', () => {
   );
   assert.equal(
     CONTROLLED_COLLECTOR_TASKS.includes('tiktok-shop-sg.shop.returns.read'),
+    false,
+  );
+  assert.equal(
+    CONTROLLED_COLLECTOR_TASKS.includes('tiktok-shop-sg.shop.product_performance.read'),
     false,
   );
   assert.equal(

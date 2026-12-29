@@ -32,6 +32,18 @@ const BINDINGS = Object.freeze({
     script: 'scripts/collect-after-sales.mjs',
     args: [],
   },
+  'tiktok-shop-sg.shop.commerce_intelligence.read': {
+    script: 'scripts/collect-commerce-intelligence.mjs',
+    args: [],
+  },
+  'tiktok-shop-sg.shop.commerce_catalog_policy.read': {
+    script: 'scripts/collect-commerce-catalog-policy.mjs',
+    args: [],
+  },
+  'tiktok-shop-sg.shop.commerce_operations.read': {
+    script: 'scripts/collect-commerce-operations.mjs',
+    args: ['--lookback-days=30', '--order-limit=250', '--backfill=true'],
+  },
   'tiktok-shop-sg.shop.orders.read': {
     script: 'scripts/collect-orders.mjs',
     args: ['--incremental', '--lookback-minutes=1440'],

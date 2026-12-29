@@ -54,7 +54,9 @@ npm run postgres:migrate
 
 ## 主要能力
 
-- Shop、订单、售后、包裹、Tracking、商品、SKU 与库存只读采集和版本化。
+- Shop、订单、售后、包裹、Tracking、商品、SKU 与库存只读采集和版本化；
+  商品/SKU/视频表现、诊断、机会、Coupon、类目属性规则、订单价格明细、配送
+  选项、运费模板和可合并包裹已接入版本化投影。
 - Ads 官方只读采集、受控工作流、日报/周报、审批与官方回读边界。
 - Boostware 多服务商 WMS 只读同步、映射、对账、Webhook 和维护工单。
 - PostgreSQL 租约调度、控制面 Worker、本地审批 API 与自动发布门禁。

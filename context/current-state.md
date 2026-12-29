@@ -24,26 +24,37 @@
 - 本地审批 API 由 `TikTokControlPlaneOperatorApi` 启动，仅监听
   `127.0.0.1:3210`；2026-12-29 已恢复为 `Running`，根页返回 200、`no-store`
   且带 CSP。审批页不是外部写授权。
-- 统一调度目录 `2026-12-29.1`：20 项中目录为 10 个 enabled、2 个 blocked、
-  8 个 planned。运行态为 10 个 `scheduled`、2 个 `blocked`、8 个 `planned`、
-  0 个运行/退避/`outcome_unknown`，外部写入 0。仅客服 2 项目录阻塞。
+- 来源目录 `2026-12-29.3`：50 个能力、32 个启用只读能力、2 个权限阻塞。
+  调度目录 36 项：13 个 enabled、2 个 blocked、21 个 planned；13 个启用
+  任务按租约运行，商品情报、类目策略与运营采集均由调度运行时真实成功，
+  0 外部写入。客服 2 项目录阻塞，其余 planned 为派生或未开放能力。
 - Ads 客户端提供官方 MCP URL、DoH 地址解析和项目内 CONNECT 代理，绕过污染
   DNS 且不修改 Codex config；OAuth 已重新授权。真实只读报表 6/6 推进，调度
   Worker 运行 `19cb6f3b-a76c-44bb-a5d7-0f93a36d0fba` 成功，尝试数归零。
-- 运维当前 18 条流 `fresh`、0 `late`、2 条 `never`、0 `failed`；仅剩 1 个
-  客服 scope `waiting_decision` P2 工单，Ads 失败/过期工单已自动关闭。
+- 运维当前 22 条流 `fresh`、0 `late`、2 条 `never`、0 `failed`；完整性
+  findings 0。仅剩 1 个客服 scope `waiting_decision` P2 工单，Ads 和本轮
+  商品接入问题均已验证关闭。
 
 ## 数据与发布
 
 - Parquet 经 staging、严格校验、不可变目录、注册和原子 `latest.json` 切换；
   失败不得推进权威指针。保留仅删除已注册、过期、非当前且满足最小版本数的
   目录。
-- 最近权威发布 `current-20261228T094534320Z`：12 表、150,642 行、
-  60,499,021 字节，`fresh`。A1 Parquet 明确排除财务域。
+- 权威 Parquet 已扩展至商品经营指标、商品诊断和商品运营辅助快照；本轮发布
+  `current-20261229T055455493Z`：15 表、190,780 行、75,037,447 字节，
+  `fresh`。A1 Parquet 明确排除财务域。
 - 维护按固定顺序取得两个 PostgreSQL advisory lock；锁竞争记录后跳过，解锁
   异常销毁连接。完整快照才对账删除；partial、身份不完整或空快照 fail-closed。
 - 数据库连接正常，开放质量异常 0；本次复核订单 24,555、商品 1,726、SKU
   4,632，均有版本历史。
+- 参考快照：类目 1,975、品牌 10,000、促销 465。当前 25 个商品叶子类目已有
+  v2 属性和规则，共 347 个属性定义、225 个规则组。
+- 经营投影已接入商品/SKU/视频表现、诊断、机会、Coupon 和发布前置检查；
+  媒体 URL、创作者身份、诊断文案和 Coupon 码不入普通投影。
+- 订单价格明细覆盖最近 80 单并按缺失队列回填至 420 单；6 仓配送范围已采集，
+  WAREHOUSE 选项 5、PRODUCT 选项 0；运费模板与可合并包裹当前均为 0。
+- 供应链只读总览：1,724 SKU × 1 仓，在库 8,399、可售 8,216、占用 13、
+  隔离 170；成本与利润仍为 `NULL`。
 
 ## SG 单店 Ads
 
@@ -52,24 +63,14 @@
   `8647084055408379024`，`is_gmv_max_available=true`。旧 Ads 账户只留历史。
 - Identity item-time 游标只恢复已处理至少一个 item 页的 checkpoint；空页且
   `has_more=true` 的契约异常与 `identity_unavailable` 分别保留证据。
-- 受控工作流已实现 Campaign 创建、停投、恢复、永久删除、预算/ROAS 调整，
-  以及 Creative Boost
-  和 Max Delivery Session 生命周期，并支持 Campaign 恢复与已停投 Campaign
-  永久删除。真实写入必须满足精确计划、独立审批、计划 SHA-256、本次现金门禁、
-  单次发送台账和官方回读；当前真实写入 0。
-- Creative Boost 创建按 `budget * planned_days` 计算现金敞口。迁移 `051`
-  已修正 PostgreSQL `planned_days` 约束；真实事务冒烟验证创建、更新、删除，
-  回滚后残留 0 行。
-- 迁移 `052`/`053` 登记完整受控生命周期和控制更新物化。批准预算/ROAS 控制
-  请求只生成本地 update 草稿，不自动发送；Campaign 恢复、删除、Max Delivery
-  与控制草稿均纳入同一事务回滚烟测。
-- `monitor-cycle` 只调用 `gmv_max_report_get`，要求精确 Campaign 绑定，保存
-  响应哈希并刷新日报，外部写为 `false`。官方成本、净成本和收入不等于已核验
-  现金消耗。
-- Campaign info/entity 监控适配状态、预算、Target ROI 和自动预算标志；Direct
-  BC 账户现金工具保持作用域不可用缺口，不伪造 Campaign 现金。
-- Direct BC 的余额/交易接口返回 `40002 Invalid Business Center type.`；现金
-  仍需账单导出或财务对账。
+- 受控工作流覆盖 Campaign、Creative Boost 和 Max Delivery 生命周期，以及
+  预算/ROAS 调整。真实发送仍须精确计划、独立审批、计划哈希、现金门禁、单次
+  发送和官方回读；当前真实写入 0。
+- Creative Boost 按 `budget * planned_days` 计现金敞口；`051`–`053` 生命周期、
+  控制草稿和事务回滚冒烟已通过，批准控制请求不自动发送。
+- `monitor-cycle` 仅读绑定 Campaign 的官方报表并保存哈希；官方成本不等于
+  现金消耗。Direct BC 返回 `40002 Invalid Business Center type.`，现金仍需
+  账单导出或财务对账。
 
 ## 仓库域（多服务商 WMS）
 
@@ -103,22 +104,19 @@
   核验的额外 Campaign 配置字段。真实广告发送前仍须完成 OAuth 并重读
   schema；本地实现不构成发送授权。
 - 真实成本、人工、仓储、到账和完整客服系统仍不属于当前闭环。
+- 商品全局类目规则接口实测返回 `36009004`，当前 SG 授权不可用；不影响普通
+  叶子类目属性与规则。卖家运费模板和可合并包裹当前业务结果为 0，不伪造记录。
 
 ## 上下文恢复
 
-- 聊天压缩检查点必须绑定实际 `SessionCwd`，使用
-  `D:\codex\agents\context-bridge\update-checkpoint.js --cwd ... --file ...`；
-  不得绑定项目根目录。
-- 新会话或压缩后先读取 hook 注入的恢复检查点，再手动完整读取项目
-  `AGENTS.md`、`TIMEOFF.md`、`README.md`，并用 Git、任务和运行证据核对。
-- `context/recovery/current.json` 与 `npm run context:recover` 是仓库状态
-  辅助工具，不替代 SessionCwd 聊天恢复。检查点限制 12 KiB，校验 schema、
-  隐私、严格时间、稳定 JSON 哈希、Git 历史关系和原子写入。
+- 聊天检查点绑定实际 `SessionCwd`；新会话先读 hook 检查点和项目入口文档，
+  再用 Git、任务与证据核对。`context/recovery/current.json` 仅辅助仓库恢复，
+  限制 12 KiB，并校验 schema、隐私、时间、稳定哈希和 Git 关系。
 
 ## 最近验证
 
 - 上下文检查点 20 项通过：隐私、严格日期、篡改、超限、重命名、Git、审计和打包。
 - Ads 58 项通过；迁移 `051`–`053` 和 PostgreSQL 冒烟通过：11 计划、9 审批、
   9 模拟执行、2 控制请求/复核，外部副作用无、回滚残留 0。
-- 2026-12-29 最终回归：447 项中 446 通过、1 个需 PostgreSQL 集成环境跳过、
-  0 失败；控制面、调度、WMS 与来源平台定向测试通过。
+- 2026-12-29 最终回归：457 项中 456 通过、1 个 PostgreSQL 集成项跳过、
+  0 失败；Parquet 15 表、190,780 行，运维 22 fresh、2 客服 never、0 failed。

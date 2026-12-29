@@ -185,8 +185,8 @@ test('connector catalog is versioned, complete and excludes secret material', ()
   );
   assert.deepEqual(catalogSummary(), {
     connectorCount: 3,
-    capabilityCount: 34,
-    enabledReadCapabilities: 16,
+    capabilityCount: 50,
+    enabledReadCapabilities: 32,
     blockedReadCapabilities: 2,
     controlledWriteCapabilities: 12,
     disabledCapabilities: 2,
@@ -209,7 +209,7 @@ test('connector catalog rejects duplicates and credential fields', () => {
   );
 
   const duplicateCapability = mutableCatalog();
-  duplicateCapability.connectors[0].capabilities[1].id =
+  duplicateCapability.connectors[0].capabilities.at(-1).id =
     duplicateCapability.connectors[0].capabilities[0].id;
   assert.throws(
     () => validateConnectorCatalog(duplicateCapability),
@@ -325,7 +325,7 @@ test('source platform service publishes once and records read-only runs', async 
   assert.equal(first.releaseId, ids[0]);
   assert.equal(first.catalogSha256, SOURCE_CONNECTOR_CATALOG_SHA256);
   assert.equal(first.connectorCount, 3);
-  assert.equal(first.capabilityCount, 34);
+  assert.equal(first.capabilityCount, 50);
   assert.deepEqual(events, ['BEGIN', 'COMMIT']);
   assert.equal(
     statements.some((sql) => sql.startsWith(
@@ -402,8 +402,8 @@ test('source platform service publishes once and records read-only runs', async 
   assert.equal(snapshot.activeCatalogVersion, SOURCE_CONNECTOR_CATALOG.catalogVersion);
   assert.equal(snapshot.activeCatalogSha256, SOURCE_CONNECTOR_CATALOG_SHA256);
   assert.equal(snapshot.connectorCount, 3);
-  assert.equal(snapshot.capabilityCount, 34);
-  assert.equal(snapshot.enabledReadCapabilities, 16);
+  assert.equal(snapshot.capabilityCount, 50);
+  assert.equal(snapshot.enabledReadCapabilities, 32);
   assert.equal(snapshot.blockedReadCapabilities, 2);
   assert.equal(snapshot.controlledWriteCapabilities, 12);
   assert.equal(snapshot.disabledCapabilities, 2);
@@ -440,7 +440,7 @@ test('worker publishes the catalog idempotently without external writes', async 
   assert.equal(first.catalog.created, true);
   assert.equal(second.catalog.created, false);
   assert.equal(first.catalog.connectorCount, 3);
-  assert.equal(first.catalog.capabilityCount, 34);
+  assert.equal(first.catalog.capabilityCount, 50);
   assert.equal(first.externalWrites, 0);
   assert.equal(second.externalWrites, 0);
 });

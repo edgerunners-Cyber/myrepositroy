@@ -87,19 +87,19 @@ async function run() {
     dependent.dependsOn = [parent.taskId];
 
     const release = await service.publishScheduleCatalog(catalog);
-    assert.equal(release.taskCount, 20);
+    assert.equal(release.taskCount, 36);
     const synced = await runtime.syncTaskSchedules({
       catalog,
       at: at(),
     });
-    assert.equal(synced.inserted, 20);
+    assert.equal(synced.inserted, 36);
     const schedules = await runtime.listSchedules({ limit: 50 });
-    assert.equal(schedules.length, 20);
+    assert.equal(schedules.length, 36);
     assert.equal(schedules.every((row) => row.runtimeState === 'blocked'), true);
     const enabledSchedules = schedules.filter(
       (row) => row.catalogState === 'enabled',
     );
-    assert.equal(enabledSchedules.length, 10);
+    assert.equal(enabledSchedules.length, 13);
     assert.equal(
       enabledSchedules.every(
         (row) => row.skipReason === 'CATALOG_REENABLED_REQUIRES_REQUEUE',
