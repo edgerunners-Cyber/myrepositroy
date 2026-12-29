@@ -3,48 +3,47 @@
   "task_id": "TASK-P1B-AD-002",
   "status": "operational-with-external-blockers",
   "objective": "Run the SG single-store data platform with every customer- and finance-external module implemented and verified.",
-  "phase": "all-local-modules-closed",
+  "phase": "commerce-read-coverage-verified",
   "completed": [
-    "Campaign enable, irreversible delete, Max Delivery create/update/delete, and unified session readback",
-    "control approvals materialize separate budget or ROAS update drafts without sending",
-    "official campaign entity monitoring adapters and explicit account cash gaps",
-    "source catalog 2026-12-29.1 with 12 controlled-write capabilities",
-    "scheduling runtime separated planned tasks from real blocked tasks",
-    "WMS source issue lifecycle, reviewed mapping validation, and non-failing maintenance findings",
-    "all non-customer/non-finance module verification, migrations, tests, and live runtime checks",
-    "project-local TikTok Ads MCP URL and CONNECT proxy bypass poisoned system DNS",
-    "official OAuth completed; real MCP probe and read-only report collection succeeded",
-    "Ads report schedule recovered with zero attempts and stale operations cleared",
-    "all Node scheduled tasks run through a hidden wrapper with no terminal popup"
+    "official categories, brands, and promotion reference snapshots collected",
+    "product, SKU, video, diagnosis, opportunity, coupon, and listing prerequisite projections collected",
+    "25 current leaf-category v2 attributes and rules collected with 347 attribute definitions and 225 rule groups",
+    "recent order price details, warehouse delivery options, shipping templates, and combinable packages integrated",
+    "price details cover all 80 recent orders and backfill queue advanced coverage to 420 orders",
+    "source catalog 2026-12-29.3 has 50 capabilities, 32 enabled read capabilities, and zero external writes",
+    "schedule catalog 2026-12-29.3 has 36 tasks; 13 enabled and 21 planned derived tasks",
+    "commerce intelligence, catalog policy, and operations scheduled runs all succeeded with external writes 0",
+    "commerce projections, ops integrity checks, and Parquet now include new safe versioned datasets",
+    "all Node scheduled tasks continue to run through the hidden wrapper with no terminal popup",
+    "read-only supply-chain overview and WMS verification remain current",
+    "README, commerce governance, current-state, recovery checkpoint, and verification scripts updated"
   ],
   "pending": [
-    "read live schema before enabling additional Campaign fields not yet approved",
+    "historical order price detail backfill continues from the missing queue under the hourly read-only schedule",
     "customer service and finance remain intentionally frozen by user scope"
   ],
   "verification": [
-    "npm test: 447 total, 446 passed, 1 skipped, 0 failed",
-    "control-plane PostgreSQL integration: 11 passed, 73 migrations, temporary DB removed",
-    "scheduling PostgreSQL integration passed with external writes 0",
-    "Ads PostgreSQL smoke passed: 11 plans, 9 approvals, 9 executions, rollback residue 0",
-    "WMS real maintenance succeeded and wms:verify passed all checks",
-    "source, scheduling, control-plane, WMS, Parquet, database, and context audits passed",
-    "startup context bytes 14506 with 0 audit errors and warnings",
-    "official TikTok MCP probe: OK, 22 authorized advertisers",
-    "real read-only Ads reports: 6 scopes advanced, 0 failed",
-    "scheduled Ads report run succeeded; attempts reset to 0",
-    "operations: 18 fresh, 0 late, 2 frozen customer-service never, 1 waiting P2",
-    "hidden task wrapper verified: worker LastResult=0, operator API listening, WindowsTerminal count 0"
+    "npm test: 457 total, 456 passed, 1 skipped, 0 failed",
+    "commerce intelligence: 24 pages, 0 failed profiles, 0 rejected rows",
+    "category policy: 50 requests, 25 categories, 347 attributes, 225 rule groups, 0 failures",
+    "operations: 420 order price details, 6 warehouses, 5 delivery options, empty templates and packages proven",
+    "scheduled runtime: commerce intelligence, catalog policy, and operations succeeded with external writes 0",
+    "operations maintenance: 22 fresh, 0 late, 2 frozen customer-service never, 0 failed, integrity findings 0",
+    "latest Parquet export is fresh: 15 tables, 190,780 rows, 75,037,447 bytes",
+    "context audit: 0 errors and 0 warnings after startup budget reduction"
   ],
   "agent_status": [
-    "three audit routes completed",
+    "WMS inventory gap audit completed without edits",
+    "product content audit identified candidate defects; main agent fixed, collected, and verified",
     "main implementation, review, and acceptance completed"
   ],
   "blockers": [
     "customer service remains frozen and permission-blocked by user scope",
+    "global category rules endpoint returned a permission error for the current SG authorization",
     "additional Campaign fields require live schema revalidation"
   ],
-  "next_action": "Continue read-only production monitoring; before any real Ads write revalidate the live official schema and require a separately approved exact plan; keep customer service, finance, automatic stop, and arbitrary tool execution frozen.",
-  "updated_at": "2026-12-29T05:27:46.820Z",
-  "latest_commit": "808680263aef41ab26cf302f0484b9ebff971935",
-  "integrity_sha256": "a6eb8f728de6e7ffb68b21321bf39f2f2c9e6d84ca4dcd99017c008b62ab432a"
+  "next_action": "Keep the read-only commerce schedules and historical price-detail backfill running; treat empty template/package results as verified zero results, keep customer service and finance frozen, and require a separately approved exact plan plus live schema validation before any real Ads write.",
+  "updated_at": "2026-12-29T05:56:18.080Z",
+  "latest_commit": "be4143bccb3fcd27321da283cb508c201db2ad72",
+  "integrity_sha256": "4393a9a3116501eda4c5f83e1468cd0e23a8fafa0272a3538b1a1b557ff23e0a"
 }
