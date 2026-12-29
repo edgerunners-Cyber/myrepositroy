@@ -2,13 +2,17 @@
 
 ## 先读
 
-1. `project.md`：目标、范围、不做事项。
-2. `../knowledge/index.md`：广告操作、配置、错误和指标问题先查这里。
-3. `current-state.md`：当前阶段、完成项、阻塞、下一步。
-4. `architecture.md`：数据和上下文流向。
-5. `data-sources.md`：事实源及优先级。
-6. `metrics.md`：公式、单位和禁止解释。
-7. `glossary.md`：统一术语。
+1. `recovery/current.json`：压缩或重启后的固定恢复检查点。运行
+   `npm run context:recover`，验证通过后按 `next_action` 继续。
+2. 检查点验证失败时，才按失败项读取对应证据；不要在恢复成功后重复全量扫描。
+3. 重建上下文时依次读取：
+   - `project.md`：目标、范围、不做事项。
+   - `../knowledge/index.md`：广告操作、配置、错误和指标问题先查这里。
+   - `current-state.md`：当前阶段、完成项、阻塞、下一步。
+   - `architecture.md`：数据和上下文流向。
+   - `data-sources.md`：事实源及优先级。
+   - `metrics.md`：公式、单位和禁止解释。
+   - `glossary.md`：统一术语。
 
 ## 按需读取
 
@@ -34,6 +38,11 @@
 
 ## 操作
 
+- `npm run context:recover`：只读取并验证 `recovery/current.json`，校验大小、
+  schema、隐私、完整性哈希和 Git 提交，然后输出紧凑状态与 `next_action`。
+- `npm run context:checkpoint -- --file=<draft>`：从紧凑 JSON 草稿生成检查点。
+  命令自动写入 `updated_at`、当前 `latest_commit` 和 `integrity_sha256`，验证
+  失败时不覆盖旧检查点。
 - `rg -n "主题|错误原文|工具名" knowledge`：先查项目知识库。
 - `npm run context:evidence -- --id=<evidence-id> --detail`：按需查证据详情。
 - `npm run context:evidence -- --id=<evidence-id> --content`：按需读证据原文。

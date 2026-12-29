@@ -5,16 +5,21 @@ PowerShell 7、凭据、隐私和存储规则。
 
 ## 开始任务前
 
-按顺序读取：
+1. 先运行 `npm run context:recover`。它只读取并验证
+   `context/recovery/current.json`；验证通过后按输出中的 `next_action` 继续，
+   不重复扫描整个仓库或上下文。
+2. 只有检查点缺失、损坏、完整性哈希不符、Git SHA 冲突或验证失败时，才读取
+   与该失败对应的证据。
+3. 需要重新建立上下文时，按顺序读取：
 
-1. `D:\codex\AGENTS.md`
-2. 本文件
-3. 广告操作、配置、错误、指标口径或排障任务先读 `knowledge/index.md`，用 `rg`
-   查 `knowledge/` 相关条目
-4. `context/index.md`
-5. `context/current-state.md`
-6. 当前任务文件引用的决策和交接
-7. 仅在需要验证时读取报告中对应的小节
+   - `D:\codex\AGENTS.md`
+   - 本文件
+   - 广告操作、配置、错误、指标口径或排障任务先读 `knowledge/index.md`，用
+     `rg` 查 `knowledge/` 相关条目
+   - `context/index.md`
+   - `context/current-state.md`
+   - 当前任务文件引用的决策和交接
+   - 仅在需要验证时读取报告中对应的小节
 
 不要默认读取全部聊天、全部报告或全部数据库行。
 
@@ -68,11 +73,18 @@ PowerShell 7、凭据、隐私和存储规则。
 - 新决策写入 `decisions/`。
 - 新报告先登记到 `context/evidence-index.json`。
 - 上下文不写入 Token、授权码、Cookie、密码、买家 PII、银行账号或原始载荷。
+- `context/recovery/current.json` 是压缩或重启后的固定恢复入口，最大 12 KiB。
+  它只保存紧凑状态和下一步，不保存聊天全文、长报告、代码、原始数据或凭据。
+- 任务结束前用安全草稿运行
+  `npm run context:checkpoint -- --file=<draft>` 更新检查点，确保
+  `latest_commit`、`updated_at` 和完整性哈希与新状态一致。
 
 ## 快速命令
 
 ```text
 rg -n "错误原文|工具名|指标名" knowledge
+npm run context:recover
+npm run context:checkpoint -- --file=<draft>
 npm run context:audit
 npm run p1a:closure
 npm run context:pack -- --task=TASK-P1A-005
