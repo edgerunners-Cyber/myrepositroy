@@ -3,38 +3,12 @@ import {
   WMS_FULFILLMENT_RECONCILIATION_KINDS,
   WmsReconciliationService,
 } from '../lib/wms/core/reconciliation-service.mjs';
+import { findEnabledWmsContext } from '../lib/wms/operations.mjs';
 
 function optionValue(argv, name, fallback = null) {
   const prefix = `--${name}=`;
   return argv.find((value) => value.startsWith(prefix))?.slice(prefix.length) ??
     fallback;
-}
-
-async function firstEnabledBinding(pool) {
-  const source = await pool.query(
-    `SELECT source_account_id::text
-       FROM wms.source_account
-      WHERE provider_code = 'boostware' AND enabled = true
-      ORDER BY created_at
-      LIMIT 1`,
-  );
-  if (!source.rows[0]) {
-    throw new Error('Enabled Boostware source account not registered');
-  }
-  const shop = await pool.query(
-    `SELECT shop_id
-       FROM meta.authorized_shop
-      WHERE region = 'SG'
-      ORDER BY selected DESC, last_seen_at DESC
-      LIMIT 1`,
-  );
-  if (!shop.rows[0]) {
-    throw new Error('Authorized SG shop not registered');
-  }
-  return {
-    sourceAccountId: source.rows[0].source_account_id,
-    shopId: shop.rows[0].shop_id,
-  };
 }
 
 async function main() {
@@ -54,7 +28,11 @@ async function main() {
   }
   const pool = getPool();
   try {
-    const defaults = await firstEnabledBinding(pool);
+    const defaults = await findEnabledWmsContext(pool, {
+      providerCode: optionValue(argv, 'provider-code', 'boostware'),
+      sourceAccountId: optionValue(argv, 'source-account-id', null),
+      shopId: optionValue(argv, 'shop-id', null),
+    });
     const service = new WmsReconciliationService({ pool });
     const binding = {
       shopId: optionValue(argv, 'shop-id', defaults.shopId),

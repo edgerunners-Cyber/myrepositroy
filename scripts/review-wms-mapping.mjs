@@ -1,5 +1,6 @@
 import { closePool, getPool } from '../lib/postgres.mjs';
 import { WmsMappingService } from '../lib/wms/core/mapping-service.mjs';
+import { findEnabledWmsContext } from '../lib/wms/operations.mjs';
 
 function optionValue(argv, name, fallback = null) {
   const prefix = `--${name}=`;
@@ -23,29 +24,12 @@ function parseEvidence(raw) {
   }
 }
 
-async function firstEnabledBinding(pool) {
-  const result = await pool.query(
-    `SELECT source_account_id::text, external_tenant_id
-       FROM wms.source_account
-      WHERE provider_code = 'boostware' AND enabled = true
-      ORDER BY created_at
-      LIMIT 1`,
-  );
-  const source = result.rows[0];
-  if (!source) {
-    throw new Error('Enabled Boostware source account not registered');
-  }
-  const shop = await pool.query(
-    `SELECT shop_id
-       FROM meta.authorized_shop
-      WHERE region = 'SG'
-      ORDER BY selected DESC, last_seen_at DESC
-      LIMIT 1`,
-  );
-  if (!shop.rows[0]) {
-    throw new Error('Authorized SG shop not registered');
-  }
-  return { sourceAccountId: source.source_account_id, shopId: shop.rows[0].shop_id };
+async function selectedEnabledBinding(pool, argv) {
+  return findEnabledWmsContext(pool, {
+    providerCode: optionValue(argv, 'provider-code', 'boostware'),
+    sourceAccountId: optionValue(argv, 'source-account-id', null),
+    shopId: optionValue(argv, 'shop-id', null),
+  });
 }
 
 async function main() {
@@ -54,7 +38,7 @@ async function main() {
   try {
     const service = new WmsMappingService({ pool });
     if (command === 'pending') {
-      const defaults = await firstEnabledBinding(pool);
+      const defaults = await selectedEnabledBinding(pool, argv);
       const result = await service.listPending({
         shopId: optionValue(argv, 'shop-id', defaults.shopId),
         sourceAccountId: optionValue(
@@ -68,7 +52,7 @@ async function main() {
       return;
     }
     if (command === 'propose') {
-      const defaults = await firstEnabledBinding(pool);
+      const defaults = await selectedEnabledBinding(pool, argv);
       const mappings = await service.proposeExactSkuMappings({
         shopId: optionValue(argv, 'shop-id', defaults.shopId),
         sourceAccountId: optionValue(

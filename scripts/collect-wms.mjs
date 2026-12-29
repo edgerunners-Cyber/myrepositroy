@@ -2,8 +2,9 @@ import { closePool, getPool } from '../lib/postgres.mjs';
 import {
   WMS_SNAPSHOT_DATASETS,
   collectWmsData,
-  findEnabledBoostwareContext,
+  findEnabledWmsContext,
 } from '../lib/wms/operations.mjs';
+import { createWmsRuntime } from '../lib/wms/runtime.mjs';
 
 function optionValue(argv, name, fallback) {
   const prefix = `--${name}=`;
@@ -34,9 +35,20 @@ async function main() {
   }
 
   const pool = getPool();
-  const { sourceAccountId } = await findEnabledBoostwareContext(pool);
+  const providerCode = optionValue(argv, 'provider-code', 'boostware');
+  const selectedSourceAccountId = optionValue(
+    argv,
+    'source-account-id',
+    null,
+  );
+  const { sourceAccountId } = await findEnabledWmsContext(pool, {
+    providerCode,
+    sourceAccountId: selectedSourceAccountId,
+  });
+  const runtime = createWmsRuntime({ pool, providerCode });
   const output = await collectWmsData({
     pool,
+    runtime,
     sourceAccountId,
     datasets,
     refreshDetails,

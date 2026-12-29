@@ -74,15 +74,15 @@
 
 ## 仓库域（多服务商 WMS）
 
-- Boostware 已注册启用，凭据仅在隐藏 DPAPI vault；只读适配器、列表/详情同步、
-  Webhook、映射、对账、运维投影和新鲜度均已接入，新鲜度不依赖 Webhook。
-- 原始响应进 `wms_raw.object`，业务层版本化并保留 `_current_v1`。TikTok 与 WMS
-  库存分开；缺失写 `NULL`；PII、地址、面单、签名 URL 不进入普通表或日志。
-- 仓库写入、面单下载、批量批准禁用。跨来源只认
-  `wms.external_record_link.status='approved'`；库存权威已覆盖 1/1 仓库。
-- WMS 工单纳入开放 error/fatal 来源问题，并按 `last_seen_run_id` 自动解决
-  恢复项。`missing_order_id` 已恢复，WMS 验收通过；人工批准映射按
-  append-only review 核验。
+- Boostware 是唯一启用 WMS，凭据仅在 provider 级隐藏 DPAPI；只读同步、Webhook、
+  映射、对账、运维投影和新鲜度已接入。
+- 原始响应进 `wms_raw.object`，业务层版本化并保留 `_current_v1`；TikTok 与 WMS
+  库存分开，缺失写 `NULL`，PII、地址、面单和签名 URL 不入普通表或日志。
+- 新仓库系统草稿 `18bdbb69-87f3-4f44-a36d-bba4c748f8c0` 处于 `profile`：
+  provider 未分配、账户未启用。独立 provider、凭据目录、adapter、只读验证和
+  证据门禁齐备前禁止激活。
+- 仓库写入、面单下载、批量批准禁用；库存权威仅覆盖 Boostware 销售仓。WMS 验收
+  通过，无开放来源问题或 WMS 工单。
 
 ## 平台边界
 
@@ -118,5 +118,5 @@
 - 上下文检查点 20 项通过：隐私、严格日期、篡改、超限、重命名、Git、审计和打包。
 - Ads 58 项通过；迁移 `051`–`053` 和 PostgreSQL 冒烟通过：11 计划、9 审批、
   9 模拟执行、2 控制请求/复核，外部副作用无、回滚残留 0。
-- 2026-12-29 最终回归：457 项中 456 通过、1 个 PostgreSQL 集成项跳过、
+- 2026-12-29 最终回归：460 项中 459 通过、1 个 PostgreSQL 集成项跳过、
   0 失败；Parquet 15 表、190,780 行，运维 22 fresh、2 客服 never、0 failed。

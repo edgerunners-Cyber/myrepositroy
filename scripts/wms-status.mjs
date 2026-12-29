@@ -1,7 +1,12 @@
 import { closePool, getPool } from '../lib/postgres.mjs';
+import {
+  WmsProviderOnboardingService,
+} from '../lib/wms/provider-onboarding.mjs';
 
 async function main() {
   const pool = getPool();
+  const onboarding = await new WmsProviderOnboardingService({ pool })
+    .list({ limit: 20 });
   const account = await pool.query(
     `SELECT source_account_id::text, provider_code, enabled
        FROM wms.source_account
@@ -10,7 +15,8 @@ async function main() {
       LIMIT 1`,
   );
   const runs = await pool.query(
-    `SELECT dataset, status, started_at, completed_at, page_count,
+    `SELECT provider_code, source_account_id::text, dataset, status,
+            started_at, completed_at, page_count,
             request_count, record_count, inserted_count, unchanged_count,
             failed_count, error_code
        FROM wms.sync_run
@@ -18,26 +24,87 @@ async function main() {
       LIMIT 12`,
   );
   const observations = await pool.query(
-    `SELECT 'merchant' AS dataset, count(*)::bigint AS rows FROM wms.merchant_observation
-     UNION ALL SELECT 'warehouse', count(*)::bigint FROM wms.warehouse_source_record
-     UNION ALL SELECT 'item', count(*)::bigint FROM wms.item_source_record
-     UNION ALL SELECT 'inventory_balance', count(*)::bigint FROM wms.inventory_balance_observation
-     UNION ALL SELECT 'asn', count(*)::bigint FROM wms.inbound_order_observation
-     UNION ALL SELECT 'outbound_order', count(*)::bigint FROM wms.outbound_order_observation
-     UNION ALL SELECT 'package', count(*)::bigint FROM wms.shipment_package_observation
-     UNION ALL SELECT 'return', count(*)::bigint FROM wms.return_order_observation
-     ORDER BY dataset`,
+    `SELECT provider_code, source_account_id::text, dataset, rows
+       FROM (
+         SELECT provider_code, source_account_id, 'merchant' AS dataset,
+                count(*)::bigint AS rows
+           FROM wms.merchant_observation
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'warehouse', count(*)::bigint
+           FROM wms.warehouse_source_record
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'item', count(*)::bigint
+           FROM wms.item_source_record
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'inventory_balance',
+                count(*)::bigint
+           FROM wms.inventory_balance_observation
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'asn', count(*)::bigint
+           FROM wms.inbound_order_observation
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'outbound_order',
+                count(*)::bigint
+           FROM wms.outbound_order_observation
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'package',
+                count(*)::bigint
+           FROM wms.shipment_package_observation
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'return', count(*)::bigint
+           FROM wms.return_order_observation
+          GROUP BY provider_code, source_account_id
+       ) counted
+      ORDER BY provider_code, dataset`,
   );
   const currentViews = await pool.query(
-    `SELECT 'merchant' AS dataset, count(*)::bigint AS rows FROM wms.merchant_current_v1
-     UNION ALL SELECT 'warehouse', count(*)::bigint FROM wms.warehouse_current_v1
-     UNION ALL SELECT 'item', count(*)::bigint FROM wms.item_current_v1
-     UNION ALL SELECT 'inventory_balance', count(*)::bigint FROM wms.inventory_balance_current_v1
-     UNION ALL SELECT 'asn', count(*)::bigint FROM wms.inbound_order_current_v1
-     UNION ALL SELECT 'outbound_order', count(*)::bigint FROM wms.outbound_order_current_v1
-     UNION ALL SELECT 'package', count(*)::bigint FROM wms.shipment_package_current_v1
-     UNION ALL SELECT 'return', count(*)::bigint FROM wms.return_order_current_v1
-     ORDER BY dataset`,
+    `SELECT provider_code, source_account_id::text, dataset, rows
+       FROM (
+         SELECT provider_code, source_account_id, 'merchant' AS dataset,
+                count(*)::bigint AS rows
+           FROM wms.merchant_current_v1
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'warehouse',
+                count(*)::bigint
+           FROM wms.warehouse_current_v1
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'item', count(*)::bigint
+           FROM wms.item_current_v1
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'inventory_balance',
+                count(*)::bigint
+           FROM wms.inventory_balance_current_v1
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'asn', count(*)::bigint
+           FROM wms.inbound_order_current_v1
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'outbound_order',
+                count(*)::bigint
+           FROM wms.outbound_order_current_v1
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'package',
+                count(*)::bigint
+           FROM wms.shipment_package_current_v1
+          GROUP BY provider_code, source_account_id
+         UNION ALL
+         SELECT provider_code, source_account_id, 'return', count(*)::bigint
+           FROM wms.return_order_current_v1
+          GROUP BY provider_code, source_account_id
+       ) counted
+      ORDER BY provider_code, dataset`,
   );
   const objects = await pool.query(
     `SELECT count(*)::bigint AS objects,
@@ -49,6 +116,7 @@ async function main() {
       ok: true,
       checked_at: new Date().toISOString(),
       account: account.rows[0] ?? null,
+      onboarding,
       runs: runs.rows,
       observation_versions: observations.rows,
       current_views: currentViews.rows,
