@@ -67,7 +67,7 @@
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
   ],
   "next_action": "Keep price-detail backfill paused; verify production HA orchestration/fencing and multi-hour multi-node soak; keep pagination guards, order audit, daily brief, Parquet and backups fresh.",
-  "updated_at": "2026-12-30T03:28:26.500Z",
-  "latest_commit": "e09ace99b6a3db4903441ea4ed9c5415b88a1768",
-  "integrity_sha256": "70a70502787b1969a2137490377ba6e08482cd12f6dfce7d8c213220263fdeec"
+  "updated_at": "2026-12-30T03:29:44.611Z",
+  "latest_commit": "c77a8af1feec17bf2ffd06d1580387e1b66db307",
+  "integrity_sha256": "1d46ed33da51f00d2c0e9f9bc007bedfffdb0691fede1dc88ccdafbc6ac2c743"
 }
