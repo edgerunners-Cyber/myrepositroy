@@ -4,13 +4,14 @@
   "status": "adapter-hardening",
   "objective": "Integrate the user's uploaded listing-table workflow and TAP-link workflow into the tool factory without executing legacy monolithic scripts.",
   "phase": "legacy-source-bound-unverified",
-  "latest_commit": "c0e4d64d5bdf623121af595310f4fae1f27b6ad7",
+  "latest_commit": "2206cef4612b0d27445bc72482fa7346e24d9881",
   "completed": [
     "Both workflow ZIPs were isolated under D:\\codex\\projects\\tiktok-shop-workflow-imports and hashes recorded",
     "Plaintext TikTok, DeepSeek and TAP credentials were moved to DPAPI; extracted credential files removed and duplicated values redacted",
     "Three n8n exports with separate appSecret/accessToken values were encrypted as whole files and all 18 string values redacted",
     "Auto listing was bound to 8 unverified legacy handlers: image upload, create, partial edit, price, inventory, activate, deactivate and delete",
     "Auto-listing input was corrected to Excel/CSV file upload; Feishu is not an inbound source and may only be an optional one-way status projection",
+    "DEC-0020 approved execution permission for all 26 legacy store configurations: SG 14, MY 8 and PH 4",
     "TAP was bound to one unverified handler: Affiliate Partner campaign product promotion-link generation",
     "Real DB latest manifests show 2 workflows and 9 atoms, all bound_unverified and proposed, executable atoms 0 and external writes 0",
     "Integration risks documented: legacy write retries three times, multi-cipher and parallel TAP attempts, destructive Feishu clear/rebuild, Feishu token vault and missing official TAP readback"
@@ -18,7 +19,7 @@
   "pending": [
     "Replace legacy write clients with fixed single-object, single-request adapters in the current project",
     "Force product creation to AS_DRAFT and separate submission/activation",
-    "Limit current implementation to SG single store",
+    "Build runtime store profiles for the 23 approved stores missing SHOP_PROFILES cipher, currency and warehouse mappings",
     "Move TAP token lifecycle from Feishu into DPAPI and one control-plane refresher",
     "Implement Feishu TAP Bitable input and idempotent tap-column output through a server-side Open API connector",
     "Add official readback bindings and outcome_unknown recovery before promoting any atom",
@@ -39,13 +40,14 @@
   ],
   "blockers": [
     "All 9 atoms are proposed and bound_unverified; none may execute",
+    "All 26 stores have approved execution permission, but only 3 have legacy runtime profiles and 23 remain profile-pending",
     "Legacy API retries and TAP multi-attempt behavior violate maximum_attempts=1",
     "lark-cli is not installed on this host and the legacy Feishu flow uses personal user auth",
     "No production Feishu app credential or server-side Open API connector is configured",
     "Official readback for TAP promotion-link generation and several product image/delete paths remains unbound",
     "postgres:migrate remains blocked earlier by historical 027 duplicate data; tool_factory migration 007 is applied"
   ],
-  "updated_at": "2026-12-30T07:57:44.215Z",
-  "next_action": "Implement fixed SG single-store adapters in the current project, starting with file-table import and TAP/listing precheck-plan contracts; keep all 9 atoms proposed until retries, field allowlists, one-person approval, readback and encrypted outputs pass verification.",
-  "integrity_sha256": "940ec42b7e87dee235c17cdb0fc9ad39e6354f92ff241c090591de39991dabcf"
+  "updated_at": "2026-12-30T08:07:48.348Z",
+  "next_action": "Build and verify runtime profiles for the 23 profile-pending approved stores, then implement fixed multi-store adapters with exact store_code/shop_cipher/currency/warehouse plan bindings; keep all 9 atoms proposed until retries, field allowlists, one-person approval, readback and encrypted outputs pass verification.",
+  "integrity_sha256": "aabdee798ac575ad737a9655e96be63ad800d2a437e398936feda7c5a721a02b"
 }
