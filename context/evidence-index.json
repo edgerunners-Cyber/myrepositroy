@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T02:41:46.293Z",
+  "updated_at": "2026-12-30T03:05:23.431Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -578,10 +578,10 @@
       "kind": "report",
       "status": "active",
       "path": "reports/wms-postgres-smoke-v1.json",
-      "sha256": "4aab95a3eec50049b082ecc864e973f226025948c35fc75d52973ebce4aefc76",
+      "sha256": "fe8c9e2536738a69acd3f40c7537492e5eb0194e90c634e5c46c5eb302aea7d7",
       "size_bytes": 970,
       "report_version": "wms-postgres-smoke-v1",
-      "generated_at": "2026-12-30T02:40:49.435Z",
+      "generated_at": "2026-12-30T03:04:43.335Z",
       "data_as_of": {
         "provider_code": "boostware",
         "data_source": "synthetic"
@@ -590,7 +590,7 @@
         "status": "passed",
         "assertion_count": 24,
         "command": "npm run wms:smoke",
-        "verified_at": "2026-12-30T02:40:49.435Z"
+        "verified_at": "2026-12-30T03:04:43.335Z"
       },
       "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
     },
@@ -846,10 +846,10 @@
       "kind": "report",
       "status": "active",
       "path": "reports/selfhosted-gates-v1.json",
-      "sha256": "a0d9f2634a4eecdee710911c85a78deb68d9da6ed5a3a4cddefd1fc6c4c14612",
-      "size_bytes": 3945,
+      "sha256": "775a2a6956862d2abc6503923cc6e5e935c87200712cf14d10fab94f2e4d009d",
+      "size_bytes": 3944,
       "report_version": "selfhosted-gates-v1",
-      "generated_at": "2026-12-30T02:41:23.363Z",
+      "generated_at": "2026-12-30T03:05:19.021Z",
       "data_as_of": {
         "scope": "local_self_hosted_postgresql_smokes_and_published_parquet",
         "steps": 7,
@@ -859,7 +859,7 @@
         "status": "passed",
         "assertion_count": 7,
         "command": "npm run verify:selfhosted",
-        "verified_at": "2026-12-30T02:41:23.363Z"
+        "verified_at": "2026-12-30T03:05:19.021Z"
       },
       "summary": "自托管端到端门禁 7/7 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验与备份健康；临时库无残留、外部写 0"
     },
@@ -1053,6 +1053,28 @@
         "verified_at": "2026-12-30T02:37:56.835Z"
       },
       "summary": "SG 订单官方只读新鲜度核验：最新新建与最新更新订单同本地一致；2026-12-30 覆盖边界与零新增判断已认证"
+    },
+    {
+      "id": "EV-ENG-NODE-FAILOVER-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-node-failover-v1.json",
+      "sha256": "c8cdde0f6e27ae1d1c70880288cb7f0799230a67397955b16ca21500897e4f3a",
+      "size_bytes": 1820,
+      "report_version": "engineering-node-failover-v1",
+      "generated_at": "2026-12-30T03:01:39.066Z",
+      "data_as_of": {
+        "generated_at": "2026-12-30T03:01:39.066Z",
+        "tasks": 60,
+        "workers": 4
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 8,
+        "command": "npm run engineering:failover",
+        "verified_at": "2026-12-30T03:01:57.668Z"
+      },
+      "summary": "多进程节点强杀与数据库连接中断演练：60 任务，58 成功，2 outcome_unknown，0 重复领取，0 外部写入，临时库已删除"
     }
   ]
 }

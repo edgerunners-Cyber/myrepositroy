@@ -7,41 +7,40 @@
   "completed": [
     "Shop, orders, fulfillment, product intelligence and commerce modules remain verified with external writes 0",
     "Boostware and Miaoshou use independent accounts, vaults, mappings, authority and maintenance ledgers",
-    "Miaoshou reads verified: 3 warehouses, 212 SKU, 201 inventory, 105 movements, 62 turnover, 17 suppliers, 1 PO, 3 sales, 54 order-stat, 4 returns",
-    "official Miaoshou defects are isolated: package and cancellation pagination unsupported, new sales analysis unsupported, third-party inventory and daily order statistics unknown",
-    "20 Miaoshou write capabilities have reviewed schemas and hashes with exact plan, independent approval, single send, readback and recovery",
+    "Miaoshou reads verified: 212 SKU, 201 inventory, 105 movements and extended warehouse datasets",
+    "Miaoshou official defects isolated for package/cancel pagination, sales analysis and daily stats",
+    "20 Miaoshou write capabilities use exact plan, approval, single send and readback",
     "WMS isolation, stable inventory identity and exclusive/shared locks verified; oldest-first 96 details plus one bounded catch-up; backlog 0, P2 resolved",
     "wms:capabilities read-only overview exposes gaps, writes, counts and maintenance",
-    "Miaoshou gap probe proves package/cancellation pagination defects, empty daily stats, no third-party inventory IDs and sales-analysis parse failure",
     "mapping review is provider-scoped; 77 Miaoshou SKUs and 2 sellable authorities approved; owner retained existing hidden DPAPI key without rotation",
     "host restart recovery: stable Node->pwsh launcher; 22 TikTok tasks invalid paths 0; DB/worker/API restored",
     "CI/release gates and 7-gate selfhosted verification passed",
     "load extreme 2000/48: 441 claims/s p99 143ms; 10-min soak 188800 claims, 0 dup; large-sample stack bug fixed",
     "backup health/retention: PG 2.13GB and 65584 objects healthy; 10 old backups pruned (505.9MB); restore drill 570s/67 migrations",
     "authoritative Parquet covers 43 tables including 28 provider-neutral WMS projections",
-    "order coverage: 131 windows through 2026-12-30T02:15:16Z; official audit 15/15; 12-29 verified zero-new-order, 12-30 partial"
+    "order coverage: 131 windows through 2026-12-30T02:15:16Z; official audit 15/15; 12-29 verified zero-new-order, 12-30 partial",
+    "multi-process failover: 60 tasks, 58 succeeded, 2 outcome_unknown, 0 duplicate claims, 0 external writes; temp DB removed"
   ],
   "pending": [
     "real Miaoshou writes require explicit exact-action authorization and independent approval",
-    "historical order price detail backfill continues with 3830 entities verified",
+    "historical order price detail backfill paused at user request; do not run without reprioritization",
     "customer service and finance remain intentionally frozen by user scope",
-    "multi-hour/multi-node soak, DB HA/failover and external paging remain unverified"
+    "multi-hour multi-node soak, real DB HA/failover and external paging fault tests remain unverified"
   ],
   "verification": [
-    "verify:release: 561 total, 560 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 327; context 0/0; pack 29455 bytes",
+    "verify:release: 564 total, 563 passed, 1 skipped, 0 failed; syntax 331; context 0/0",
     "selfhosted gates 7/7: integrations, smokes, Parquet and backup health; temp DBs cleaned",
-    "Miaoshou probe 15/15; verify 212 SKU/201 inventory/105 movements/62 turnover/17 suppliers/3 sales/54 order-stats/4 returns; unsafe 0",
-    "Boostware detail run cd90827c: detailCount=110, backlog=0, findings=0, P2 #35 resolved",
-    "wms:capabilities overview and 5-gap official probe succeeded with external writes 0",
+    "Miaoshou probe 15/15; targeted reads and unsafe checks passed",
+    "Boostware detail backlog 0, findings 0, P2 resolved",
     "mapping/reconcile: 77/77 and authority 2/2 approved; source_stale removed; 41 quantity + 11 scope diffs remain",
     "20 write capabilities enabled for controlled planning; real write plans/executions 0",
     "authoritative Parquet: 43 tables, 283026 rows, fresh and verified",
     "preflight-parquet-specs: 43 checked, 0 failures",
-    "commerce operations verify: 3830 order-price entities, 1 shipping template, 1 combinable package, 0 safety findings",
+    "commerce operations safe projections passed; price-detail backfill paused",
     "operations console is read-only with no write control",
     "source catalog 2026-12-29.4: 4 connectors, 55 capabilities, 36 enabled reads, 0 external writes",
     "order coverage 17/17; official freshness 15/15; 30 sampled orders local; latest created/updated match",
-    "daily brief evidence fresh, 16 assertions; verified zero separated from unverified",
+    "daily brief 16/16; node failover 8/8 and 3 unit tests passed",
     "context audit: 0 errors and 0 warnings"
   ],
   "agent_status": [
@@ -50,7 +49,7 @@
     "WMS Parquet implementation completed, published and independently reverified",
     "maintenance stability, Miaoshou gap audit and capability CLI completed and verified",
     "mapping approvals/reconciliation wiring, key rotation CLI, auto-publish PATH fix verified",
-    "engineering gates, load/soak chaos and backup recovery verified",
+    "engineering gates, load/soak, node crash and DB connection-loss recovery verified",
     "restart recovery, reconciliation freshness and backup retention verified",
     "order freshness coverage shared by daily brief and ops; invalid coverage fails closed",
     "root implementation, regression and acceptance completed"
@@ -63,8 +62,8 @@
     "real external writes remain zero until exact action authorization and independent approval",
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
   ],
-  "next_action": "Continue historical order-price detail backfill; harden multi-hour/multi-node soak and PostgreSQL failover; keep order freshness audit, daily brief, Parquet and backups fresh; use controlled writes only for explicitly authorized exact actions.",
-  "updated_at": "2026-12-30T02:44:46.669Z",
-  "latest_commit": "dcdc2c512305610a1a1aaed179f77a5963fdcc67",
-  "integrity_sha256": "47e82dda3358bd234dc5cc6f4cabe19df420af408ddda9180edba008b0f201dd"
+  "next_action": "Keep price-detail backfill paused; next harden real PostgreSQL HA/failover, external-paging faults and multi-hour multi-node soak; keep order audit, daily brief, Parquet and backups fresh.",
+  "updated_at": "2026-12-30T03:05:36.487Z",
+  "latest_commit": "9b82721faf9120a6ce6a6b881f008f7ef484ffec",
+  "integrity_sha256": "e7b6a5de2d17fed01226650a7d122a70b02c4f9c5358ef5d16c92efdc52a67df"
 }

@@ -1,6 +1,6 @@
 # 工程容量与并发基线
 
-更新时间：2026-12-29
+更新时间：2026-12-30
 
 ## 定位
 
@@ -72,10 +72,26 @@
 
 结果仍不代表多小时、多节点、网络或磁盘级混沌已覆盖。
 
+## 多进程节点故障与数据库连接中断
+
+2026-12-30 在本地临时 PostgreSQL 上启动 4 个真实独立 Worker 进程：
+
+- 60 个任务最终 58 个成功、2 个转为 `outcome_unknown`，0 重复领取、
+  0 外部写入。
+- 对首个 Worker 执行进程强杀，其租约只能经一次并发安全的过期恢复转为
+  `outcome_unknown`，之后不能自动重新领取。
+- 对第二个 Worker 终止实际 PostgreSQL 后端连接；Worker 捕获连接中断并
+  以专用退出码安全结束，其租约同样转为 `outcome_unknown`。
+- 其余 Worker 继续完成任务，临时数据库已删除，残留 0。
+
+该演练覆盖真实独立进程崩溃和数据库连接丢失，不等同于完整数据库 HA、
+主备切换、节点间网络分区、磁盘故障或多小时持续运行。
+
 ## 命令
 
 ```powershell
 npm run engineering:load
 npm run engineering:load:extreme
+npm run engineering:failover
 npm run engineering:soak
 ```

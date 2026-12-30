@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-30T02:41:46.293Z",
+  "index_updated_at": "2026-12-30T03:05:23.431Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 47,
+    "total": 48,
     "by_status": {
-      "active": 45,
+      "active": 46,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 46
+      "report": 47
     }
   },
   "ids": {
@@ -26,6 +26,7 @@
       "EV-ENG-LOAD-EXTREME-001",
       "EV-ENG-LOAD-SMOKE-001",
       "EV-ENG-LOAD-STANDARD-001",
+      "EV-ENG-NODE-FAILOVER-001",
       "EV-ENG-SOAK-CHAOS-001",
       "EV-ENG-SOAK-LONG-001",
       "EV-ENG-SOAK-SMOKE-001",
@@ -78,7 +79,7 @@
       "kind": "report",
       "status": "active",
       "path": "reports/selfhosted-gates-v1.json",
-      "generated_at": "2026-12-30T02:41:23.363Z",
+      "generated_at": "2026-12-30T03:05:19.021Z",
       "validation_status": "passed",
       "summary": "自托管端到端门禁 7/7 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验与备份健康；临时库无残留、外部写 0"
     },
@@ -87,9 +88,18 @@
       "kind": "report",
       "status": "active",
       "path": "reports/wms-postgres-smoke-v1.json",
-      "generated_at": "2026-12-30T02:40:49.435Z",
+      "generated_at": "2026-12-30T03:04:43.335Z",
       "validation_status": "passed",
       "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
+    },
+    {
+      "id": "EV-ENG-NODE-FAILOVER-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-node-failover-v1.json",
+      "generated_at": "2026-12-30T03:01:39.066Z",
+      "validation_status": "passed",
+      "summary": "多进程节点强杀与数据库连接中断演练：60 任务，58 成功，2 outcome_unknown，0 重复领取，0 外部写入，临时库已删除"
     },
     {
       "id": "EV-SG-ORDER-FRESHNESS-2026-12-30-001",
@@ -135,15 +145,6 @@
       "generated_at": "2026-12-30T01:49:56.636Z",
       "validation_status": "passed",
       "summary": "10 分钟 soak：2,360 轮、188,800 次领取全部完成、0 重复、0 外部写入；混沌通过、临时库已删；期间修复大样本 Math.min/max 栈溢出"
-    },
-    {
-      "id": "EV-INCIDENT-REBOOT-RECOVERY-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/incident-20261230-reboot-recovery-v1.json",
-      "generated_at": "2026-12-30T01:45:00.000Z",
-      "validation_status": "passed",
-      "summary": "异常重启后数据库、Worker、调度、审批 API 恢复；5 个 PowerShell 任务改稳定 Node 启动器，22 个 TikTok 任务失效路径 0"
     }
   ],
   "query": {

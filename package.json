@@ -19,6 +19,7 @@
     "verify:selfhosted": "node scripts/verify-selfhosted-gates.mjs",
     "engineering:load": "node scripts/run-engineering-load-tests.mjs --tier=standard",
     "engineering:load:extreme": "node scripts/run-engineering-load-tests.mjs --tier=extreme",
+    "engineering:failover": "node scripts/run-engineering-node-failover.mjs",
     "engineering:soak": "node scripts/run-engineering-soak-chaos.mjs",
     "token:refresh": "node scripts/refresh-tokens.mjs",
     "api-docs:catalog": "node scripts/fetch-api-catalog-v2.mjs",
