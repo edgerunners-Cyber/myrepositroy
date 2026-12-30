@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-30T03:33:39.493Z",
+  "index_updated_at": "2026-12-30T03:46:58.126Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 50,
+    "total": 51,
     "by_status": {
-      "active": 48,
+      "active": 49,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 49
+      "report": 50
     }
   },
   "ids": {
@@ -23,6 +23,7 @@
       "EV-BACKUP-HEALTH-001",
       "EV-BACKUP-RETENTION-001",
       "EV-CONTROL-PLANE-HARDENING-001",
+      "EV-ENG-HA-CONSENSUS-001",
       "EV-ENG-LOAD-EXTREME-001",
       "EV-ENG-LOAD-SMOKE-001",
       "EV-ENG-LOAD-STANDARD-001",
@@ -76,6 +77,15 @@
     "other": []
   },
   "recent_active": [
+    {
+      "id": "EV-ENG-HA-CONSENSUS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-ha-consensus-v1.json",
+      "generated_at": "2026-12-30T03:46:52.735Z",
+      "validation_status": "passed",
+      "summary": "隔离文件 quorum 共识演练 9/9：3 见证、2 票 quorum、term 2 切换、fencing token 2、旧 leader 与伪造 lease 被拒绝、无双主"
+    },
     {
       "id": "EV-ENG-POSTGRES-HA-FAILOVER-001",
       "kind": "report",
@@ -138,15 +148,6 @@
       "generated_at": "2026-12-30T02:37:37.829Z",
       "validation_status": "passed",
       "summary": "SG 单店 2026-12-30 经营日报：订单、财务、退款、广告、WMS 与历史对比"
-    },
-    {
-      "id": "EV-BACKUP-HEALTH-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/backup-health-v1.json",
-      "generated_at": "2026-12-30T01:57:56.435Z",
-      "validation_status": "passed",
-      "summary": "备份健康 healthy：PG 2.13 GB 备份大小/哈希匹配，对象 65,584 对象/65,496 清单完整；26h SLA 满足，仅历史缺清单目录告警"
     }
   ],
   "query": {

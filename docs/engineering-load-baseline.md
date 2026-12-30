@@ -108,6 +108,23 @@
 流程。端点清单与 fencing 仍是本地隔离演练，不等同于生产分布式一致存储、
 共享 VIP、独立 fencing 设备、网络分区、磁盘故障或多小时持续故障。
 
+## 隔离 HA 共识与共享入口
+
+2026-12-30 使用 3 个文件见证节点、2 票 quorum 执行确定性共识演练：
+
+- `node-a` 在 term 1 当选并激活 generation 1。
+- `node-b` 在见证分区中通过另外 2 个见证节点当选 term 2。
+- 共享入口原子切换到 generation 2、fencing token 2。
+- 旧 leader 使用 token 1 切换入口被 `stale_fencing_token` 拒绝。
+- 同 term 2 的分裂候选只获 1 票，无法形成 quorum。
+- 伪造 lease 被 `unrecognized_lease` 拒绝，最终唯一 leader 为 `node-b`。
+- 9/9 检查通过，临时目录删除，残留 0，外部写入 0。
+
+报告：`reports/engineering-ha-consensus-v1.json`
+
+这是单机隔离文件 quorum 的确定性语义演练，不是生产级 Raft/Paxos 存储、
+真实跨机网络分区、独立仲裁硬件或共享 VIP 控制器。
+
 ## 外部分页故障注入
 
 2026-12-30 使用确定性外部响应模拟分页异常，0 网络调用、0 外部写入：
@@ -126,7 +143,9 @@
 npm run engineering:load
 npm run engineering:load:extreme
 npm run engineering:failover
+npm run engineering:ha-consensus
 npm run engineering:pagination-faults
 npm run engineering:pg-ha
+npm run engineering:multinode-soak
 npm run engineering:soak
 ```
