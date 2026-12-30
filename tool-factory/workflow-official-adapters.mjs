@@ -1,4 +1,9 @@
 import { canonicalJson } from '../workflow-platform/catalog.mjs';
+import {
+  PRODUCT_OPTIMIZATION_TOOL_NAME,
+  validateOptimizationDescription,
+  validateOptimizationTitle,
+} from '../workflow-platform/product-link-optimization.mjs';
 
 const TIKTOK_BASE_URL = 'https://open-api.tiktokglobalshop.com';
 const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
@@ -23,6 +28,7 @@ export const WORKFLOW_TIKTOK_TOOL_NAMES = Object.freeze([
   'tiktok.product.inventory.update',
   'tiktok.product.activate',
   'tiktok.product.deactivate',
+  PRODUCT_OPTIMIZATION_TOOL_NAME,
 ]);
 
 const TOOL_NAMES = new Set(WORKFLOW_TIKTOK_TOOL_NAMES);
@@ -260,6 +266,63 @@ function validateInventoryBody(body) {
   return body;
 }
 
+function validateListingOptimizationBody(body) {
+  onlyKeys(
+    body,
+    ['save_mode', 'title', 'description', 'search_terms'],
+    'listing optimization body',
+  );
+  if (body.save_mode !== 'LISTING') {
+    throw new Error('WORKFLOW_OPTIMIZATION_MUST_USE_LISTING');
+  }
+  const fields = ['title', 'description', 'search_terms']
+    .filter((field) => body[field] !== undefined);
+  if (fields.length === 0) {
+    throw new Error('WORKFLOW_OPTIMIZATION_EMPTY');
+  }
+  if (body.title !== undefined) {
+    const checked = validateOptimizationTitle(body.title, 'SG');
+    if (!checked.ok) throw new Error('WORKFLOW_OPTIMIZATION_TITLE_INVALID');
+  }
+  if (body.description !== undefined) {
+    const checked = validateOptimizationDescription(body.description);
+    if (!checked.ok) {
+      throw new Error('WORKFLOW_OPTIMIZATION_DESCRIPTION_INVALID');
+    }
+  }
+  if (body.search_terms !== undefined) {
+    if (
+      !Array.isArray(body.search_terms)
+      || body.search_terms.length < 1
+      || body.search_terms.length > 15
+    ) {
+      throw new Error('WORKFLOW_OPTIMIZATION_SEARCH_TERMS_INVALID');
+    }
+    let length = 0;
+    const seen = new Set();
+    for (const term of body.search_terms) {
+      if (
+        typeof term !== 'string'
+        || !term
+        || term.length > 100
+        || /[\r\n\u0000-\u001f\u007f]/u.test(term)
+      ) {
+        throw new Error('WORKFLOW_OPTIMIZATION_SEARCH_TERMS_INVALID');
+      }
+      const key = term.toLowerCase();
+      if (seen.has(key)) {
+        throw new Error('WORKFLOW_OPTIMIZATION_SEARCH_TERMS_DUPLICATE');
+      }
+      seen.add(key);
+      length += term.length;
+    }
+    if (length > 250) {
+      throw new Error('WORKFLOW_OPTIMIZATION_SEARCH_TERMS_TOO_LONG');
+    }
+  }
+  return body;
+}
+
 function checkedPlan(toolName, plan) {
   if (!TOOL_NAMES.has(toolName)) {
     throw new Error(`WORKFLOW_TOOL_NOT_REGISTERED:${toolName}`);
@@ -306,6 +369,20 @@ function checkedPlan(toolName, plan) {
       method: 'POST',
       path: `/product/202309/products/${productId}/inventory/update`,
       body: validateInventoryBody(plan.body),
+      productId,
+    };
+  }
+  if (toolName === PRODUCT_OPTIMIZATION_TOOL_NAME) {
+    onlyKeys(
+      plan,
+      ['storeCode', 'productId', 'body'],
+      'listing optimization plan',
+    );
+    return {
+      storeCode,
+      method: 'POST',
+      path: `/product/202509/products/${productId}/partial_edit`,
+      body: validateListingOptimizationBody(plan.body),
       productId,
     };
   }
@@ -695,6 +772,38 @@ function inventoryReadbackMatches(body, product) {
   });
 }
 
+function optimizationReadbackMatches(body, product) {
+  if (
+    body.title !== undefined
+    && String(product.title ?? '').trim() !== body.title.trim()
+  ) {
+    return false;
+  }
+  if (
+    body.description !== undefined
+    && String(product.description ?? '').trim() !== body.description.trim()
+  ) {
+    return false;
+  }
+  if (body.search_terms !== undefined) {
+    const actual = Array.isArray(product.search_terms)
+      ? product.search_terms.map((term) => (
+        typeof term === 'string' ? term : term?.text ?? ''
+      ))
+      : [];
+    if (canonicalJson(actual) !== canonicalJson(body.search_terms)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function submittedAuditStatus(sent) {
+  const payload = parseJson(sent?.responseBytes ?? Buffer.alloc(0));
+  const status = String(payload?.data?.audit?.status ?? '').toUpperCase();
+  return ['NONE', 'AUDITING', 'APPROVED'].includes(status) ? status : null;
+}
+
 export class WorkflowOfficialToolReadback {
   constructor({
     authorizeRequest,
@@ -796,6 +905,32 @@ export class WorkflowOfficialToolReadback {
       confirmed = priceReadbackMatches(checked.body, product);
     } else if (toolName === 'tiktok.product.inventory.update') {
       confirmed = inventoryReadbackMatches(checked.body, product);
+    } else if (toolName === PRODUCT_OPTIMIZATION_TOOL_NAME) {
+      confirmed = optimizationReadbackMatches(checked.body, product);
+      if (!confirmed && submittedAuditStatus(sent) === 'AUDITING') {
+        return {
+          confirmed: true,
+          payload: {
+            tool_name: toolName,
+            product_id: productId,
+            publication_state: 'auditing',
+            platform_review_pending: true,
+          },
+          rawBytes: bytes,
+        };
+      }
+      if (confirmed) {
+        return {
+          confirmed: true,
+          payload: {
+            tool_name: toolName,
+            product_id: productId,
+            publication_state: 'published',
+            platform_review_pending: false,
+          },
+          rawBytes: bytes,
+        };
+      }
     } else {
       const expectedStatus = toolName === 'tiktok.product.activate'
         ? 'ACTIVATE'

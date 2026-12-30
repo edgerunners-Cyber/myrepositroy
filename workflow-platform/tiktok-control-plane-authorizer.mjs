@@ -75,6 +75,7 @@ export class TikTokControlPlaneAuthorizer {
     path: requestPath,
     body = '',
     rejectedCredentialVersion = null,
+    query: requestQuery = {},
   }) {
     const store = checkedText(
       storeCode,
@@ -102,6 +103,22 @@ export class TikTokControlPlaneAuthorizer {
       )
     ) {
       throw new Error('TIKTOK_AUTHORIZER_VERSION_INVALID');
+    }
+    if (!plainObject(requestQuery)) {
+      throw new Error('TIKTOK_AUTHORIZER_QUERY_INVALID');
+    }
+    const callerQuery = {};
+    for (const [key, value] of Object.entries(requestQuery)) {
+      if (
+        !/^[a-z][a-z0-9_]{1,63}$/i.test(key)
+        || ['app_key', 'sign', 'timestamp', 'shop_cipher'].includes(key)
+        || !['string', 'number'].includes(typeof value)
+        || /[\r\n\u0000]/u.test(String(value))
+        || String(value).length > 4000
+      ) {
+        throw new Error('TIKTOK_AUTHORIZER_QUERY_INVALID');
+      }
+      callerQuery[key] = String(value);
     }
     const profile = await this.storeProfileResolver({ storeCode: store });
     if (!plainObject(profile)) {
@@ -160,6 +177,7 @@ export class TikTokControlPlaneAuthorizer {
       throw new Error('TIKTOK_AUTHORIZER_APP_CREDENTIAL_INVALID');
     }
     const query = {
+      ...callerQuery,
       app_key: app.appKey,
       shop_cipher: shopCipher,
       timestamp: String(Math.floor(new Date(this.clock()).getTime() / 1000)),

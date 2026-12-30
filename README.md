@@ -40,6 +40,7 @@ npm run ads:workflow:postgres-smoke
 npm run control-plane:status
 npm run scheduling-platform:status
 npm run workflow-platform -- --help
+npm run product-optimization -- --help
 ```
 
 数据库迁移使用隐藏凭据库：
@@ -76,5 +77,7 @@ npm run postgres:migrate
 - `npm run wms:capabilities` 按 Provider 只读输出读取能力、阻塞、数据量、写入目录、
   待审映射/权威、最近同步和维护状态。
 - PostgreSQL 租约调度、控制面 Worker、本地审批 API 与自动发布门禁。
+- 商品链接优化：官方标题/描述建议、SEO 词、商品诊断、外部爆款风格蓝图、
+  本品事实重写、单人审批和仅文本字段 LISTING 局部更新。
 - Parquet Provider-neutral WMS 与 Shop 投影、不可变发布、严格验证、生命周期和保留。
 - 上下文证据冷热分层、任务打包及项目状态辅助检查点。

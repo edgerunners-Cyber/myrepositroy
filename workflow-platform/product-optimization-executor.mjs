@@ -1,0 +1,175 @@
+import crypto from 'node:crypto';
+
+import {
+  PRODUCT_OPTIMIZATION_TOOL_NAME,
+} from './product-link-optimization.mjs';
+
+const SHA256 = /^[0-9a-f]{64}$/;
+
+function plainObject(value) {
+  return value !== null
+    && typeof value === 'object'
+    && !Array.isArray(value);
+}
+
+function safeCode(value, fallback) {
+  if (typeof value !== 'string' || !value) return fallback;
+  return value.replace(/[^A-Za-z0-9_.:-]/g, '_').slice(0, 120) || fallback;
+}
+
+function responseSha256(bytes) {
+  if (!Buffer.isBuffer(bytes) && !(bytes instanceof Uint8Array)) return null;
+  return crypto.createHash('sha256').update(bytes).digest('hex');
+}
+
+function exactPlan(claim) {
+  const plan = claim?.plan;
+  if (
+    claim?.nodeCode !== 'listing.optimization.publish'
+    || !plainObject(plan)
+    || Object.keys(plan).some(
+      (key) => ![
+        'toolName',
+        'toolPlan',
+        'proposalSha256',
+        'referenceProfileSha256',
+      ].includes(key),
+    )
+    || plan.toolName !== PRODUCT_OPTIMIZATION_TOOL_NAME
+    || !plainObject(plan.toolPlan)
+    || plan.toolPlan.storeCode !== claim.shopCode
+    || typeof plan.proposalSha256 !== 'string'
+    || !SHA256.test(plan.proposalSha256)
+    || (
+      plan.referenceProfileSha256 !== undefined
+      && (
+        typeof plan.referenceProfileSha256 !== 'string'
+        || !SHA256.test(plan.referenceProfileSha256)
+      )
+    )
+  ) {
+    return null;
+  }
+  return plan;
+}
+
+export class FixedProductOptimizationExecutor {
+  constructor({ sender, readback }) {
+    if (!sender || typeof sender.send !== 'function') {
+      throw new Error('Product optimization executor requires sender');
+    }
+    if (!readback || typeof readback.read !== 'function') {
+      throw new Error('Product optimization executor requires readback');
+    }
+    this.sender = sender;
+    this.readbackAdapter = readback;
+  }
+
+  async execute(claim) {
+    const plan = exactPlan(claim);
+    if (!plan) {
+      return {
+        outcome: 'blocked',
+        errorCode: 'PRODUCT_OPTIMIZATION_PLAN_NOT_FROZEN',
+        result: {
+          workflow_outcome: 'blocked',
+          tool_name: PRODUCT_OPTIMIZATION_TOOL_NAME,
+        },
+      };
+    }
+    const sent = await this.sender.send({
+      toolName: PRODUCT_OPTIMIZATION_TOOL_NAME,
+      plan: plan.toolPlan,
+    });
+    if (!plainObject(sent) || typeof sent.kind !== 'string') {
+      return {
+        outcome: 'outcome_unknown',
+        errorCode: 'PRODUCT_OPTIMIZATION_SENDER_RESULT_INVALID',
+        result: {
+          workflow_outcome: 'outcome_unknown',
+          tool_name: PRODUCT_OPTIMIZATION_TOOL_NAME,
+        },
+      };
+    }
+    const hash = responseSha256(sent.responseBytes);
+    const baseResult = {
+      tool_name: PRODUCT_OPTIMIZATION_TOOL_NAME,
+      proposal_sha256: plan.proposalSha256,
+      ...(plan.referenceProfileSha256
+        ? { reference_profile_sha256: plan.referenceProfileSha256 }
+        : {}),
+      send_kind: safeCode(sent.kind, 'unknown'),
+      submission_state: sent.kind === 'accepted' ? 'accepted' : 'not_confirmed',
+      publication_state: 'unverified',
+      platform_review_pending: false,
+      ...(hash ? { response_sha256: hash } : {}),
+    };
+    if (sent.kind === 'accepted') {
+      return {
+        outcome: 'succeeded',
+        result: {
+          ...baseResult,
+          workflow_outcome: 'succeeded',
+        },
+        sent,
+        toolName: PRODUCT_OPTIMIZATION_TOOL_NAME,
+        toolPlan: plan.toolPlan,
+      };
+    }
+    if (sent.kind === 'rejected') {
+      return {
+        outcome: 'blocked',
+        errorCode: safeCode(
+          sent.errorCode,
+          'PRODUCT_OPTIMIZATION_REJECTED',
+        ),
+        result: {
+          ...baseResult,
+          workflow_outcome: 'blocked',
+        },
+      };
+    }
+    return {
+      outcome: 'outcome_unknown',
+      errorCode: safeCode(
+        sent.errorCode,
+        'PRODUCT_OPTIMIZATION_OUTCOME_UNKNOWN',
+      ),
+      result: {
+        ...baseResult,
+        workflow_outcome: 'outcome_unknown',
+      },
+    };
+  }
+
+  async readback({ request, execution }) {
+    if (
+      request?.nodeCode !== 'listing.optimization.publish'
+      || execution?.outcome !== 'succeeded'
+      || execution?.toolName !== PRODUCT_OPTIMIZATION_TOOL_NAME
+    ) {
+      return { confirmed: false };
+    }
+    const checked = await this.readbackAdapter.read({
+      toolName: PRODUCT_OPTIMIZATION_TOOL_NAME,
+      plan: execution.toolPlan,
+      sent: execution.sent,
+    });
+    if (checked?.confirmed === true) {
+      execution.result.publication_state =
+        checked.payload?.publication_state ?? 'submitted';
+      execution.result.platform_review_pending =
+        checked.payload?.platform_review_pending === true;
+    }
+    return checked;
+  }
+}
+
+export function createProductOptimizationExecutors({ sender, readback }) {
+  return Object.freeze({
+    'listing.optimization.publish': new FixedProductOptimizationExecutor({
+      sender,
+      readback,
+    }),
+  });
+}

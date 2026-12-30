@@ -194,6 +194,8 @@ WMS 账号或历史时间：
 
 - 草稿创建：固定 `POST /product/202309/products`，强制 `save_mode=AS_DRAFT`。
 - 局部编辑：固定单商品 partial-edit 路径，强制 `AS_DRAFT` 和字段白名单。
+- 链接优化：独立 `tiktok.product.listing_optimization.update`，固定
+  `partial_edit` + `LISTING`，只允许标题、描述和搜索词。
 - 价格、库存：固定单商品 body，SKU ID、币种、仓库与数量严格校验。
 - 提交/激活、停用：固定单商品 `product_ids`，计划只能来自对应节点。
 
@@ -227,6 +229,32 @@ draft
   补跑、关键价格或库存异常。
 - 正常范围内的图片处理、草稿创建、字段填充和 TAP 链接生成不审批。
 - 异常审批同样只需任意活跃成员一人批准，本人可以批准。
+
+## 商品链接优化
+
+在线商品上架后增加独立优化节点，不改变原草稿上架规则：
+
+```text
+在线商品
+→ 官方标题/描述建议 + SEO 词 + 商品诊断
+→ 外部相似爆款风格蓝图（结构/关键词，不保留原句）
+→ 本品已确认事实 + 候选生成与合规预检
+→ 冻结新旧文案与证据哈希
+→ 任意活跃成员一人批准
+→ Partial Edit（仅 title / description / search_terms）
+→ 平台审核状态与官方回读
+```
+
+外部参考只允许操作者提供或合规导入的公开资料。系统不保存竞品原始长文本，仅保存
+来源哈希、长度分布、关键词、段落/列表/卖点结构和未验证信号。复刻结构但不逐字
+复制；品牌、原句、图片、虚构功效、认证和销量承诺不得继承。
+
+只读诊断和候选生成直接执行；`listing.optimization.publish` 是 key node，需一人
+批准。最终 body 强制 `save_mode=LISTING`，字段白名单只有 `title`、`description`、
+`search_terms`，不得出现 SKU、库存、价格、图片、类目或仓库字段。
+
+平台返回 `AUDITING` 时，请求结果为提交成功且 `platform_review_pending=true`；
+这不等于新文案已在线生效。审核通过后的页面值必须由官方商品详情回读确认。
 
 ## 验收
 
