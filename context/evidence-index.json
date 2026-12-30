@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T05:46:14.509Z",
+  "updated_at": "2026-12-30T06:12:23.489Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -1187,6 +1187,28 @@
         "verified_at": "2026-12-30T05:46:01.380Z"
       },
       "summary": "真实两小时4独立进程长稳：7138轮、71380次领取完成、0重复、0失败、0未知、0外部写入；峰值RSS约62.25MB/节点；临时库已删除"
+    },
+    {
+      "id": "EV-SYS-ENG-READINESS-2026-12-30-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/system-engineering-readiness-2026-12-30.json",
+      "sha256": "99b0d31082fd880e58ee50b32bf14123a9d7450b49c0cc14fb902e8aaae1eba7",
+      "size_bytes": 6370,
+      "report_version": "system-engineering-readiness-v1",
+      "generated_at": "2026-12-30T06:12:23.489Z",
+      "data_as_of": {
+        "business_date": "2026-12-30",
+        "generated_at": "2026-12-30T06:12:23.489Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 8,
+        "result_ok": false,
+        "command": "npm run engineering:readiness -- --business-date=2026-12-30 --register-evidence",
+        "verified_at": "2026-12-30T06:12:23.489Z"
+      },
+      "summary": "系统工程就绪门禁未通过：no_failed_or_stale_streams、no_open_p0_or_p1_work_orders、open_p2_work_orders_bounded"
     }
   ]
 }

@@ -11,10 +11,6 @@
     "Miaoshou official defects isolated for package/cancel pagination, sales analysis and daily stats",
     "20 Miaoshou write capabilities use exact plan, approval, single send and readback",
     "WMS isolation, stable inventory identity and exclusive/shared locks verified; oldest-first 96 details plus one bounded catch-up; backlog 0, P2 resolved",
-    "wms:capabilities read-only overview exposes gaps, writes, counts and maintenance",
-    "mapping review is provider-scoped; 77 Miaoshou SKUs and 2 sellable authorities approved; owner retained existing hidden DPAPI key without rotation",
-    "host restart recovery: stable Node->pwsh launcher; 22 TikTok tasks invalid paths 0; DB/worker/API restored",
-    "CI/release gates and 7-gate selfhosted verification passed",
     "load extreme 2000/48: 441 claims/s p99 143ms; 10-min soak 188800 claims, 0 dup; large-sample stack bug fixed",
     "backup health/retention: PG 2.13GB and 65584 objects healthy; 10 old backups pruned (505.9MB); restore drill 570s/67 migrations",
     "authoritative Parquet covers 43 tables including 28 provider-neutral WMS projections",
@@ -23,7 +19,8 @@
     "isolated PG HA 13/13: replication, promotion, generation-2 switch, old-primary fencing/rejoin, rebuilt standby",
     "pagination faults 8/8: duplicate/missing identity, drift, short page, concurrency failure and retry",
     "HA consensus 9/9: 3 witnesses, 2-vote quorum, token 2, stale leader and forged lease rejected, no dual leader",
-    "two-hour 4-process soak: 7138 cycles, 71380 claims complete, 0 duplicate/failure/unknown/external writes; peak RSS 62.25MB/node"
+    "two-hour 4-process soak: 7138 cycles, 71380 claims complete, 0 duplicate/failure/unknown/external writes; peak RSS 62.25MB/node",
+    "system engineering readiness gate: evidence 13/13 fresh; runtime NOT READY due 3 Ads report streams late and one P1 MCP/OAuth transport failure"
   ],
   "pending": [
     "real Miaoshou writes require explicit exact-action authorization and independent approval",
@@ -32,18 +29,17 @@
     "production distributed HA consensus and real cross-host network partition remain unverified"
   ],
   "verification": [
-    "verify:release:598 total,597 passed,1 skipped,0 failed; syntax353; context0/0; pack29472",
+    "verify:release:602 total,601 passed,1 skipped,0 failed; syntax356; context0/0",
     "selfhosted gates 7/7: integrations, smokes, Parquet and backup health; temp DBs cleaned",
-    "Miaoshou probe 15/15; targeted reads and unsafe checks passed",
     "mapping/reconcile: 77/77 and authority 2/2 approved; source_stale removed; 41 quantity + 11 scope diffs remain",
     "20 write capabilities enabled for controlled planning; real write plans/executions 0",
     "authoritative Parquet: 43 tables, 283026 rows, fresh and verified",
-    "commerce operations safe projections passed; price-detail backfill paused",
     "operations console is read-only with no write control",
     "source catalog 2026-12-29.4: 4 connectors, 55 capabilities, 36 enabled reads, 0 external writes",
     "order coverage 17/17; official freshness 15/15; 30 sampled orders local; latest created/updated match",
     "internal tools v1: 5 L0 read-only tools ran; fulfillment10, inventory7390, WMS7, refund102, management7; external writes0",
     "two-hour soak p95 claim12.946ms/finish1.878ms, p99 claim17.942ms/finish3.255ms; temp DB removed",
+    "readiness gate 5/8 runtime checks passed; fail-closed until Ads report connectivity recovers",
     "context audit: 0 errors and 0 warnings"
   ],
   "agent_status": [
@@ -63,10 +59,11 @@
     "Miaoshou new sales-analysis tool returns responseParseError and daily order statistics is an empty summary",
     "third-party inventory awaits real authorized warehouse IDs",
     "real external writes remain zero until exact action authorization and independent approval",
-    "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
+    "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation",
+    "TikTok Ads MCP OAuth metadata discovery gets HTTP connection reset; 3 report streams are late and report schedule is RETRY_EXHAUSTED"
   ],
-  "next_action": "Keep price-detail backfill paused; evaluate production distributed HA consensus and cross-host network partitions; operate the 5 internal tools; keep audits, reports, Parquet and backups fresh.",
-  "updated_at": "2026-12-30T05:49:08.342Z",
-  "latest_commit": "a158bd5a95dbc15fde9500367ad7d18a25ef3895",
-  "integrity_sha256": "97c5d240d3bf2b4bcabe814ade4724d40ca45dfddbd795841789d9e7f33c2d28"
+  "next_action": "Restore TikTok Ads MCP/OAuth metadata connectivity, requeue the report schedule and rerun readiness; keep price-detail backfill paused and operate the 5 internal tools.",
+  "updated_at": "2026-12-30T06:13:40.362Z",
+  "latest_commit": "b65cdf8e1dc3f8cfd4ffb22fa8cfc2318c2e2d2d",
+  "integrity_sha256": "aa65eadd821ea4403cc88d15885fc984453fd215a3d7c12a1d56093a94895ae4"
 }
