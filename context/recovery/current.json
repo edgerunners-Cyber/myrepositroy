@@ -20,16 +20,17 @@
     "authoritative Parquet covers 43 tables including 28 provider-neutral WMS projections",
     "order coverage: 131 windows through 2026-12-30T02:15:16Z; official audit 15/15; 12-29 verified zero-new-order, 12-30 partial",
     "multi-process failover: 60 tasks, 58 succeeded, 2 outcome_unknown, 0 duplicate claims, 0 external writes; temp DB removed",
-    "isolated PostgreSQL 18.7 HA: streaming replication, primary stop, replica promotion, new writes and rebuilt standby verified 10/10"
+    "isolated PostgreSQL 18.7 HA: streaming replication, primary stop, replica promotion, new writes and rebuilt standby verified 10/10",
+    "pagination fault injection 8/8; Boostware and Miaoshou reject duplicate or missing record identity across pages"
   ],
   "pending": [
     "real Miaoshou writes require explicit exact-action authorization and independent approval",
     "historical order price detail backfill paused at user request; do not run without reprioritization",
     "customer service and finance remain intentionally frozen by user scope",
-    "multi-hour multi-node soak, production HA controller/fencing and external paging faults remain unverified"
+    "multi-hour multi-node soak and production HA controller/fencing remain unverified"
   ],
   "verification": [
-    "verify:release:568 total,567 passed,1 skipped,0 failed; syntax334; context0/0; pack29185",
+    "verify:release:573 total,572 passed,1 skipped,0 failed; syntax336; context0/0; pack29183",
     "selfhosted gates 7/7: integrations, smokes, Parquet and backup health; temp DBs cleaned",
     "Miaoshou probe 15/15; targeted reads and unsafe checks passed",
     "Boostware detail backlog 0, findings 0, P2 resolved",
@@ -43,6 +44,7 @@
     "order coverage 17/17; official freshness 15/15; 30 sampled orders local; latest created/updated match",
     "daily brief 16/16; node failover 8/8 and 3 unit tests passed",
     "PostgreSQL HA 10/10; production port untouched; temporary cluster removed",
+    "pagination faults 8/8; duplicate/missing identity, total drift, short page, concurrency failure and retry recovery verified",
     "context audit: 0 errors and 0 warnings"
   ],
   "agent_status": [
@@ -51,7 +53,7 @@
     "WMS Parquet implementation completed, published and independently reverified",
     "maintenance stability, Miaoshou gap audit and capability CLI completed and verified",
     "mapping approvals/reconciliation wiring, key rotation CLI, auto-publish PATH fix verified",
-    "engineering gates, load/soak, node crash, DB connection loss and PostgreSQL promotion verified",
+    "engineering gates, load/soak, node crash, DB connection loss, PostgreSQL promotion and pagination identity guards verified",
     "restart recovery, reconciliation freshness and backup retention verified",
     "order freshness coverage shared by daily brief and ops; invalid coverage fails closed",
     "root implementation, regression and acceptance completed"
@@ -64,8 +66,8 @@
     "real external writes remain zero until exact action authorization and independent approval",
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
   ],
-  "next_action": "Keep price-detail backfill paused; verify external-paging faults, production HA orchestration/fencing and multi-hour multi-node soak; keep order audit, daily brief, Parquet and backups fresh.",
-  "updated_at": "2026-12-30T03:17:42.259Z",
-  "latest_commit": "2cc60a1cb78ee11cac844cb5d1d3be7f69cccf98",
-  "integrity_sha256": "4f0380e86016a78e64fcec80658f51aa3872003f9cf2e996279db7aed0206645"
+  "next_action": "Keep price-detail backfill paused; verify production HA orchestration/fencing and multi-hour multi-node soak; keep pagination guards, order audit, daily brief, Parquet and backups fresh.",
+  "updated_at": "2026-12-30T03:28:26.500Z",
+  "latest_commit": "e09ace99b6a3db4903441ea4ed9c5415b88a1768",
+  "integrity_sha256": "70a70502787b1969a2137490377ba6e08482cd12f6dfce7d8c213220263fdeec"
 }

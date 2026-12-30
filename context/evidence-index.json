@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T03:16:12.793Z",
+  "updated_at": "2026-12-30T03:27:33.122Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -1101,6 +1101,27 @@
         "verified_at": "2026-12-30T03:16:02.573Z"
       },
       "summary": "隔离 PostgreSQL 18.7 主从流复制、主库强停、从库提升、新主写入与重建从库演练：10/10 通过，生产端口未触碰，临时集群已删除"
+    },
+    {
+      "id": "EV-ENG-PAGINATION-FAULTS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-pagination-faults-v1.json",
+      "sha256": "20ed857cd427bc8f88560455bb85b886149b106a5c4c31fcfb6b4a231250ca13",
+      "size_bytes": 2398,
+      "report_version": "engineering-pagination-faults-v1",
+      "generated_at": "2026-12-30T03:25:34.407Z",
+      "data_as_of": {
+        "generated_at": "2026-12-30T03:25:34.407Z",
+        "scenarios": 8
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 8,
+        "command": "npm run engineering:pagination-faults",
+        "verified_at": "2026-12-30T03:25:34.407Z"
+      },
+      "summary": "分页故障注入 8/8：瞬时超时重试、跨页重复身份、缺失身份、总数漂移、缺页、并发失败顺序、页上限和妙手重复页拒绝"
     }
   ]
 }

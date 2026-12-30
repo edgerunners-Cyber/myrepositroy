@@ -381,3 +381,66 @@ test('Miaoshou after-sales pagination uses the verified 20-row server cap', asyn
   assert.equal(pages.reduce((sum, page) => sum + page.records.length, 0), 65);
   assert.deepEqual(calls.map((call) => call.params.page), [1, 2, 3, 4]);
 });
+
+test('Miaoshou pagination rejects duplicate identities across valid-looking pages', async () => {
+  const client = {
+    async callReadTool(toolName, params) {
+      const start = (params.page - 1) * params.pageSize + 1;
+      const records = Array.from(
+        { length: params.page === 1 ? 100 : 50 },
+        (_, index) => ({
+          warehouseId: params.page === 2 && index === 0
+            ? 100
+            : start + index,
+          warehouseName: `Warehouse ${start + index}`,
+        }),
+      );
+      return {
+        fetchedAt: '2026-12-30T00:00:00.000Z',
+        text: '{}',
+        json: {
+          result: 'success',
+          code: 'success',
+          data: { warehouseList: records, total: 150 },
+        },
+      };
+    },
+  };
+  const adapter = createMiaoshouErpAdapter({ manifest, client });
+  await assert.rejects(
+    async () => {
+      for await (const page of adapter.walkList('warehouse')) {
+        void page;
+      }
+    },
+    /duplicate record identity across pages: first_page=1 repeated_page=2/,
+  );
+});
+
+test('Miaoshou pagination rejects records without stable identity', async () => {
+  const client = {
+    async callReadTool() {
+      return {
+        fetchedAt: '2026-12-30T00:00:00.000Z',
+        text: '{}',
+        json: {
+          result: 'success',
+          code: 'success',
+          data: {
+            warehouseList: [{ warehouseId: null, warehouseName: 'Broken row' }],
+            total: 1,
+          },
+        },
+      };
+    },
+  };
+  const adapter = createMiaoshouErpAdapter({ manifest, client });
+  await assert.rejects(
+    async () => {
+      for await (const page of adapter.walkList('warehouse')) {
+        void page;
+      }
+    },
+    /missing record identity on page 1/,
+  );
+});

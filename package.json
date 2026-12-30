@@ -20,6 +20,7 @@
     "engineering:load": "node scripts/run-engineering-load-tests.mjs --tier=standard",
     "engineering:load:extreme": "node scripts/run-engineering-load-tests.mjs --tier=extreme",
     "engineering:failover": "node scripts/run-engineering-node-failover.mjs",
+    "engineering:pagination-faults": "node scripts/run-engineering-pagination-faults.mjs",
     "engineering:pg-ha": "node scripts/run-engineering-postgres-ha.mjs",
     "engineering:soak": "node scripts/run-engineering-soak-chaos.mjs",
     "token:refresh": "node scripts/refresh-tokens.mjs",

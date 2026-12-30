@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-30T03:16:12.793Z",
+  "index_updated_at": "2026-12-30T03:27:33.122Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 49,
+    "total": 50,
     "by_status": {
-      "active": 47,
+      "active": 48,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 48
+      "report": 49
     }
   },
   "ids": {
@@ -27,6 +27,7 @@
       "EV-ENG-LOAD-SMOKE-001",
       "EV-ENG-LOAD-STANDARD-001",
       "EV-ENG-NODE-FAILOVER-001",
+      "EV-ENG-PAGINATION-FAULTS-001",
       "EV-ENG-POSTGRES-HA-FAILOVER-001",
       "EV-ENG-SOAK-CHAOS-001",
       "EV-ENG-SOAK-LONG-001",
@@ -75,6 +76,15 @@
     "other": []
   },
   "recent_active": [
+    {
+      "id": "EV-ENG-PAGINATION-FAULTS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-pagination-faults-v1.json",
+      "generated_at": "2026-12-30T03:25:34.407Z",
+      "validation_status": "passed",
+      "summary": "分页故障注入 8/8：瞬时超时重试、跨页重复身份、缺失身份、总数漂移、缺页、并发失败顺序、页上限和妙手重复页拒绝"
+    },
     {
       "id": "EV-ENG-POSTGRES-HA-FAILOVER-001",
       "kind": "report",
@@ -137,15 +147,6 @@
       "generated_at": "2026-12-30T01:57:56.435Z",
       "validation_status": "passed",
       "summary": "备份健康 healthy：PG 2.13 GB 备份大小/哈希匹配，对象 65,584 对象/65,496 清单完整；26h SLA 满足，仅历史缺清单目录告警"
-    },
-    {
-      "id": "EV-BACKUP-RETENTION-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/backup-retention-prune-v1.json",
-      "generated_at": "2026-12-30T01:56:45.589Z",
-      "validation_status": "passed",
-      "summary": "保留 7 天且至少 3 份；清理 6 份旧 PG、2 个旧对象目录、2 个旧 zip，回收 505,850,089 字节；缺清单旧目录保持保护"
     }
   ],
   "query": {

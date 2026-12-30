@@ -103,12 +103,25 @@
 该演练证明隔离环境下的真实流复制、提升、写入与重建流程，不等同于生产
 HA 控制器、共享入口切换、自动 fence、网络分区、磁盘故障或多小时持续故障。
 
+## 外部分页故障注入
+
+2026-12-30 使用确定性外部响应模拟分页异常，0 网络调用、0 外部写入：
+
+- 瞬时超时重试后完整恢复 3 页、250 条唯一记录。
+- 跨页重复身份、缺失稳定身份、分页中途总数漂移、短页均 fail-closed。
+- 并发预取失败时只按页序产出已成功的前置页，不越序吐出后续数据。
+- 超出页上限立即停止；妙手重复身份页由真实适配器拒绝。
+- 分页身份守卫已接入 Boostware 并发分页和妙手 ERP 分页。
+
+报告：`reports/engineering-pagination-faults-v1.json`
+
 ## 命令
 
 ```powershell
 npm run engineering:load
 npm run engineering:load:extreme
 npm run engineering:failover
+npm run engineering:pagination-faults
 npm run engineering:pg-ha
 npm run engineering:soak
 ```
