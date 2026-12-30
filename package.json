@@ -121,6 +121,7 @@
     "ops:status": "node scripts/ops-maintenance.mjs --status",
     "ops:brief": "node scripts/ops-maintenance.mjs --brief",
     "ops:brief:write": "node scripts/ops-maintenance.mjs --write-report",
+    "tools:internal:run": "node scripts/run-internal-commerce-tools.mjs",
     "ops:console": "node scripts/build-ops-console.mjs",
     "ops:operator-api": "node scripts/operator-api.mjs",
     "test:ops": "node --test tests/ops-maintenance.test.mjs tests/full-snapshot-reconciliation.test.mjs",

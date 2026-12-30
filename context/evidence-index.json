@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T03:46:58.126Z",
+  "updated_at": "2026-12-30T05:46:14.509Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -1144,6 +1144,49 @@
         "verified_at": "2026-12-30T03:46:52.809Z"
       },
       "summary": "隔离文件 quorum 共识演练 9/9：3 见证、2 票 quorum、term 2 切换、fencing token 2、旧 leader 与伪造 lease 被拒绝、无双主"
+    },
+    {
+      "id": "EV-INTERNAL-COMMERCE-TOOLS-2026-12-30-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/internal-commerce-tools-2026-12-30.json",
+      "sha256": "50510e5343bb3f05dd3998292ea4bdfa437ccedbadbcb9b3c6b59de176a7f64e",
+      "size_bytes": 10035400,
+      "report_version": "internal-commerce-tools-run-v1",
+      "generated_at": "2026-12-30T04:36:13.809Z",
+      "data_as_of": {
+        "business_date": "2026-12-30",
+        "daily_brief_sha256": "9c396e7fe1ac6caa686b0a7f89e931d75e6658efc2e13efb411dea15dd7b8353"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 8,
+        "command": "npm run tools:internal:run -- --business-date=2026-12-30 --register-evidence",
+        "verified_at": "2026-12-30T04:36:13.809Z"
+      },
+      "summary": "五个内部只读电商工具：履约异常、库存风险、WMS对账映射、退款诊断、经营管理监控；仅生成内部待办草案，外部写入0"
+    },
+    {
+      "id": "EV-ENG-MULTINODE-SOAK-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-multinode-soak-v1.json",
+      "sha256": "327eeac3b044326674f8d1bf356887fd209e3324c7b44f1e51cc5673f56627aa",
+      "size_bytes": 2322,
+      "report_version": "engineering-multinode-soak-v1",
+      "generated_at": "2026-12-30T03:45:57.474Z",
+      "data_as_of": {
+        "started_at": "2026-12-30T03:45:57.474Z",
+        "completed_at": "2026-12-30T05:46:01.380Z",
+        "duration_seconds": 7200
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 9,
+        "command": "npm run engineering:multinode-soak",
+        "verified_at": "2026-12-30T05:46:01.380Z"
+      },
+      "summary": "真实两小时4独立进程长稳：7138轮、71380次领取完成、0重复、0失败、0未知、0外部写入；峰值RSS约62.25MB/节点；临时库已删除"
     }
   ]
 }
