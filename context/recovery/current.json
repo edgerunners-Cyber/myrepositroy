@@ -20,7 +20,7 @@
     "pagination faults 8/8: duplicate/missing identity, drift, short page, concurrency failure and retry",
     "HA consensus 9/9: 3 witnesses, 2-vote quorum, token 2, stale leader and forged lease rejected, no dual leader",
     "two-hour 4-process soak: 7138 cycles, 71380 claims complete, 0 duplicate/failure/unknown/external writes; peak RSS 62.25MB/node",
-    "system engineering readiness gate: evidence 13/13 fresh; runtime NOT READY due 3 Ads report streams late and one P1 MCP/OAuth transport failure"
+    "system engineering readiness gate: evidence 13/13 fresh; runtime NOT READY due Ads transport failure; 10-minute recovery monitor requires verified TLS+OAuth before safe requeue"
   ],
   "pending": [
     "real Miaoshou writes require explicit exact-action authorization and independent approval",
@@ -29,7 +29,7 @@
     "production distributed HA consensus and real cross-host network partition remain unverified"
   ],
   "verification": [
-    "verify:release:602 total,601 passed,1 skipped,0 failed; syntax356; context0/0",
+    "verify:release:604 total,603 passed,1 skipped,0 failed; syntax357; context0/0; pack29279",
     "selfhosted gates 7/7: integrations, smokes, Parquet and backup health; temp DBs cleaned",
     "mapping/reconcile: 77/77 and authority 2/2 approved; source_stale removed; 41 quantity + 11 scope diffs remain",
     "20 write capabilities enabled for controlled planning; real write plans/executions 0",
@@ -63,7 +63,7 @@
     "TikTok Ads MCP OAuth metadata discovery gets HTTP connection reset; 3 report streams are late and report schedule is RETRY_EXHAUSTED"
   ],
   "next_action": "Restore TikTok Ads MCP/OAuth metadata connectivity, requeue the report schedule and rerun readiness; keep price-detail backfill paused and operate the 5 internal tools.",
-  "updated_at": "2026-12-30T06:14:12.741Z",
-  "latest_commit": "4c0d572c237d0a0d10a8a3a42d70b149f56327b2",
-  "integrity_sha256": "638182c584b2bd11042e226b17ef392fa906182a98ca5c1ca34904322c017d45"
+  "updated_at": "2026-12-30T06:35:48.486Z",
+  "latest_commit": "1d81abc4221e6039dce9f20433e7f453ea3315bd",
+  "integrity_sha256": "31857910c1f61c93c3be197632a2272be64e83b568acb49647e94d413f2e7d8d"
 }

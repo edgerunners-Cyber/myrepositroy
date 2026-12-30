@@ -109,6 +109,7 @@
     "ads:audit:official": "node scripts/audit-tiktok-ads-official.mjs",
     "ads:pagination:audit": "node scripts/audit-tiktok-ads-identity-pagination.mjs",
     "ads:shop-binding": "node scripts/build-sg-ad-shop-binding.mjs",
+    "ads:report:recover": "node scripts/recover-tiktok-ads-report.mjs",
     "ads:verify:recovery": "node scripts/verify-tiktok-ads-official-recovery.mjs --run",
     "ads:verify:recovery:plan": "node scripts/verify-tiktok-ads-official-recovery.mjs",
     "ads:workflow": "node scripts/tiktok-ads-workflow.mjs",

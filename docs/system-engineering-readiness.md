@@ -43,3 +43,22 @@ npm run engineering:readiness -- --business-date=2026-12-30 --register-evidence
 
 - `reports/system-engineering-readiness-2026-12-30.json`
 - `reports/system-engineering-readiness-2026-12-30.md`
+
+## 外部分页/连接恢复
+
+运行态门禁可能因外部只读连接故障 fail-closed。外部恢复采用独立监控，
+不放宽就绪条件：
+
+- TikTok Ads DNS 使用安全 DNS 多解析器回退。
+- TCP/TLS 预检必须完成证书校验，全部地址连接重置时快速退出。
+- TLS 恢复后执行一次官方只读 `auth_advertiser_get` OAuth 探针。
+- 探针成功后才将 `RETRY_EXHAUSTED` 的只读报表任务重排。
+- 不自动重排 `outcome_unknown`，不自动重试任何外部写动作。
+
+手动入口：
+
+```powershell
+npm run ads:report:recover
+```
+
+计划任务 `TikTokAdsReportRecovery10m` 每 10 分钟执行一次。
