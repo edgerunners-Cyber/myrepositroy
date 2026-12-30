@@ -5,18 +5,26 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { closePool, getPool } from '../lib/postgres.mjs';
+import { GlobalSkuIdentityRegistry } from '../workflow-platform/sku-registry.mjs';
 import { WorkflowRequestService } from '../workflow-platform/service.mjs';
 
-const COMMANDS = new Set(['status', 'create', 'submit', 'approve']);
+const COMMANDS = new Set([
+  'status',
+  'create',
+  'submit',
+  'approve',
+  'sku-status',
+]);
 const MAXIMUM_INPUT_BYTES = 2 * 1024 * 1024;
 
 const USAGE = [
-  'Usage: npm run workflow-platform -- <status|create|submit|approve> [options]',
+  'Usage: npm run workflow-platform -- <status|create|submit|approve|sku-status> [options]',
   '',
   'status  [--state=<state>] [--limit=<1-1000>] [--request-id=<uuid>]',
   'create  --request-file=<json> --actor-id=<uuid> [--plan-file=<json>]',
   'submit  --request-id=<uuid> --actor-id=<uuid>',
   'approve --request-id=<uuid> --approver-id=<uuid>',
+  'sku-status  Show global SKU identity counts and historical conflicts.',
   '',
   'This command never claims, executes, retries or writes to TikTok, TAP or Feishu.',
   '',
@@ -92,6 +100,9 @@ export async function main(
     serviceFactory = () => new WorkflowRequestService({
       pool: getPool(),
     }),
+    skuRegistryFactory = () => new GlobalSkuIdentityRegistry({
+      pool: getPool(),
+    }),
     close = closePool,
     fsImpl = fs,
   } = {},
@@ -103,12 +114,24 @@ export async function main(
   const [command, ...rawOptions] = argv;
   if (!COMMANDS.has(command)) {
     throw new Error(
-      'Usage: npm run workflow-platform -- <status|create|submit|approve>',
+      'Usage: npm run workflow-platform -- <status|create|submit|approve|sku-status>',
     );
   }
   const options = parseOptions(rawOptions);
   let service;
   try {
+    if (command === 'sku-status') {
+      onlyOptions(options, new Set());
+      const status = await skuRegistryFactory().status();
+      const result = {
+        ok: true,
+        command,
+        ...status,
+        externalWrites: 0,
+      };
+      output.write(`${JSON.stringify(result)}\n`);
+      return 0;
+    }
     service = serviceFactory();
     let result;
     if (command === 'status') {

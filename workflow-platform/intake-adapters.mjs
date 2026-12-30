@@ -203,7 +203,7 @@ function listingActionIssues(nodeCode, payload) {
   return payload.product_id ? [] : ['product_id_missing'];
 }
 
-function exactTapPlan(plan, payload, recordId) {
+function exactTapPlan(plan, payload, recordId, shopCode) {
   if (
     !plan
     || typeof plan !== 'object'
@@ -212,6 +212,9 @@ function exactTapPlan(plan, payload, recordId) {
     || String(plan.campaignId ?? '') !== String(payload.campaign_id ?? '')
     || plan.creatorCommissionRate !== payload.creator_commission_rate
     || String(plan.sourceRowId ?? recordId) !== recordId
+    || plan.shopCode !== shopCode
+    || typeof plan.region !== 'string'
+    || !/^[A-Z]{2}$/u.test(plan.region)
     || typeof plan.categoryAssetCipher !== 'string'
     || !plan.categoryAssetCipher
     || plan.categoryAssetCipher.length > 500
@@ -292,6 +295,16 @@ export function excelPlanningResultToRequests({
     const artifacts = Array.isArray(resultDocument.image_artifacts)
       ? resultDocument.image_artifacts
       : [];
+    if (Array.isArray(resultDocument.blocked)) {
+      resultDocument.blocked.forEach((item, index) => {
+        blocked.push({
+          index: Number.isSafeInteger(item?.row) ? item.row - 1 : index,
+          reason: typeof item?.reason === 'string'
+            ? item.reason
+            : 'listing_plan_upstream_blocked',
+        });
+      });
+    }
     for (const [index, product] of resultDocument.products.entries()) {
       const shopCode = String(product?.['Shop Code'] ?? shopCodeDefault ?? '');
       if (!SHOP_CODE.test(shopCode)) {
@@ -341,10 +354,34 @@ export function excelPlanningResultToRequests({
     if (!Array.isArray(resultDocument.candidates)) {
       throw new Error('Excel planning candidates invalid');
     }
+    if (Array.isArray(resultDocument.blocked)) {
+      resultDocument.blocked.forEach((item, index) => {
+        blocked.push({
+          index,
+          product_id: typeof item?.product_id === 'string'
+            ? item.product_id
+            : null,
+          record_id: typeof item?.record_id === 'string'
+            ? item.record_id
+            : null,
+          shop_code: typeof item?.shop_code === 'string'
+            ? item.shop_code
+            : null,
+          reason: typeof item?.reason === 'string'
+            ? item.reason
+            : 'tap_plan_upstream_blocked',
+        });
+      });
+    }
     for (const [index, candidate] of resultDocument.candidates.entries()) {
       const plan = candidate?.plan;
       if (!plan || candidate?.state !== 'factory_plan_candidate') {
         blocked.push({ index, reason: 'tap_plan_candidate_invalid' });
+        continue;
+      }
+      const shopCode = String(plan.shopCode ?? '');
+      if (!SHOP_CODE.test(shopCode)) {
+        blocked.push({ index, reason: 'shop_code_missing' });
         continue;
       }
       const payload = {
@@ -361,6 +398,15 @@ export function excelPlanningResultToRequests({
         blocked.push({ index, reason: result.mapped.issues[0] });
         continue;
       }
+      if (!exactTapPlan(
+        plan,
+        result.mapped.payload,
+        String(plan.sourceRowId ?? ''),
+        shopCode,
+      )) {
+        blocked.push({ index, reason: 'tap_exact_plan_invalid' });
+        continue;
+      }
       const rowSha256 = sha256Json({ plan, workflowCode });
       requests.push({
         request: requestEnvelope({
@@ -373,7 +419,7 @@ export function excelPlanningResultToRequests({
             mapping_version: mappingVersion,
           },
           ruleVersion: checkedRule,
-          shopCode: null,
+          shopCode,
           payload: result.mapped.payload,
         }),
         plan,
@@ -436,8 +482,8 @@ export function feishuRecordsToRequests({
     }
     const shopCode = control.shopCode;
     if (
-      workflowCode === 'auto_listing'
-      && (!shopCode || !SHOP_CODE.test(shopCode))
+      !shopCode
+      || !SHOP_CODE.test(shopCode)
     ) {
       blocked.push({
         recordId: record.recordId,
@@ -487,11 +533,25 @@ export function feishuRecordsToRequests({
     const approvalRequired =
       getWorkflowNode(nodeCode).approvalPolicy === 'one_active_member';
     let plan = null;
-    if (workflowCode === 'tap_link_export' && approvalRequired) {
+    if (
+      workflowCode === 'tap_link_export'
+      && (
+        approvalRequired
+        || (
+          exactTapPlans instanceof Map
+          && exactTapPlans.has(record.recordId)
+        )
+      )
+    ) {
       const supplied = exactTapPlans instanceof Map
         ? exactTapPlans.get(record.recordId)
         : null;
-      plan = exactTapPlan(supplied, mapped.payload, record.recordId);
+      plan = exactTapPlan(
+        supplied,
+        mapped.payload,
+        record.recordId,
+        shopCode,
+      );
       if (!plan) {
         blocked.push({
           recordId: record.recordId,
@@ -534,7 +594,7 @@ export function feishuRecordsToRequests({
           mapping_version: mappingVersion,
         },
         ruleVersion: checkedRule,
-        shopCode: workflowCode === 'auto_listing' ? shopCode : null,
+        shopCode,
         payload: mapped.payload,
       }),
       plan,

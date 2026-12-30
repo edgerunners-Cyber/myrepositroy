@@ -321,6 +321,17 @@ function checkedPlan(toolName, plan) {
   };
 }
 
+export function validateWorkflowToolPlan(toolName, plan) {
+  const checked = checkedPlan(toolName, plan);
+  return {
+    storeCode: checked.storeCode,
+    method: checked.method,
+    path: checked.path,
+    body: checked.body,
+    ...(checked.productId ? { productId: checked.productId } : {}),
+  };
+}
+
 function parseJson(bytes) {
   try {
     return JSON.parse(bytes.toString('utf8'));

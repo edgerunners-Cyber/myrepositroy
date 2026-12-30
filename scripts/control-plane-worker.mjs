@@ -1,4 +1,5 @@
 import { CoreDpapiCredentialVault } from '../lib/core/dpapi-credential-vault.mjs';
+import { CredentialExpiryWatchdog } from '../lib/core/credential-expiry-watchdog.mjs';
 import { CoreEncryptedPayloadStore } from '../lib/core/encrypted-payload-store.mjs';
 import { closePool, getPool } from '../lib/postgres.mjs';
 import { ControlPlaneWorker } from '../lib/control-plane-worker.mjs';
@@ -37,6 +38,9 @@ import {
   PostgresWmsMappingVerifier,
   ToolFactoryService,
 } from '../tool-factory/service.mjs';
+import {
+  watchConfiguredShopTokens,
+} from './token-manager.mjs';
 
 const args = new Set(process.argv.slice(2));
 const knownArgs = new Set(['--once', '--watch', '--runtime-collectors']);
@@ -125,6 +129,19 @@ function createRuntime(pool, { runtimeCollectors = false } = {}) {
     business: businessPlatform,
   });
   const wms = createWmsRuntime({ pool });
+  const credentialSources = [{
+    name: 'tiktok_shop',
+    watch: watchConfiguredShopTokens,
+  }];
+  if (wms.tokenManager && typeof wms.tokenManager.watchOnce === 'function') {
+    credentialSources.push({
+      name: 'wms_boostware',
+      watch: () => wms.tokenManager.watchOnce(),
+    });
+  }
+  const credentialWatchdog = new CredentialExpiryWatchdog({
+    sources: credentialSources,
+  });
   const prepareBoostwareToken = async () => wms.tokenManager.getAccessToken();
   const sender = new OfficialToolSender({ prepareBoostwareToken });
   const readback = new OfficialToolReadback({ prepareBoostwareToken });
@@ -192,6 +209,7 @@ function createRuntime(pool, { runtimeCollectors = false } = {}) {
     intelligenceWorker,
     collaborationWorker,
     observabilityWorker,
+    credentialWatchdog,
     health,
     runJournal,
   });

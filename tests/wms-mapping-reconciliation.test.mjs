@@ -175,6 +175,143 @@ test('SKU mapping review requires reviewer and evidence', async () => {
   assert.equal(mocked.connected, 0);
 });
 
+test('SKU mapping approval rejects global conflicts and product mismatches', async () => {
+  const scenarios = [
+    {
+      identity: {
+        sku_identity_state: 'observed_conflict',
+        sku_key: 'WS-1',
+        bound_product_id: null,
+        seller_sku: 'ws-1',
+        tiktok_owner_count: 1,
+        wms_owner_count: 2,
+      },
+      code: 'WMS_SKU_IDENTITY_CONFLICT',
+    },
+    {
+      identity: {
+        sku_identity_state: 'observed_unique',
+        sku_key: 'WS-1',
+        bound_product_id: null,
+        seller_sku: 'ws-1',
+        tiktok_owner_count: 1,
+        wms_owner_count: 2,
+      },
+      code: 'WMS_SKU_IDENTITY_CONFLICT',
+    },
+    {
+      identity: {
+        sku_identity_state: 'observed_unique',
+        sku_key: 'OTHER-SKU',
+        bound_product_id: null,
+        seller_sku: 'ws-1',
+        tiktok_owner_count: 1,
+        wms_owner_count: 1,
+      },
+      code: 'WMS_SKU_IDENTITY_MISMATCH',
+    },
+    {
+      identity: {
+        sku_identity_state: 'bound',
+        sku_key: 'WS-1',
+        bound_product_id: 'different-product',
+        seller_sku: 'ws-1',
+        tiktok_owner_count: 1,
+        wms_owner_count: 1,
+      },
+      code: 'WMS_SKU_PRODUCT_MISMATCH',
+    },
+  ];
+  for (const scenario of scenarios) {
+    const queries = [];
+    const client = {
+      async query(sql) {
+        queries.push(sql);
+        if (sql.includes('FROM wms.channel_catalog_mapping mapping')) {
+          return {
+            rows: [{
+              mapping_id: '11',
+              tiktok_product_id: 'product-1',
+              tiktok_sku_id: 'sku-1',
+              external_sku: 'ws-1',
+              ...scenario.identity,
+            }],
+          };
+        }
+        return { rows: [] };
+      },
+      release() {},
+    };
+    const service = new WmsMappingService({
+      pool: { connect: async () => client },
+    });
+    await assert.rejects(
+      () => service.reviewSkuMapping({
+        mappingId: '11',
+        decision: 'approved',
+        reviewedBy: 'owner',
+        evidence: { ticket: 'identity-review' },
+      }),
+      (error) => error?.code === scenario.code,
+    );
+    assert.equal(
+      queries.some((sql) => sql.includes('UPDATE wms.channel_catalog_mapping')),
+      false,
+    );
+    assert.equal(queries.some((sql) => sql === 'ROLLBACK'), true);
+  }
+});
+
+test('SKU mapping approval accepts one globally unique exact identity', async () => {
+  const queries = [];
+  const client = {
+    async query(sql) {
+      queries.push(sql);
+      if (sql.includes('FROM wms.channel_catalog_mapping mapping')) {
+        return {
+          rows: [{
+            mapping_id: '11',
+            tiktok_product_id: 'product-1',
+            tiktok_sku_id: 'sku-1',
+            external_sku: 'ws-1',
+            sku_identity_state: 'observed_unique',
+            sku_key: 'WS-1',
+            bound_product_id: null,
+            seller_sku: 'ws-1',
+            tiktok_owner_count: 1,
+            wms_owner_count: 1,
+          }],
+        };
+      }
+      if (sql.includes('UPDATE wms.channel_catalog_mapping')) {
+        return {
+          rows: [{
+            mapping_id: '11',
+            status: 'approved',
+            reviewed_by: 'owner',
+            reviewed_at: '2026-12-30T10:00:00.000Z',
+            evidence: { approval: { ticket: 'identity-review' } },
+          }],
+        };
+      }
+      return { rows: [] };
+    },
+    release() {},
+  };
+  const service = new WmsMappingService({
+    pool: { connect: async () => client },
+  });
+  const result = await service.reviewSkuMapping({
+    mappingId: '11',
+    decision: 'approved',
+    reviewedBy: 'owner',
+    evidence: { ticket: 'identity-review' },
+  });
+  assert.equal(result.status, 'approved');
+  assert.equal(queries.includes('COMMIT'), true);
+  assert.equal(queries.includes('ROLLBACK'), false);
+});
+
 test('approved inventory authority requires explicit warehouse scope', async () => {
   const queries = [];
   const client = {

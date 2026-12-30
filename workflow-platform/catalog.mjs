@@ -155,6 +155,19 @@ export function validateWorkflowRequest(input) {
   ) {
     errors.push('shop_code invalid');
   }
+  if (
+    node
+    && (
+      node.nodeCode.startsWith('listing.')
+      || node.nodeCode.startsWith('tap.')
+    )
+    && (
+      typeof input.shop_code !== 'string'
+      || !/^[A-Z0-9_-]{3,64}$/.test(input.shop_code)
+    )
+  ) {
+    errors.push('shop_code required for store workflow node');
+  }
   if (!plainObject(input.payload)) errors.push('payload must be an object');
   if (typeof input.idempotency_key !== 'string'
       || !/^[0-9a-f]{64}$/.test(input.idempotency_key)) {

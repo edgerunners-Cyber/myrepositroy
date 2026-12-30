@@ -1,12 +1,14 @@
 import crypto from 'node:crypto';
 import {
   LEGACY_LISTING_STORE_SCOPE,
+  LEGACY_TAP_STORE_SCOPE,
   validateLegacyListingStoreScope,
+  validateLegacyTapStoreScope,
 } from './legacy-listing-store-scope.mjs';
 
 export const WORKFLOW_CATALOG_SCHEMA_VERSION =
   'tool-workflow-catalog.v1';
-export const WORKFLOW_CATALOG_VERSION = '2026-12-30.4';
+export const WORKFLOW_CATALOG_VERSION = '2026-12-30.5';
 
 const CODE = /^[a-z][a-z0-9_.-]{2,79}$/;
 const TOOL_NAME = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,6}$/;
@@ -292,6 +294,15 @@ export function validateWorkflowCatalog(catalog) {
     ) {
       errors.push(`${label}: approved listing store scope invalid`);
     }
+    if (
+      workflow.workflow_code === 'tap_link_export'
+      && (
+        !workflow.store_scope
+        || validateLegacyTapStoreScope(workflow.store_scope).length > 0
+      )
+    ) {
+      errors.push(`${label}: approved TAP store scope invalid`);
+    }
   }
   return errors;
 }
@@ -367,7 +378,7 @@ function atom({
 const autoListingManifest = {
   workflow_code: 'auto_listing',
   display_name: '自动化上架',
-  manifest_version: '2026-12-30.4',
+  manifest_version: '2026-12-30.5',
   source_binding_status: 'bound_unverified',
   source_project_ref:
     'tiktok-shop-workflow-imports/TikTokShop-智能上架引擎-20261217/TikTokShop-上架流程包',
@@ -607,11 +618,12 @@ const autoListingManifest = {
 const tapManifest = {
   workflow_code: 'tap_link_export',
   display_name: 'TAP 链接自动导出',
-  manifest_version: '2026-12-30.2',
+  manifest_version: '2026-12-30.3',
   source_binding_status: 'bound_unverified',
   source_project_ref:
     'tiktok-shop-workflow-imports/TAP佣金链接-迁移包-20261218/TAP佣金链接-迁移包-20261218',
   orchestration_owner: 'business_platform',
+  store_scope: LEGACY_TAP_STORE_SCOPE,
   atoms: [
     atom({
       toolName: 'tiktok.affiliate_partner.campaign_product_link.generate',
@@ -635,6 +647,7 @@ const tapManifest = {
         'legacy_multi_cipher_attempts',
         'legacy_threadpool_concurrency',
         'feishu_token_registry_must_be_removed',
+        'store_campaign_cipher_profiles_pending',
         'official_readback_not_bound',
       ],
     }),

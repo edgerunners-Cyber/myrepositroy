@@ -185,6 +185,7 @@ function brokerFor(pool, vault, {
   refresher = null,
   now = () => NOW,
   rollbackMs = 60_000,
+  registeredCredentials = [],
 } = {}) {
   return new CentralCredentialBroker({
     pool,
@@ -196,6 +197,7 @@ function brokerFor(pool, vault, {
     pollIntervalMs: 1,
     refreshBeforeMs: 60_000,
     rollbackMs,
+    registeredCredentials,
     id: () => crypto.randomUUID(),
     sleepImpl: sleep,
   });
@@ -320,21 +322,91 @@ test('401 handlers refresh once by rejected version and sanitize refresh errors'
     accountId: ACCOUNT,
     token: exposed,
   });
-  await assert.rejects(
-    () => failing.getAccessToken({
-      provider: PROVIDER,
-      accountId: ACCOUNT,
-      workerId: 'worker-fail',
-    }),
-    (error) => (
-      error.message === 'CREDENTIAL_REFRESH_FAILED'
-      && !error.message.includes(exposed.refreshToken)
-    ),
-  );
+  const degraded = await failing.getAccessToken({
+    provider: PROVIDER,
+    accountId: ACCOUNT,
+    workerId: 'worker-fail',
+  });
+  assert.equal(degraded.degraded, true);
+  assert.equal(degraded.accessToken, exposed.accessToken);
+  assert.equal(degraded.accessToken.includes(exposed.refreshToken), false);
   assert.equal(
     [...failingFake.rows.values()][0].refresh_lease_token,
     null,
   );
+});
+
+test('credential watchdog proactively refreshes due accounts and leaves healthy ones alone', async () => {
+  const fake = fakePool();
+  const vault = fakeVault();
+  let refreshes = 0;
+  const broker = brokerFor(fake.pool, vault, {
+    registeredCredentials: [
+      { provider: PROVIDER, accountId: 'account-due' },
+      { provider: PROVIDER, accountId: 'account-healthy' },
+    ],
+    refresher: async ({ current }) => {
+      refreshes += 1;
+      assert.match(current.refreshToken, /^refresh-due-/u);
+      return token('due-refreshed', NOW + 2 * 60 * 60 * 1000);
+    },
+  });
+  await broker.bootstrapCredential({
+    provider: PROVIDER,
+    accountId: 'account-due',
+    token: token('due', NOW + 30_000),
+  });
+  await broker.bootstrapCredential({
+    provider: PROVIDER,
+    accountId: 'account-healthy',
+    token: token('healthy', NOW + 2 * 60 * 60 * 1000),
+  });
+  const watched = await broker.watchRegisteredCredentials({
+    workerId: 'credential-watch-test',
+  });
+  assert.equal(watched.ok, true);
+  assert.equal(watched.inspected, 2);
+  assert.equal(watched.refreshed, 1);
+  assert.equal(watched.expired, 0);
+  assert.equal(refreshes, 1);
+  assert.equal(
+    watched.results.filter((item) => item.status === 'healthy').length,
+    2,
+  );
+});
+
+test('watchdog keeps valid tokens usable on refresh failure but blocks expired tokens', async () => {
+  let now = NOW;
+  const fake = fakePool();
+  const vault = fakeVault();
+  const broker = brokerFor(fake.pool, vault, {
+    now: () => new Date(now),
+    registeredCredentials: [
+      { provider: PROVIDER, accountId: ACCOUNT },
+    ],
+    refresher: async () => {
+      throw new Error('temporary provider outage');
+    },
+  });
+  await broker.bootstrapCredential({
+    provider: PROVIDER,
+    accountId: ACCOUNT,
+    token: token('watch', NOW + 2 * 60 * 60 * 1000),
+  });
+  now += 119 * 60 * 1000;
+  const degraded = await broker.watchRegisteredCredentials({
+    workerId: 'credential-watch-test',
+  });
+  assert.equal(degraded.ok, true);
+  assert.equal(degraded.degraded, 1);
+  assert.equal(degraded.expired, 0);
+
+  now += 2 * 60 * 1000;
+  const expired = await broker.watchRegisteredCredentials({
+    workerId: 'credential-watch-test',
+  });
+  assert.equal(expired.ok, false);
+  assert.equal(expired.expired, 1);
 });
 
 test('verified rotation is atomic and rollback advances version monotonically', async () => {

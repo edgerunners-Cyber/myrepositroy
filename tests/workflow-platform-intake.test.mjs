@@ -267,6 +267,8 @@ test('unknown, duplicate, credential, PII and signed URL fields block only their
 
 test('Excel and Feishu TAP rows share canonical payload while approval needs exact plan', () => {
   const exactPlan = {
+    shopCode: 'CNSGCBCPLLCV',
+    region: 'SG',
     productId: '1729384',
     campaignId: '7001',
     categoryAssetCipher: 'SG-CIPHER',
@@ -292,6 +294,7 @@ test('Excel and Feishu TAP rows share canonical payload while approval needs exa
         Workflow: 'tap_link_export',
         'Request State': 'pending_execution',
         Action: 'generate',
+        'Shop Code': 'CNSGCBCPLLCV',
         pid: '1729384',
         'Campaign ID': '7001',
         rate: 800,
@@ -317,6 +320,7 @@ test('Excel and Feishu TAP rows share canonical payload while approval needs exa
       Workflow: 'tap_link_export',
       'Request State': '待执行',
       Action: 'override_rate',
+      'Shop Code': 'CNSGCBCPLLCV',
       pid: '1729384',
       'Campaign ID': '7001',
       rate: 900,
@@ -327,6 +331,8 @@ test('Excel and Feishu TAP rows share canonical payload while approval needs exa
   assert.equal(missingPlan.blocked[0].reason, 'tap_exact_plan_required');
 
   const approvedPlan = {
+    shopCode: 'CNSGCBCPLLCV',
+    region: 'SG',
     productId: '1729384',
     campaignId: '7001',
     categoryAssetCipher: 'SG-CIPHER',
@@ -342,6 +348,85 @@ test('Excel and Feishu TAP rows share canonical payload while approval needs exa
   assert.equal(
     getWorkflowNode('tap.rate.override').approvalPolicy,
     'one_active_member',
+  );
+});
+
+test('one requirement batch carries independent store plans for listing and TAP', () => {
+  const sgListing = listingRecord({
+    Action: 'activate',
+    商品名称: '',
+    图片: [],
+    SKU与价格: '',
+    库存: '',
+    商品ID: '1729384000000000001',
+  });
+  sgListing.recordId = 'rec-listing-sg';
+  const myListing = listingRecord({
+    Action: 'activate',
+    'Shop Code': 'CNMYCBCPLLCT',
+    商品名称: '',
+    图片: [],
+    SKU与价格: '',
+    库存: '',
+    商品ID: '1729384000000000001',
+  });
+  myListing.recordId = 'rec-listing-my';
+  const listing = feishuRecordsToRequests({
+    records: [sgListing, myListing],
+  });
+  assert.equal(listing.requests.length, 2);
+  assert.deepEqual(
+    listing.requests.map(({ request, plan }) => ({
+      shopCode: request.shop_code,
+      planStore: plan.toolPlan.storeCode,
+    })),
+    [
+      { shopCode: 'CNSGCBCPLLCV', planStore: 'CNSGCBCPLLCV' },
+      { shopCode: 'CNMYCBCPLLCT', planStore: 'CNMYCBCPLLCT' },
+    ],
+  );
+
+  const tapRecords = [
+    ['rec-tap-sg', 'CNSGCBCPLLCV', 'SG'],
+    ['rec-tap-my', 'CNMYCBCPLLCT', 'MY'],
+  ].map(([recordId, shopCode, region]) => ({
+    recordId,
+    fields: {
+      Workflow: 'tap_link_export',
+      'Request State': '待执行',
+      Action: 'generate',
+      'Shop Code': shopCode,
+      pid: '1729384',
+      'Campaign ID': '7001',
+      rate: 800,
+    },
+  }));
+  const exactTapPlans = new Map(tapRecords.map((record) => {
+    const shopCode = record.fields['Shop Code'];
+    return [record.recordId, {
+      shopCode,
+      region: shopCode === 'CNSGCBCPLLCV' ? 'SG' : 'MY',
+      productId: '1729384',
+      campaignId: '7001',
+      categoryAssetCipher: `CIPHER-${shopCode}`,
+      creatorCommissionRate: 800,
+      sourceRowId: record.recordId,
+    }];
+  }));
+  const tap = feishuRecordsToRequests({
+    records: tapRecords,
+    exactTapPlans,
+  });
+  assert.equal(tap.requests.length, 2);
+  assert.deepEqual(
+    tap.requests.map(({ request, plan }) => ({
+      shopCode: request.shop_code,
+      planShop: plan.shopCode,
+    })),
+    [
+      { shopCode: 'CNSGCBCPLLCV', planShop: 'CNSGCBCPLLCV' },
+      { shopCode: 'CNMYCBCPLLCT', planShop: 'CNMYCBCPLLCT' },
+    ],
   );
 });
 

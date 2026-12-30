@@ -46,6 +46,12 @@ export const EXTERNAL_WORKFLOW_COMMANDS = Object.freeze({
     allowedExtensions: Object.freeze(['.json', '.txt']),
     timeoutMs: 60_000,
   }),
+  'listing.payload': Object.freeze({
+    workflowCode: 'auto_listing',
+    bridgeFile: 'tool-factory/bridges/listing_payload.py',
+    allowedExtensions: Object.freeze(['.json']),
+    timeoutMs: 120_000,
+  }),
 });
 
 function plainObject(value) {

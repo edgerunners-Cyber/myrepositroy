@@ -259,21 +259,75 @@ export async function getValidToken(region, options = {}) {
       };
     }
 
-    const refreshedToken = await performRefresh(normalized, currentToken);
-    const refreshedExpiry = getAccessExpiry(refreshedToken);
-    if (refreshedExpiry <= Date.now()) {
-      throw new Error(`Token refresh returned an expired token for ${normalized}.`);
+    try {
+      const refreshedToken = await performRefresh(normalized, currentToken);
+      const refreshedExpiry = getAccessExpiry(refreshedToken);
+      if (refreshedExpiry <= Date.now()) {
+        throw new Error(`Token refresh returned an expired token for ${normalized}.`);
+      }
+      writeToken(normalized, refreshedToken);
+      return {
+        token: refreshedToken,
+        refreshed: true,
+        degraded: false,
+        expiresAtUtc: new Date(refreshedExpiry).toISOString(),
+        remainingMs: refreshedExpiry - Date.now(),
+      };
+    } catch (error) {
+      if (remainingMs > 0) {
+        return {
+          token: currentToken,
+          refreshed: false,
+          degraded: true,
+          expiresAtUtc: new Date(expiresAt).toISOString(),
+          remainingMs,
+        };
+      }
+      throw error;
     }
-    writeToken(normalized, refreshedToken);
-    return {
-      token: refreshedToken,
-      refreshed: true,
-      expiresAtUtc: new Date(refreshedExpiry).toISOString(),
-      remainingMs: refreshedExpiry - Date.now(),
-    };
   } finally {
     fs.closeSync(lockHandle);
     fs.rmSync(lockPath, { force: true });
   }
+}
+
+export function configuredTokenRegions() {
+  return ['MY', 'SG'].filter((region) => (
+    fs.existsSync(path.join(secretRoot, `${tokenName(region)}.dpapi`))
+  ));
+}
+
+export async function watchConfiguredShopTokens() {
+  const results = [];
+  for (const region of configuredTokenRegions()) {
+    try {
+      const result = await getValidToken(region);
+      results.push({
+        region,
+        status: result.degraded ? 'degraded' : 'healthy',
+        refreshed: result.refreshed,
+        degraded: Boolean(result.degraded),
+        remainingSeconds: Math.max(
+          0,
+          Math.floor(result.remainingMs / 1000),
+        ),
+      });
+    } catch {
+      results.push({
+        region,
+        status: 'expired',
+        refreshed: false,
+        degraded: false,
+        remainingSeconds: 0,
+      });
+    }
+  }
+  return {
+    ok: !results.some((item) => item.status === 'expired'),
+    inspected: results.length,
+    refreshed: results.filter((item) => item.refreshed).length,
+    degraded: results.filter((item) => item.degraded).length,
+    results,
+  };
 }
 

@@ -157,6 +157,33 @@ test('workflow command exposes fixed request lifecycle without execution authori
   assert.equal(approved.json().approvedBy, '00000000-0000-4000-8000-000000000001');
   assert.equal(calls.length, 3);
   assert.equal(closed, 4);
+
+  const sku = sink();
+  assert.equal(await main(['sku-status'], {
+    output: sku.output,
+    serviceFactory() {
+      throw new Error('request service must not be created for sku-status');
+    },
+    skuRegistryFactory() {
+      return {
+        async status() {
+          return {
+            states: {
+              observed_conflict: {
+                identities: 268,
+                observedOwners: 1420,
+              },
+            },
+            globalReuseAllowed: false,
+          };
+        },
+      };
+    },
+    close,
+  }), 0);
+  assert.equal(sku.json().states.observed_conflict.identities, 268);
+  assert.equal(sku.json().globalReuseAllowed, false);
+  assert.equal(closed, 5);
 });
 
 test('workflow command rejects execution and unknown options', async () => {
@@ -172,7 +199,7 @@ test('workflow command rejects execution and unknown options', async () => {
         closed += 1;
       },
     }),
-    /<status\|create\|submit\|approve>/u,
+    /status\|create\|submit\|approve\|sku-status/u,
   );
   assert.equal(closed, 0);
   await assert.rejects(

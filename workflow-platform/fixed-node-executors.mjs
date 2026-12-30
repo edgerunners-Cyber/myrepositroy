@@ -1,5 +1,8 @@
 import crypto from 'node:crypto';
 
+const RESERVATION_OWNER =
+  /^sku-reservation:[A-Za-z0-9-]{8,80}:\d{1,6}$/;
+
 const NODE_TOOL = Object.freeze({
   'listing.product.draft.create': 'tiktok.product.create',
   'listing.product.attributes.set': 'tiktok.product.partial_edit',
@@ -30,14 +33,24 @@ function responseSha256(responseBytes) {
 
 function exactPlan(claim, expectedTool) {
   const plan = claim?.plan;
+  const allowedKeys = claim?.nodeCode === 'listing.product.draft.create'
+    ? ['toolName', 'toolPlan', 'reservationOwner']
+    : ['toolName', 'toolPlan'];
   if (
     !plainObject(plan)
     || Object.keys(plan).some(
-      (key) => !['toolName', 'toolPlan'].includes(key),
+      (key) => !allowedKeys.includes(key),
     )
     || plan.toolName !== expectedTool
     || !plainObject(plan.toolPlan)
     || plan.toolPlan.storeCode !== claim.shopCode
+    || (
+      claim.nodeCode === 'listing.product.draft.create'
+      && (
+        typeof plan.reservationOwner !== 'string'
+        || !RESERVATION_OWNER.test(plan.reservationOwner)
+      )
+    )
   ) {
     return null;
   }
@@ -45,7 +58,7 @@ function exactPlan(claim, expectedTool) {
 }
 
 export class FixedWorkflowNodeExecutor {
-  constructor({ nodeCode, sender, readback }) {
+  constructor({ nodeCode, sender, readback, skuRegistry = null }) {
     if (!NODE_TOOL[nodeCode]) {
       throw new Error(`Workflow node has no fixed executor: ${nodeCode}`);
     }
@@ -59,6 +72,7 @@ export class FixedWorkflowNodeExecutor {
     this.toolName = NODE_TOOL[nodeCode];
     this.sender = sender;
     this.readbackAdapter = readback;
+    this.skuRegistry = skuRegistry;
   }
 
   async execute(claim) {
@@ -77,6 +91,22 @@ export class FixedWorkflowNodeExecutor {
       return {
         outcome: 'blocked',
         errorCode: 'WORKFLOW_FIXED_PLAN_NOT_FROZEN',
+        result: {
+          workflow_outcome: 'blocked',
+          tool_name: this.toolName,
+        },
+      };
+    }
+    if (
+      this.nodeCode === 'listing.product.draft.create'
+      && (
+        !this.skuRegistry
+        || typeof this.skuRegistry.confirmBinding !== 'function'
+      )
+    ) {
+      return {
+        outcome: 'blocked',
+        errorCode: 'SKU_IDENTITY_REGISTRY_NOT_CONFIGURED',
         result: {
           workflow_outcome: 'blocked',
           tool_name: this.toolName,
@@ -145,19 +175,44 @@ export class FixedWorkflowNodeExecutor {
     ) {
       return { confirmed: false };
     }
-    return this.readbackAdapter.read({
+    const checked = await this.readbackAdapter.read({
       toolName: this.toolName,
       plan: execution.toolPlan,
       sent: execution.sent,
     });
+    if (
+      checked?.confirmed === true
+      && this.nodeCode === 'listing.product.draft.create'
+    ) {
+      const productId = String(checked?.payload?.product_id ?? '');
+      if (!/^\d{1,30}$/.test(productId)) {
+        throw Object.assign(new Error('SKU binding product id missing'), {
+          code: 'SKU_IDENTITY_PRODUCT_ID_INVALID',
+        });
+      }
+      await this.skuRegistry.confirmBinding({
+        reservationOwner: request.plan.reservationOwner,
+        productId,
+      });
+    }
+    return checked;
   }
 }
 
-export function createFixedListingExecutors({ sender, readback }) {
+export function createFixedListingExecutors({
+  sender,
+  readback,
+  skuRegistry = null,
+}) {
   return Object.freeze(Object.fromEntries(
     Object.keys(NODE_TOOL).map((nodeCode) => [
       nodeCode,
-      new FixedWorkflowNodeExecutor({ nodeCode, sender, readback }),
+      new FixedWorkflowNodeExecutor({
+        nodeCode,
+        sender,
+        readback,
+        skuRegistry,
+      }),
     ]),
   ));
 }

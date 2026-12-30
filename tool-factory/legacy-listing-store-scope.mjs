@@ -73,6 +73,83 @@ export const LEGACY_LISTING_STORE_SCOPE = Object.freeze({
   exact_plan_requirements: Object.freeze(content.exact_plan_requirements),
 });
 
+const tapStores = stores.map((store) => ({
+  store_code: store.store_code,
+  region: store.region,
+  execution_permission: 'approved',
+  planning_profile_configured: false,
+  execution_profile_configured: false,
+}));
+
+export const LEGACY_TAP_STORE_SCOPE = Object.freeze({
+  schema_version: 'legacy-workflow-store-scope.v1',
+  scope_id: 'legacy-tap-20261218',
+  decision_id: 'DEC-0022',
+  planning_permission: 'approved',
+  execution_permission: 'approved',
+  store_count: tapStores.length,
+  region_counts: Object.freeze({
+    MY: tapStores.filter((store) => store.region === 'MY').length,
+    PH: tapStores.filter((store) => store.region === 'PH').length,
+    SG: tapStores.filter((store) => store.region === 'SG').length,
+  }),
+  stores: Object.freeze(tapStores.map((store) => Object.freeze(store))),
+  exact_plan_requirements: Object.freeze({
+    store_code_required: true,
+    campaign_id_required: true,
+    region_required: true,
+    category_asset_cipher_required: true,
+    source_row_sha256_required: true,
+  }),
+});
+
+export function validateLegacyTapStoreScope(scope) {
+  const errors = [];
+  if (
+    !scope
+    || scope.schema_version !== 'legacy-workflow-store-scope.v1'
+    || scope.scope_id !== 'legacy-tap-20261218'
+    || scope.decision_id !== 'DEC-0022'
+    || scope.planning_permission !== 'approved'
+    || scope.execution_permission !== 'approved'
+    || !Array.isArray(scope.stores)
+    || scope.store_count !== 26
+    || scope.store_count !== scope.stores.length
+  ) {
+    return ['TAP store scope identity invalid'];
+  }
+  const codes = new Set();
+  const regionCounts = { MY: 0, PH: 0, SG: 0 };
+  for (const store of scope.stores) {
+    if (
+      !store
+      || typeof store.store_code !== 'string'
+      || !/^[A-Z0-9]{8,32}$/.test(store.store_code)
+      || codes.has(store.store_code)
+      || !['MY', 'PH', 'SG'].includes(store.region)
+      || store.execution_permission !== 'approved'
+      || store.planning_profile_configured !== false
+      || store.execution_profile_configured !== false
+    ) {
+      errors.push(`TAP store scope entry invalid: ${store?.store_code ?? 'unknown'}`);
+      continue;
+    }
+    codes.add(store.store_code);
+    regionCounts[store.region] += 1;
+  }
+  if (
+    regionCounts.MY !== 8
+    || regionCounts.PH !== 4
+    || regionCounts.SG !== 14
+    || scope.region_counts?.MY !== 8
+    || scope.region_counts?.PH !== 4
+    || scope.region_counts?.SG !== 14
+  ) {
+    errors.push('TAP store scope counts invalid');
+  }
+  return errors;
+}
+
 export function validateLegacyListingStoreScope(scope) {
   const errors = [];
   if (

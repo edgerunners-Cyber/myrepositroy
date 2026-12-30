@@ -49,34 +49,38 @@ def load_legacy_module(package_root: Path):
     return module
 
 
-def source_identities(path: Path):
+def source_rows(path: Path):
     raw = path.read_text(encoding="utf-8")
-    identities = {}
     try:
         data = json.loads(raw)
     except json.JSONDecodeError:
-        for line in raw.splitlines():
-            pid = line.strip()
-            if pid and not pid.startswith("#"):
-                identities.setdefault(pid, None)
-        return identities
+        raise RuntimeError("TAP input must be multi-store JSON")
 
     if isinstance(data, list):
         items = data
     elif isinstance(data, dict):
-        items = data.get("products") or data.get("pids") or data.get("product_ids") or []
+        items = data.get("products") or data.get("rows") or []
     else:
         items = []
+    rows = []
     for item in items:
         if isinstance(item, dict):
             pid = str(item.get("pid") or item.get("product_id") or "").strip()
             record_id = item.get("record_id") or item.get("row_id")
+            shop_code = str(item.get("shop_code") or "").strip()
         else:
-            pid = str(item).strip()
-            record_id = None
-        if pid:
-            identities.setdefault(pid, str(record_id) if record_id else None)
-    return identities
+            rows.append({
+                "product_id": "",
+                "record_id": None,
+                "shop_code": "",
+            })
+            continue
+        rows.append({
+            "product_id": pid,
+            "record_id": str(record_id) if record_id else None,
+            "shop_code": shop_code,
+        })
+    return rows
 
 
 def main():
@@ -114,16 +118,8 @@ def main():
     ):
         raise RuntimeError("TAP campaign_id invalid")
 
-    legacy_args = SimpleNamespace(
-        product_ids=None,
-        product_ids_file=str(source),
-        from_products=False,
-        campaign=requested_campaign,
-    )
-    with contextlib.redirect_stdout(io.StringIO()):
-        product_ids = module.collect_ids(legacy_args, None, None, None, [])
-    identities = source_identities(source)
-    if len(product_ids) > 2000:
+    rows = source_rows(source)
+    if not rows or len(rows) > 2000:
         raise RuntimeError("TAP pid input exceeds 2000 products")
 
     known = [
@@ -143,31 +139,61 @@ def main():
     }
     candidates = []
     blocked = []
-    for pid in product_ids:
-        record_id = identities.get(pid)
-        if len(known) != 1:
+    scope_stores = {
+        item["store_code"]: item
+        for item in (request.get("store_scope") or {}).get("stores", [])
+        if isinstance(item, dict) and isinstance(item.get("store_code"), str)
+    }
+    for row in rows:
+        pid = row["product_id"]
+        record_id = row["record_id"]
+        shop_code = row["shop_code"]
+        store = scope_stores.get(shop_code)
+        if not pid or not pid.isdigit() or len(pid) > 30:
+            blocked.append({
+                "product_id": pid,
+                "record_id": record_id,
+                "shop_code": shop_code or None,
+                "reason": "product_id_invalid",
+            })
+            continue
+        if not shop_code or store is None:
+            blocked.append({
+                "product_id": pid,
+                "record_id": record_id,
+                "shop_code": shop_code or None,
+                "reason": "shop_code_missing_or_not_approved",
+            })
+            continue
+        region = str(store.get("region") or "").upper()
+        regional = [item for item in known if item["region"] == region]
+        if len(regional) != 1:
             blocked.append(
                 {
                     "product_id": pid,
                     "record_id": record_id,
+                    "shop_code": shop_code,
                     "reason": "campaign_membership_requires_exact_mapping"
-                    if not known
+                    if not regional
                     else "multiple_campaigns_require_selection",
                 }
             )
             continue
-        campaign = known[0]
-        cipher = ciphers.get(campaign["region"])
+        campaign = regional[0]
+        cipher = ciphers.get(region)
         if not cipher:
             blocked.append(
                 {
                     "product_id": pid,
                     "record_id": record_id,
+                    "shop_code": shop_code,
                     "reason": "category_asset_cipher_unresolved",
                 }
             )
             continue
         basis = {
+            "shopCode": shop_code,
+            "region": region,
             "campaignId": campaign["id"],
             "productId": pid,
             "categoryAssetCipher": cipher,
@@ -197,7 +223,7 @@ def main():
         "input_sha256": request["input_sha256"],
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "summary": {
-            "products": len(product_ids),
+            "products": len(rows),
             "plan_candidates": len(candidates),
             "blocked": len(blocked),
             "requires_precheck": True,

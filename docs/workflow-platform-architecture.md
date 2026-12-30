@@ -97,13 +97,15 @@ Excel 需求表 ── 外部规则规划器 ──┐
 
 ## Shop Code
 
-Shop Code 始终是显式业务字段：
+Shop Code 始终是显式业务字段，上架与 TAP 都是多店队列：
 
-- 飞书模式：读取 `Shop Code` 列。
-- Excel 模式：逐行 `Shop Code`，或用 `--shop-code` 指定单店批次。
+- 飞书模式：每条上架/TAP 记录读取 `Shop Code` 列。
+- Excel 上架模式：逐行 `Shop Code`，或用 `--shop-code` 指定单店批次；一批仍可
+  包含多个不同店铺记录。TAP JSON 每行必须显式给出 `shop_code`。
 - 两者冲突时阻断。
 - 对照 DEC-0020 的 26 店执行范围和内部店铺档案。
 - 缺运行档案时进入 `runtime_store_profile_pending`，不能猜测 cipher、币种或仓库。
+- 一个批次可跨多店；一个标准请求和一个精确计划只能绑定一行店铺，不得串店。
 
 ## 飞书连接器
 
@@ -132,6 +134,10 @@ Shop Code 始终是显式业务字段：
 - 401 由 Token 服务统一刷新一次，Worker 不各自刷新。
 - 轮换先只读验证，再原子切换；旧版本短期保留用于回滚。
 - 客户端只能获得短期 access token，不能读取 refresh token。
+- 控制面每分钟扫描所有已注册的可过期凭证；长寿命 Token 最多提前 24 小时续期，
+  短寿命 Token 按寿命约 25% 续期，避免临近到期才刷新。
+- 刷新暂时失败但旧 Token 仍有效时保留可用性并标记 degraded；真正过期才阻断外部
+  动作。TikTok Shop、TAP、Feishu 和其他会过期凭证都必须注册到同一巡检机制。
 
 控制面数据库只保存 Provider 账号哈希、版本、加密库 secret 名、回滚引用和刷新
 租约，不保存 Token 或 refresh token。普通轮换和回滚都发布新版本，版本只增
@@ -158,6 +164,7 @@ npm run workflow-platform -- status
 npm run workflow-platform -- create --request-file=<json> --actor-id=<uuid>
 npm run workflow-platform -- submit --request-id=<uuid> --actor-id=<uuid>
 npm run workflow-platform -- approve --request-id=<uuid> --approver-id=<uuid>
+npm run workflow-platform -- sku-status
 ```
 
 `status` 只返回请求身份、策略、状态和审计标识，不返回 payload/result。`create`
@@ -165,9 +172,24 @@ npm run workflow-platform -- approve --request-id=<uuid> --approver-id=<uuid>
 待审批；`approve` 由任意 active member 批准一次。命令不提供 `claim`、`execute`
 或重试入口。
 
+## 全局 SKU 身份
+
+SKU 是库存与商品的一一对应键，整个系统永久唯一，不限店铺、商品、批次、供应商、
+WMS 账号或历史时间：
+
+- Unicode NFKC、去首尾空白、转大写后形成唯一 `sku_key`。
+- TikTok 历史 SKU、WMS 商品外部 SKU、WMS SKU/商家编码/中心编码及渠道映射 SKU
+  全部导入同一个账本。
+- 新草稿在发送前先预留全部 `seller_sku`；官方回读确认后才绑定 Product ID。
+- 原始编码、清洗后编码或截断后的编码碰撞都硬阻断，不静默改后缀或改名。
+- 已预留、已绑定、已退役和历史出现过的键都不能再次使用。
+- 历史冲突只标记 `observed_conflict`，不自动调平；当前基线有 268 个冲突键，
+  必须人工裁决后才能用于库存映射或新上架。
+
 ## 固定执行器
 
 执行请求必须绑定 `{toolName, toolPlan}` 精确计划，节点不能临时选择任意工具。
+一个批次可含多个店铺的多个计划，但每个计划只含一个店铺和一个商品动作。
 当前已绑定且可用注入式官方传输验证的节点：
 
 - 草稿创建：固定 `POST /product/202309/products`，强制 `save_mode=AS_DRAFT`。
