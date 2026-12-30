@@ -27,7 +27,7 @@
     "multi-hour/multi-node soak, DB HA/failover and external paging remain unverified"
   ],
   "verification": [
-    "verify:release: 554 total, 553 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 324; context 0/0",
+    "verify:release: 554 total, 553 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 325; context 0/0",
     "selfhosted gates 7/7: integrations, smokes, Parquet and backup health; temp DBs cleaned",
     "Miaoshou probe 15/15; verify 212 SKU/201 inventory/105 movements/62 turnover/17 suppliers/3 sales/54 order-stats/4 returns; unsafe 0",
     "Boostware detail run cd90827c: detailCount=110, backlog=0, findings=0, P2 #35 resolved",
@@ -39,6 +39,7 @@
     "commerce operations verify: 3830 order-price entities, 1 shipping template, 1 combinable package, 0 safety findings",
     "operations console is read-only with no write control",
     "source catalog 2026-12-29.4: 4 connectors, 55 capabilities, 36 enabled reads, 0 external writes",
+    "SG daily brief evidence EV-SG-DAILY-BRIEF-2026-12-30-001: fresh, 12 assertions passed, Markdown companion 12-30 analysis",
     "context audit: 0 errors and 0 warnings"
   ],
   "agent_status": [
@@ -49,6 +50,7 @@
     "mapping approvals/reconciliation wiring, key rotation CLI, auto-publish PATH fix verified",
     "engineering gates, load/soak chaos and backup recovery verified",
     "restart recovery, reconciliation freshness and backup retention verified",
+    "SG 2026-12-30 daily brief generated from database with 12 assertions; order/finance/refund/ads/WMS watermarks and 7-day comparisons preserved",
     "root implementation, regression and acceptance completed"
   ],
   "blockers": [
@@ -59,8 +61,8 @@
     "real external writes remain zero until exact action authorization and independent approval",
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
   ],
-  "next_action": "Keep schedules and Parquet fresh; run verify:release, verify:selfhosted, backup:health/prune and periodic soak/load gates; use controlled writes only for an explicitly authorized exact action.",
-  "updated_at": "2026-12-30T02:02:46.179Z",
-  "latest_commit": "3b3b024f8b05b4a5faf628aec42f11ff5b011ced",
-  "integrity_sha256": "64f3df155b40d04f16f78d6cedc6a8f83ad45ad771d94c11b9aa6291c5b3e334"
+  "next_action": "Keep schedules and Parquet fresh; regenerate the SG daily brief from current watermarks, run verify:release/selfhosted, backup:health/prune and periodic soak/load gates; use controlled writes only for an explicitly authorized exact action.",
+  "updated_at": "2026-12-30T02:18:00.380Z",
+  "latest_commit": "ded4525a972bb034b19f5a0cb1ec1fa81b531afe",
+  "integrity_sha256": "e340924a4fce564169a20d21e5453e451cc2ee1c5fe2f592804fb3542e519d38"
 }
