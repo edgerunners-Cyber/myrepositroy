@@ -1,42 +1,51 @@
 {
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
-  "status": "blocked-source-binding",
-  "objective": "Integrate the user's existing automated-listing and TAP-link workflows into tool factory as atomic, approved, single-attempt external-write tools.",
-  "phase": "workflow-onboarding-ready-for-source-package",
-  "latest_commit": "7f910d546fb24e691cda34fe47f8346ff4aeae5a",
+  "status": "adapter-hardening",
+  "objective": "Integrate the user's uploaded listing-table workflow and TAP-link workflow into the tool factory without executing legacy monolithic scripts.",
+  "phase": "legacy-source-bound-unverified",
+  "latest_commit": "c0e4d64d5bdf623121af595310f4fae1f27b6ad7",
   "completed": [
-    "Tool workflow catalog and strict manifest validation added",
-    "Auto listing classified as image upload, create product and activate product; listing check remains business-plan precheck",
-    "TAP link workflow classified as Affiliate Partner campaign product link generation; local spreadsheet export remains a local artifact",
-    "Immutable workflow manifest and atomic tool binding tables added with proposed-only registration guards",
-    "Real DB migration applied and 2 workflows plus 4 atoms registered as proposed with executable atoms 0 and external writes 0",
-    "Workflow onboarding service, CLI, documentation and task record committed"
+    "Both workflow ZIPs were isolated under D:\\codex\\projects\\tiktok-shop-workflow-imports and hashes recorded",
+    "Plaintext TikTok, DeepSeek and TAP credentials were moved to DPAPI; extracted credential files removed and duplicated values redacted",
+    "Three n8n exports with separate appSecret/accessToken values were encrypted as whole files and all 18 string values redacted",
+    "Auto listing was bound to 8 unverified legacy handlers: image upload, create, partial edit, price, inventory, activate, deactivate and delete",
+    "Auto-listing input was corrected to Excel/CSV file upload; Feishu is not an inbound source and may only be an optional one-way status projection",
+    "TAP was bound to one unverified handler: Affiliate Partner campaign product promotion-link generation",
+    "Real DB latest manifests show 2 workflows and 9 atoms, all bound_unverified and proposed, executable atoms 0 and external writes 0",
+    "Integration risks documented: legacy write retries three times, multi-cipher and parallel TAP attempts, destructive Feishu clear/rebuild, Feishu token vault and missing official TAP readback"
   ],
   "pending": [
-    "Receive user's existing workflow package, source path or export",
-    "Bind old workflow source references and split write clients into fixed single-request adapters",
-    "Complete request plan schemas, field allowlists, idempotency, prechecks, official readback and outcome_unknown recovery",
-    "Keep all atoms proposed until adapter tests and review pass",
-    "Separately fix historical migration 027 duplicate-key failure before using the all-migrations runner again"
+    "Replace legacy write clients with fixed single-object, single-request adapters in the current project",
+    "Force product creation to AS_DRAFT and separate submission/activation",
+    "Limit current implementation to SG single store",
+    "Move TAP token lifecycle from Feishu into DPAPI and one control-plane refresher",
+    "Implement Feishu TAP Bitable input and idempotent tap-column output through a server-side Open API connector",
+    "Add official readback bindings and outcome_unknown recovery before promoting any atom",
+    "Separately resolve historical migration 027 duplicate-key failure"
   ],
   "verification": [
-    "tool workflow onboarding tests 7/7 passed",
+    "workflow onboarding tests 7/7 passed",
     "verify:release 624 total, 623 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 367",
-    "real tool-workflows publish registered 2 workflows and 4 atoms as proposed",
-    "real tool-workflows verify: migration present, immutable guards present, unsafe ready atoms 0, onboarding write violations 0",
+    "tool-workflows catalog: 2 workflows, 9 external-write atoms, 9 bound_unverified, 0 executable",
+    "tool-workflows verify passed: unsafe ready atoms 0, onboarding write violations 0",
+    "exact-secret scan over imported text files after redaction returned 0 matches",
+    "plaintext credential files in extracted import copies: 0",
     "context audit 0 errors and 0 warnings"
   ],
   "agent_status": [
-    "workflow catalog, migration, service, CLI, tests and documentation completed",
-    "actual legacy source binding blocked until workflow package is provided"
+    "package inventory, secret isolation, source binding, catalog hardening, tests and documentation completed",
+    "adapter implementation not started beyond source mapping"
   ],
   "blockers": [
-    "Other-session automated listing and TAP workflow source is not present in the current workspace or accessible local project artifacts",
-    "All four registered workflow atoms have handler_status not_bound and registration_status proposed",
-    "postgres:migrate is blocked earlier by historical migration 027 duplicate data on wms_item_source_hash_idx; the new 007 migration was applied separately without deleting data"
+    "All 9 atoms are proposed and bound_unverified; none may execute",
+    "Legacy API retries and TAP multi-attempt behavior violate maximum_attempts=1",
+    "lark-cli is not installed on this host and the legacy Feishu flow uses personal user auth",
+    "No production Feishu app credential or server-side Open API connector is configured",
+    "Official readback for TAP promotion-link generation and several product image/delete paths remains unbound",
+    "postgres:migrate remains blocked earlier by historical 027 duplicate data; tool_factory migration 007 is applied"
   ],
-  "updated_at": "2026-12-30T07:45:00.017Z",
-  "next_action": "Wait for the user's workflow package or source path, review it under D:\\codex, bind atomic adapters through a new manifest version, and promote a tool only after contract tests and official readback verification. Never enable or execute from proposed onboarding alone.",
-  "integrity_sha256": "704e64f86a7e0746822589c455f63f709284251cdf1c62639c46da9e2b61b62f"
+  "updated_at": "2026-12-30T07:57:44.215Z",
+  "next_action": "Implement fixed SG single-store adapters in the current project, starting with file-table import and TAP/listing precheck-plan contracts; keep all 9 atoms proposed until retries, field allowlists, one-person approval, readback and encrypted outputs pass verification.",
+  "integrity_sha256": "940ec42b7e87dee235c17cdb0fc9ad39e6354f92ff241c090591de39991dabcf"
 }
