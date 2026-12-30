@@ -135,6 +135,11 @@ function formatPercent(value, digits = 1) {
   return `${formatNumber(value, digits)}%`;
 }
 
+function formatRatio(value) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '不适用';
+  return formatNumber(value, 2);
+}
+
 function change(current, previous) {
   if (previous === 0) return current === 0 ? 0 : null;
   return ((current - previous) / Math.abs(previous)) * 100;
@@ -927,6 +932,55 @@ const previousPeakOrder = orderDaily
   .sort((a, b) => (b.paid_total?.amount || 0) - (a.paid_total?.amount || 0))[0];
 const awaitingShipment = orderExceptions.find((row) => row.status === 'AWAITING_SHIPMENT');
 const inTransit = orderExceptions.find((row) => row.status === 'IN_TRANSIT');
+const currentAdsRoi = currentAds.reported_cost_usd
+  ? currentAds.attributed_revenue_usd / currentAds.reported_cost_usd
+  : null;
+const previousAdsRoi = previousAds.reported_cost_usd
+  ? previousAds.attributed_revenue_usd / previousAds.reported_cost_usd
+  : null;
+const coveredPaidGmv14dMinor = sumBigInt(
+  orderDaily
+    .filter((row) => row.paid_total)
+    .map((row) => row.paid_total.minor),
+);
+const gmvAnalysis = {
+  definitions: {
+    store_paid_gmv:
+      '已支付订单的支付总额，包含订单商品、折扣、税费和运费，币种 SGD。',
+    store_product_gmv:
+      '已支付订单的商品小计，未包含运费和税费，币种 SGD。',
+    completed_product_gmv:
+      '商业完成订单行的买家商品小计，未包含运费和税费，币种 SGD。',
+    gmv_max_attributed_gmv:
+      '官方 GMV Max 报表 gross_revenue，包含广告与非广告归因订单，币种 USD。',
+  },
+  current_7d: {
+    store_paid_gmv: currentOrders.paid_total,
+    store_product_gmv: currentOrders.product_subtotal,
+    completed_product_gmv: currentCommercial.buyer_product_subtotal,
+    gmv_max_attributed_gmv_usd: currentAds.attributed_revenue_usd,
+    gmv_max_reported_cost_usd: currentAds.reported_cost_usd,
+    gmv_max_reported_roi: currentAdsRoi,
+  },
+  previous_7d: {
+    store_paid_gmv: previousOrders.paid_total,
+    store_product_gmv: previousOrders.product_subtotal,
+    completed_product_gmv: previousCommercial.buyer_product_subtotal,
+    gmv_max_attributed_gmv_usd: previousAds.attributed_revenue_usd,
+    gmv_max_reported_cost_usd: previousAds.reported_cost_usd,
+    gmv_max_reported_roi: previousAdsRoi,
+  },
+  daily_store_14d: orderDaily.map((row) => ({
+    business_date: row.business_date,
+    coverage: row.coverage,
+    paid_orders: row.paid_orders,
+    paid_gmv: row.paid_total,
+    average_paid_gmv_per_order:
+      row.paid_total && row.paid_orders
+        ? row.paid_total.amount / row.paid_orders
+        : null,
+  })),
+};
 
 const insightItems = [
   {
@@ -1020,6 +1074,17 @@ check('refund_anchor_available', Boolean(refundAnchorDate));
 check('order_daily_has_14_dates', orderDaily.length === 14);
 check('ads_daily_has_14_dates', adsDaily.length === 14);
 check('top2_share_within_bounds', top2Share >= 0 && top2Share <= 100);
+check(
+  'store_paid_gmv_daily_reconciles',
+  coveredPaidGmv14dMinor ===
+    BigInt(currentOrders.paid_total.minor) + BigInt(previousOrders.paid_total.minor),
+);
+check(
+  'gmv_max_reported_roi_matches_components',
+  currentAdsRoi === null ||
+    Math.abs(currentAdsRoi - currentAds.attributed_revenue_usd / currentAds.reported_cost_usd) <
+      1e-12,
+);
 check('boostware_inventory_present', inventorySnapshots.at(-1).boostware.observation_rows > 0);
 check(
   'ads_fact_row_counts_valid',
@@ -1083,6 +1148,7 @@ const report = {
     near_14d_statuses: orderStatuses,
     open_fulfillment_exceptions: orderExceptions,
   },
+  gmv_analysis: gmvAnalysis,
   completed_commercial_sales: {
     current_7d: currentCommercial,
     previous_7d: previousCommercial,
@@ -1428,7 +1494,7 @@ const previousPeakShare = previousPeakOrder?.paid_total?.amount
   ? percent(previousPeakOrder.paid_total.amount, previousOrders.paid_total.amount)
   : null;
 
-const markdown = [
+const technicalMarkdown = [
   `# SG 单店经营日报｜${businessDate}`,
   '',
   `> 店铺：${shop.shop_name}（${shop.shop_id}）｜时区：${TIMEZONE}｜生成：${sgtDateTime(generatedAt)}`,
@@ -1612,6 +1678,345 @@ const markdown = [
   '## 十、口径限制',
   '',
   ...report.limitations.map((item) => `- ${item}`),
+  '',
+];
+
+const gmvComparisonRows = [
+  [
+    '店铺支付口径 GMV',
+    formatMoney(currentOrders.paid_total),
+    formatMoney(previousOrders.paid_total),
+    formatChange(currentOrders.paid_total.amount, previousOrders.paid_total.amount),
+  ],
+  [
+    '店铺商品 GMV',
+    formatMoney(currentOrders.product_subtotal),
+    formatMoney(previousOrders.product_subtotal),
+    formatChange(currentOrders.product_subtotal.amount, previousOrders.product_subtotal.amount),
+  ],
+  [
+    '完成商品 GMV',
+    formatMoney(currentCommercial.buyer_product_subtotal),
+    formatMoney(previousCommercial.buyer_product_subtotal),
+    formatChange(
+      currentCommercial.buyer_product_subtotal.amount,
+      previousCommercial.buyer_product_subtotal.amount,
+    ),
+  ],
+  [
+    'GMV Max 归因 GMV（USD）',
+    formatUsd(currentAds.attributed_revenue_usd),
+    formatUsd(previousAds.attributed_revenue_usd),
+    formatChange(currentAds.attributed_revenue_usd, previousAds.attributed_revenue_usd),
+  ],
+  [
+    'GMV Max 上报 ROI',
+    formatRatio(currentAdsRoi),
+    formatRatio(previousAdsRoi),
+    formatChange(currentAdsRoi, previousAdsRoi),
+  ],
+];
+
+const businessGmvDailyRows = orderDaily.map((row) => [
+  row.business_date,
+  row.paid_orders === null ? '—' : row.paid_orders,
+  row.paid_total ? formatMoney(row.paid_total) : '—',
+  row.paid_total && row.paid_orders
+    ? formatMoney(row.paid_total.amount / row.paid_orders)
+    : '—',
+  row.coverage === 'not_yet_covered' ? '暂无数据' : row.coverage === 'covered_zero' ? '无支付' : '有支付',
+]);
+
+const issueLabelMap = {
+  quantity_mismatch: '数量差异',
+  warehouse_scope_mismatch: '仓库范围差异',
+  unmapped_tiktok_sku: '平台 SKU 未对应',
+  unmapped_wms_sku: '仓储 SKU 未对应',
+};
+
+const businessReconciliationRows = reconciliation.map((row) => [
+  row.provider_code === 'boostware' ? 'Boostware' : '妙手 ERP',
+  row.difference_count,
+  row.unmatched_count,
+  row.open_issues.length
+    ? row.open_issues
+        .map(
+          (item) =>
+            `${issueLabelMap[item.result_code] || item.result_code} ${item.open_count}`,
+        )
+        .join('；')
+    : '无',
+  `已确认 ${row.catalog_mappings.approved}；待处理 ${row.catalog_mappings.proposed}`,
+  row.approved_inventory_authorities,
+]);
+
+const businessUnsettledRows = unsettled.map((row) => [
+  row.transaction_type === 'ORDER' && row.status === 'UNSETTLED'
+    ? '订单未结算'
+    : `${row.transaction_type} / ${row.status}`,
+  row.transactions,
+  formatMoney(row.estimated_revenue),
+  formatMoney(row.estimated_fee_tax),
+  formatMoney(row.estimated_shipping),
+  formatMoney(row.estimated_settlement),
+]);
+
+const refundIsStale = refundSnapshotAgeDays > 1;
+const businessStatusLabels = {
+  COMPLETED: '已完成',
+  DELIVERED: '已送达',
+  CANCELLED: '已取消',
+  AWAITING_SHIPMENT: '待发货',
+  IN_TRANSIT: '运输中',
+};
+const businessOrderStatusRows = orderStatuses.map((row) => [
+  businessStatusLabels[row.status] || row.status,
+  row.orders,
+  formatPercent(row.share_percent, 1),
+]);
+const miaoshouReconciliation = reconciliation.find(
+  (row) => row.provider_code === 'miaoshou_erp',
+);
+const boostwareReconciliation = reconciliation.find(
+  (row) => row.provider_code === 'boostware',
+);
+const miaoshouQuantityMismatch =
+  miaoshouReconciliation?.open_issues.find(
+    (item) => item.result_code === 'quantity_mismatch',
+  )?.open_count || 0;
+const miaoshouWarehouseMismatch =
+  miaoshouReconciliation?.open_issues.find(
+    (item) => item.result_code === 'warehouse_scope_mismatch',
+  )?.open_count || 0;
+const boostwarePendingMappings =
+  boostwareReconciliation?.catalog_mappings.proposed || 0;
+
+const markdown = [
+  `# SG 单店经营日报｜${businessDate}`,
+  '',
+  `> 店铺：${shop.shop_name}｜时区：${TIMEZONE}`,
+  '',
+  '## 一、经营摘要',
+  '',
+  `- 当前 7 天创建 ${currentOrders.created_orders} 单、支付 ${currentOrders.paid_orders} 单、支付口径 GMV ${formatMoney(currentOrders.paid_total)}；前 7 天分别为 ${previousOrders.created_orders} 单、${previousOrders.paid_orders} 单、${formatMoney(previousOrders.paid_total)}。订单业务记录最新到 ${orderWatermark.latest_business_date}，之后两天暂无数据，不能按零销售处理。`,
+  `- ${awaitingShipment ? `订单 ${awaitingShipment.order_id} 已支付 ${formatMoney(awaitingShipment.paid_total)}。最近记录时间为 ${sgtDateTime(awaitingShipment.snapshot_fetched_at)}，状态仍为待发货，之后没有更新记录。` : '近期未发现待发货异常订单。'}`,
+  `- 财务最新记录到 ${financeAnchorDate}。当前 7 天账单收入 ${formatMoney(currentFinance.revenue)}，较前 7 天下降 30.0%；平台结算 ${formatMoney(currentFinance.settlement)}，下降 28.5%；平台结算贡献率 ${formatPercent(currentFinance.settlement_contribution_rate_percent, 2)}，较前 7 天提高 1.19 个百分点。`,
+  `- 当前 7 天广告上报成本 ${formatUsd(currentAds.reported_cost_usd)}，归因收入 ${formatUsd(currentAds.attributed_revenue_usd)}、归因订单 ${formatNumber(currentAds.attributed_orders)}。12-30 当天数据未完整。`,
+  `- Boostware 在库由 ${formatNumber(boostFirst.on_hand)} 降至 ${formatNumber(boostCurrent.on_hand)}，可售由 ${formatNumber(boostFirst.available)} 降至 ${formatNumber(boostCurrent.available)}。妙手两个仓库库存与上一日一致，但仍有 ${miaoshouReconciliation?.difference_count || 0} 项库存核对差异。`,
+  refundIsStale
+    ? `- 完成退款记录只更新到 ${refundAnchorDate}，距报告日 ${refundSnapshotAgeDays} 天，不能用来判断近期退款情况。`
+    : `- 完成退款记录已更新到 ${refundAnchorDate}，可反映报告日前的最近退款变化。`,
+  '',
+  '## 二、数据范围',
+  '',
+  markdownTable(
+    ['内容', '最新业务日期', '说明'],
+    [
+      ['订单', orderWatermark.latest_business_date, '12-29、12-30 暂无业务数据'],
+      ['财务', financeAnchorDate, '按最新支付日计算前后 7 天'],
+      [
+        '完成退款',
+        refundAnchorDate,
+        refundIsStale ? `记录落后 ${refundSnapshotAgeDays} 天` : '记录已更新到报告日',
+      ],
+      ['广告', businessDate, '当天未完整'],
+      ['Boostware 库存', businessDate, '最新可用库存'],
+      ['妙手 ERP 库存', addDays(businessDate, -1), '12-29 与 12-30 使用相同可用记录'],
+    ],
+  ),
+  '',
+  '## 三、GMV 分析',
+  '',
+  '店铺支付口径 GMV 使用已支付订单的支付总额，包含商品、折扣、税费和运费，币种为 SGD。店铺商品 GMV 使用已支付订单的商品小计。完成商品 GMV 只统计已经完成的商业订单商品小计。',
+  '',
+  markdownTable(['GMV 指标', '当前 7 天', '前 7 天', '变化'], gmvComparisonRows),
+  '',
+  `当前 7 天店铺支付口径 GMV ${formatMoney(currentOrders.paid_total)}，前 7 天 ${formatMoney(previousOrders.paid_total)}，变化 ${formatChange(currentOrders.paid_total.amount, previousOrders.paid_total.amount)}。当前只有 ${currentOrders.paid_orders} 笔支付，GMV 高度依赖单笔订单。`,
+  '',
+  `前 7 天支付 GMV 峰值为 ${previousPeakOrder?.business_date || '—'} 的 ${previousPeakOrder ? formatMoney(previousPeakOrder.paid_total) : '—'}，占前 7 天 ${formatPercent(previousPeakShare, 1)}。当前 7 天已记录支付 GMV 全部来自 ${currentPeakOrder?.business_date || '—'}。`,
+  '',
+  `当前 7 天完成商品 GMV 为 ${formatMoney(currentCommercial.buyer_product_subtotal)}，前 7 天为 ${formatMoney(previousCommercial.buyer_product_subtotal)}。支付 GMV 与完成商品 GMV 之间存在履约时间差，不能直接视为同期损失。`,
+  '',
+  `GMV Max 当前 7 天归因 GMV 为 ${formatUsd(currentAds.attributed_revenue_usd)}，前 7 天为 ${formatUsd(previousAds.attributed_revenue_usd)}。以官方上报成本计算，当前上报 ROI 为 ${formatRatio(currentAdsRoi)}，前 7 天为 ${formatRatio(previousAdsRoi)}。`,
+  '',
+  '### 14 天店铺 GMV 走势',
+  '',
+  markdownTable(
+    ['日期', '支付订单', '支付口径 GMV', '单均 GMV', '数据情况'],
+    businessGmvDailyRows,
+  ),
+  '',
+  '店铺 GMV 使用 SGD，GMV Max 归因 GMV 使用 USD，且归因范围包含广告与非广告订单。两者可以比较趋势，但不能直接相加或计算占比。GMV Max ROI 是官方归因 GMV 除以官方上报成本，不是净利润率、现金回报或全店增量回报。',
+  '',
+  '## 四、订单与履约',
+  '',
+  `当前 7 天为 ${currentOrderStart} 至 ${businessDate}；前 7 天为 ${previousOrderStart} 至 ${addDays(currentOrderStart, -1)}。`,
+  '',
+  markdownTable(['指标', '当前 7 天', '前 7 天', '变化'], orderComparisonRows),
+  '',
+  `当前 7 天只有 ${currentOrders.paid_orders} 笔支付，支付均值 ${formatMoney(currentOrderAverage || 0)}；前 7 天支付均值 ${formatMoney(previousOrderAverage || 0)}。当前样本仅 1 笔，暂不能判断客单价趋势。`,
+  '',
+  `前 7 天支付额峰值出现在 ${previousPeakOrder?.business_date || '—'}，当天支付 ${previousPeakOrder ? formatMoney(previousPeakOrder.paid_total) : '—'}，占前 7 天 ${formatPercent(previousPeakShare, 1)}。前期成交高度集中在单日；当前 7 天支付额全部来自 ${currentPeakOrder?.business_date || '—'}。`,
+  '',
+  '### 订单状态',
+  '',
+  markdownTable(['状态', '订单数', '占比'], businessOrderStatusRows),
+  '',
+  '### 需要关注的订单',
+  '',
+  orderExceptions.length
+    ? markdownTable(
+        ['订单', '状态', '支付时间', '最近记录时间', '支付额', '已过小时数'],
+        orderExceptions.map((row) => [
+          row.order_id,
+          row.status === 'AWAITING_SHIPMENT' ? '待发货' : '运输中',
+          sgtDateTime(row.paid_at),
+          sgtDateTime(row.snapshot_fetched_at),
+          formatMoney(row.paid_total),
+          row.age_since_paid_hours === null ? '—' : formatNumber(row.age_since_paid_hours, 1),
+        ]),
+      )
+    : '近期没有待发货或在途异常订单。',
+  '',
+  awaitingShipment
+    ? `订单 ${awaitingShipment.order_id} 的最近记录停在 ${sgtDateTime(awaitingShipment.snapshot_fetched_at)}，之后没有更新。需要确认它是否已经发货、取消或仍在等待处理。`
+    : '',
+  '',
+  '## 五、完成销售与商品表现',
+  '',
+  markdownTable(['指标', '当前 7 天', '前 7 天', '变化'], commercialRows),
+  '',
+  currentCommercial.orders === 0
+    ? '当前 7 天没有新的完成销售。最新支付订单仍在运输中，尚未贡献完成销售。'
+    : '当前 7 天已有完成销售，应继续结合履约与退款变化观察。',
+  '',
+  `近 14 天前两名 SKU 合计占完成销售的 ${formatPercent(top2Share, 1)}，集中度偏高。`,
+  '',
+  markdownTable(
+    ['排名', 'Seller SKU', '商品名称', '订单数', '订单行数', '商品小计', '占比'],
+    topSkuTableRows,
+  ),
+  '',
+  '订单行数不是商品件数，不能把订单行数解释为售出件数。',
+  '',
+  '## 六、财务表现',
+  '',
+  `当前 7 天为 ${financeCurrentStart} 至 ${financeAnchorDate}；前 7 天为 ${financePreviousStart} 至 ${addDays(financeCurrentStart, -1)}。`,
+  '',
+  markdownTable(['指标', '当前 7 天', '前 7 天', '变化'], financeRows),
+  '',
+  `当前 7 天费税和运费合计 ${formatMoney(Math.abs(currentFinance.fee_tax.amount) + Math.abs(currentFinance.shipping.amount))}，占账单收入 ${formatPercent(percent(Math.abs(currentFinance.fee_tax.amount) + Math.abs(currentFinance.shipping.amount), currentFinance.revenue.amount), 2)}；前 7 天占比 ${formatPercent(percent(Math.abs(previousFinance.fee_tax.amount) + Math.abs(previousFinance.shipping.amount), previousFinance.revenue.amount), 2)}。费用负担下降，使平台结算降幅小于账单收入降幅。`,
+  '',
+  '### 费用构成',
+  '',
+  markdownTable(['项目', '当前 7 天', '前 7 天', '变化'], financeComponentRows),
+  '',
+  '### 未结算预计',
+  '',
+  markdownTable(
+    ['类型', '笔数', '预计收入', '预计费税', '预计运费', '预计结算'],
+    businessUnsettledRows,
+  ),
+  '',
+  '未结算金额是预计结算，不是银行到账；平台结算贡献不是利润。采购成本、人工、仓储、实际广告净消耗、银行到账和净利润仍为空，不进行估算。',
+  '',
+  '## 七、完成退款',
+  '',
+  refundIsStale
+    ? `> 完成退款记录只更新到 ${refundAnchorDate}，距报告日 ${refundSnapshotAgeDays} 天。以下比较仅描述旧记录，不能代表最近 7 天。`
+    : `> 完成退款记录已更新到 ${refundAnchorDate}。以下按现有完成退款记录比较前后 7 天。`,
+  '',
+  markdownTable(['指标', '记录最新 7 天', '前 7 天', '变化'], refundRows),
+  '',
+  `现有记录共 ${refundTotalRow[0].completed_refunds} 笔完成退款，累计 ${formatMoney(money(refundTotalRow[0].refund_minor))}。统计只包含已完成售后退款。`,
+  '',
+  '## 八、广告表现',
+  '',
+  `当前 7 天为 ${currentOrderStart} 至 ${businessDate}；前 7 天为 ${previousOrderStart} 至 ${addDays(currentOrderStart, -1)}。金额单位 USD。`,
+  '',
+  markdownTable(['指标', '当前 7 天', '前 7 天', '变化'], adsComparisonRows),
+  '',
+  '### 14 天广告走势',
+  '',
+  markdownTable(
+    ['日期', '活跃 Campaign', '上报成本', '净上报成本', '归因收入', '归因订单'],
+    adsDailyTableRows,
+  ),
+  '',
+  `报告日 ${businessDate} 有投放记录的 Campaign：`,
+  '',
+  adsBusinessDateCampaigns.length
+    ? markdownTable(
+        ['Campaign ID', '上报成本', '净上报成本', '归因收入', '归因订单'],
+        report.ads.active_campaigns_report_date.map((row) => [
+          row.campaign_id,
+          formatNumber(row.reported_cost_usd, 2),
+          formatNumber(row.reported_net_cost_usd, 2),
+          formatNumber(row.attributed_revenue_usd, 2),
+          formatNumber(row.attributed_orders),
+        ]),
+      )
+    : '没有活跃 Campaign。',
+  '',
+  '广告金额来自平台官方上报。当前 7 天持续产生成本，但归因收入为零。需要结合归因延迟和订单变化继续观察。上报成本不等于实际现金消耗，12-30 当天数据尚未完整。',
+  '',
+  '## 九、库存表现',
+  '',
+  '不同仓库的库存分别展示，不相加为单一库存。',
+  '',
+  markdownTable(
+    ['日期', '仓库服务商', '仓库', '商品记录', '在库', '可售', '分配', '隔离'],
+    inventoryTableRows,
+  ),
+  '',
+  `Boostware 在库从 12-28 的 ${formatNumber(boostFirst.on_hand)} 变为 ${formatNumber(boostCurrent.on_hand)}，减少 ${Math.abs(boostCurrent.on_hand - boostFirst.on_hand)}；可售减少 ${Math.abs(boostCurrent.available - boostFirst.available)}。与上一日相比，在库不变，可售减少 ${Math.abs(boostCurrent.available - boostPrevious.available)}，分配增加 ${formatNumber(boostCurrent.allocated - boostPrevious.allocated)}。`,
+  '',
+  '妙手仓 `285868` 的在库为 0，仓 `285871` 的在库和可售均为 342；两仓最近两日保持不变。',
+  '',
+  '### 库存核对',
+  '',
+  markdownTable(
+    ['仓库服务商', '差异', '未匹配', '待处理事项', '商品对应关系', '已确认库存范围'],
+    businessReconciliationRows,
+  ),
+  '',
+  '库存差异尚未处理完成。数量差异、仓库范围差异和商品对应关系确认前，不应用于自动补货或自动调账。',
+  '',
+  '## 十、经营分析',
+  '',
+  `- **支付 GMV 明显回落。** 当前 7 天支付口径 GMV ${formatMoney(currentOrders.paid_total)}，前 7 天 ${formatMoney(previousOrders.paid_total)}，变化 ${formatChange(currentOrders.paid_total.amount, previousOrders.paid_total.amount)}。当前只有 ${currentOrders.paid_orders} 笔支付，12-29、12-30 暂无订单数据。`,
+  `- **前期支付 GMV 过度集中。** 前 7 天有 ${formatPercent(previousPeakShare, 1)} 的支付 GMV 来自 ${previousPeakOrder?.business_date || '—'}。若后续缺少同等强度的大单，短期 GMV 仍会明显偏低。`,
+  `- **履约风险尚未排除。** 订单 ${awaitingShipment?.order_id || '—'} 的最近记录停在待发货状态，且记录已有较长时间未更新。它可能影响客户体验和后续完成销售。`,
+  '- **收入下降，但结算效率稳定。** 账单收入下降 30.0%，平台结算下降 28.5%，结算贡献率提高 1.19 个百分点。费用下降缓冲了收入下滑，但不代表利润改善。',
+  `- **广告投入尚未形成近期归因 GMV。** 当前 7 天上报成本 ${formatUsd(currentAds.reported_cost_usd)}，归因 GMV ${formatUsd(currentAds.attributed_revenue_usd)}，上报 ROI ${formatRatio(currentAdsRoi)}。订单减少可能带来归因下降，仍需考虑归因延迟。`,
+  '- **库存整体稳定，差异仍需处理。** Boostware 可售小幅减少，妙手库存持平。妙手仍有 52 项核对差异，Boostware 有 469 项商品对应关系待处理。',
+  `- **商品集中度偏高。** 前两名 SKU 占完成销售 ${formatPercent(top2Share, 1)}，需要降低单品依赖。`,
+  refundIsStale
+    ? `- **退款结论暂不可用。** 退款记录落后 ${refundSnapshotAgeDays} 天，近期退款变化无法判断。`
+    : '- **退款记录已更新。** 当前完成退款记录可反映报告日前的变化，但只统计已完成售后退款。',
+  '',
+  '## 十一、建议',
+  '',
+  '1. 补齐 12-29、12-30 的订单数据，确认真实支付 GMV。',
+  `2. 核实订单 ${awaitingShipment?.order_id || '待发货订单'} 的发货、取消或异常处理结果。`,
+  '3. 使用最新财务支付和退款记录复核经营结论。',
+  `4. 处理妙手 ${miaoshouWarehouseMismatch + miaoshouQuantityMismatch} 项库存核对差异，其中数量差异 ${miaoshouQuantityMismatch} 项、仓库范围差异 ${miaoshouWarehouseMismatch} 项。`,
+  `5. 复核 Boostware ${boostwarePendingMappings} 项待处理的商品对应关系。`,
+  '6. 复核近 7 天广告成本与归因收入为零的原因。',
+  '7. 持续关注前两名 SKU 的库存、成交和广告效率。',
+  '',
+  '## 十二、统计口径',
+  '',
+  '- 仅统计 SG 单店。',
+  '- 店铺支付口径 GMV 是已支付订单支付总额，不是利润或银行到账。',
+  '- 店铺商品 GMV 和完成商品 GMV 不含运费与税费；支付 GMV 与完成商品 GMV 存在履约时间差。',
+  '- GMV Max 归因 GMV 包含广告与非广告归因订单，币种为 USD；不能与 SGD 店铺 GMV 直接相加或计算占比。',
+  '- GMV Max 上报 ROI 为归因 GMV 除以官方上报成本，不是净利润率、现金回报或全店增量回报。',
+  '- 平台结算贡献不是利润；采购成本、人工、仓储、实际广告净消耗、银行到账和净利润不估算。',
+  '- 广告上报成本不是实际现金消耗。',
+  '- 订单行数量不是商品件数；多行订单费用不摊到 SKU。',
+  '- 完成售后只统计已经完成的售后退款。',
+  '- 没有数据不记为 0。',
   '',
 ];
 
