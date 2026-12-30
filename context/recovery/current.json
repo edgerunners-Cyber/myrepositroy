@@ -28,7 +28,7 @@
     "multi-hour multi-node soak, real DB HA/failover and external paging fault tests remain unverified"
   ],
   "verification": [
-    "verify:release: 564 total, 563 passed, 1 skipped, 0 failed; syntax 331; context 0/0",
+    "verify:release:565 total,564 passed,1 skipped,0 failed; syntax331; context0/0; pack28945",
     "selfhosted gates 7/7: integrations, smokes, Parquet and backup health; temp DBs cleaned",
     "Miaoshou probe 15/15; targeted reads and unsafe checks passed",
     "Boostware detail backlog 0, findings 0, P2 resolved",
@@ -63,7 +63,7 @@
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
   ],
   "next_action": "Keep price-detail backfill paused; next harden real PostgreSQL HA/failover, external-paging faults and multi-hour multi-node soak; keep order audit, daily brief, Parquet and backups fresh.",
-  "updated_at": "2026-12-30T03:07:54.194Z",
-  "latest_commit": "0fed262bf596ad954cad8b935f7d846a6529d877",
-  "integrity_sha256": "d72cc1001b09813bc34fa28bed51377421f7d8baed262f01c22e49aab21a87b9"
+  "updated_at": "2026-12-30T03:08:59.960Z",
+  "latest_commit": "f1c714381a72e631f08a1190f4aab369f92c8e3a",
+  "integrity_sha256": "693d6f084deb925bea66576a55fd6c65815d8712b851e82152f5837d7f8ee333"
 }

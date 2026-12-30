@@ -95,6 +95,27 @@ test('collector registry uses fixed scripts, fixed arguments and no shell', asyn
   assert.equal(calls[0].args.some((argument) => argument.includes('&')), false);
 });
 
+test('commerce operations keeps historical price-detail backfill paused', async () => {
+  const calls = [];
+  const registry = createControlledCollectorRegistry({
+    projectRoot: 'C:\\fixed\\project',
+    nodePath: 'C:\\fixed\\node.exe',
+    runner: async (request) => {
+      calls.push(request);
+      return { status: 'succeeded', errorCode: null };
+    },
+  });
+  await registry['tiktok-shop-sg.shop.commerce_operations.read']({
+    taskId: 'tiktok-shop-sg.shop.commerce_operations.read',
+  });
+  assert.deepEqual(calls[0].args, [
+    path.resolve('C:\\fixed\\project', 'scripts', 'collect-commerce-operations.mjs'),
+    '--lookback-days=30',
+    '--order-limit=250',
+    '--backfill=false',
+  ]);
+});
+
 test('Boostware maintenance is bound as one fixed read-only lifecycle task', async () => {
   const calls = [];
   const registry = createControlledCollectorRegistry({
