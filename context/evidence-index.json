@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T06:12:23.489Z",
+  "updated_at": "2026-12-30T07:24:40.425Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -1193,22 +1193,22 @@
       "kind": "report",
       "status": "active",
       "path": "reports/system-engineering-readiness-2026-12-30.json",
-      "sha256": "99b0d31082fd880e58ee50b32bf14123a9d7450b49c0cc14fb902e8aaae1eba7",
-      "size_bytes": 6370,
+      "sha256": "3ce3bdf5430489d615c9d18ae604ab49a68c87a40ae1696856c768ec5dc4773f",
+      "size_bytes": 6402,
       "report_version": "system-engineering-readiness-v1",
-      "generated_at": "2026-12-30T06:12:23.489Z",
+      "generated_at": "2026-12-30T07:24:40.425Z",
       "data_as_of": {
         "business_date": "2026-12-30",
-        "generated_at": "2026-12-30T06:12:23.489Z"
+        "generated_at": "2026-12-30T07:24:40.425Z"
       },
       "validation": {
         "status": "passed",
         "assertion_count": 8,
-        "result_ok": false,
+        "result_ok": true,
         "command": "npm run engineering:readiness -- --business-date=2026-12-30 --register-evidence",
-        "verified_at": "2026-12-30T06:12:23.489Z"
+        "verified_at": "2026-12-30T07:24:40.425Z"
       },
-      "summary": "系统工程就绪门禁未通过：no_failed_or_stale_streams、no_open_p0_or_p1_work_orders、open_p2_work_orders_bounded"
+      "summary": "系统工程就绪门禁通过当前 SG 范围；证据、运行态、备份、长稳、HA、分页、内部工具均已核验，生产级阻塞保持显式声明"
     }
   ]
 }

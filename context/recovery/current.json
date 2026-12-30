@@ -1,57 +1,47 @@
 {
   "schema_version": 1,
   "task_id": "TASK-P1B-AD-002",
-  "status": "operational-with-external-blockers",
-  "objective": "Run the SG single-store data platform with every customer- and finance-external module implemented and verified.",
-  "phase": "warehouse-maintenance-hardening-and-capability-entry",
+  "status": "operational-current-scope-ready-with-declared-blockers",
+  "objective": "Run the SG single-store data platform within the verified current scope and preserve explicit blockers, frozen modules and zero unauthorized external writes.",
+  "phase": "steady-state-operations-monitoring-and-controlled-expansion",
   "completed": [
     "Shop, orders, fulfillment, product intelligence and commerce modules remain verified with external writes 0",
     "Boostware and Miaoshou use independent accounts, vaults, mappings, authority and maintenance ledgers",
-    "Miaoshou reads verified: 212 SKU, 201 inventory, 105 movements and extended warehouse datasets",
-    "Miaoshou official defects isolated for package/cancel pagination, sales analysis and daily stats",
-    "20 Miaoshou write capabilities use exact plan, approval, single send and readback",
-    "WMS isolation, stable inventory identity and exclusive/shared locks verified; oldest-first 96 details plus one bounded catch-up; backlog 0, P2 resolved",
-    "load extreme 2000/48: 441 claims/s p99 143ms; 10-min soak 188800 claims, 0 dup; large-sample stack bug fixed",
-    "backup health/retention: PG 2.13GB and 65584 objects healthy; 10 old backups pruned (505.9MB); restore drill 570s/67 migrations",
+    "Miaoshou reads verified: 212 SKU, 201 inventory, 105 movements and extended warehouse datasets; official defects isolated",
+    "Miaoshou and Ads controlled writes use exact plan, independent approval, single send and official readback; real external writes remain 0",
+    "WMS isolation, stable inventory identity and exclusive/shared locks verified; detail backlog 0 and P2 resolved",
+    "engineering durability and resilience verified: extreme load, 10-minute soak, two-hour multi-process soak, node and PostgreSQL failover, pagination faults and HA consensus",
+    "backup health and retention verified: PG 2.13GB and 65584 objects healthy; 10 old backups pruned; restore drill 570s and 67 migrations",
     "authoritative Parquet covers 43 tables including 28 provider-neutral WMS projections",
-    "order coverage: 131 windows through 2026-12-30T02:15:16Z; official audit 15/15; 12-29 verified zero-new-order, 12-30 partial",
-    "multi-process failover: 60 tasks, 58 succeeded, 2 outcome_unknown, 0 duplicate claims, 0 external writes; temp DB removed",
-    "isolated PG HA 13/13: replication, promotion, generation-2 switch, old-primary fencing/rejoin, rebuilt standby",
-    "pagination faults 8/8: duplicate/missing identity, drift, short page, concurrency failure and retry",
-    "HA consensus 9/9: 3 witnesses, 2-vote quorum, token 2, stale leader and forged lease rejected, no dual leader",
-    "two-hour 4-process soak: 7138 cycles, 71380 claims complete, 0 duplicate/failure/unknown/external writes; peak RSS 62.25MB/node",
-    "system engineering readiness gate: evidence 13/13 fresh; runtime NOT READY due Ads transport failure; 10-minute recovery monitor requires verified TLS+OAuth before safe requeue"
+    "order coverage verified; official freshness 15/15; 12-29 zero-new-order and 12-30 partial coverage recorded",
+    "Ads OAuth and official MCP transport recovered; scheduled report run d841734d-71a8-410c-b395-dc6ee319f2e1 succeeded at 2026-12-30T07:17:45Z with attempt 0 and external writes 0",
+    "official Ads MCP read-only catalog responded with 48 tools during 2026-12-30 recovery verification",
+    "system engineering readiness gate passed 8/8 with 13 fresh evidence items and 5 declared blockers; context audit passed with 0 errors and 0 warnings"
   ],
   "pending": [
-    "real Miaoshou writes require explicit exact-action authorization and independent approval",
+    "operate the verified current-scope flows and 5 read-only internal tools; monitor schedules and evidence freshness",
+    "real Ads and WMS writes require explicit exact-action authorization and independent approval",
     "historical order price detail backfill paused at user request; do not run without reprioritization",
     "customer service and finance remain intentionally frozen by user scope",
     "production distributed HA consensus and real cross-host network partition remain unverified"
   ],
   "verification": [
-    "verify:release:604 total,603 passed,1 skipped,0 failed; syntax357; context0/0; pack29279",
-    "selfhosted gates 7/7: integrations, smokes, Parquet and backup health; temp DBs cleaned",
-    "mapping/reconcile: 77/77 and authority 2/2 approved; source_stale removed; 41 quantity + 11 scope diffs remain",
-    "20 write capabilities enabled for controlled planning; real write plans/executions 0",
-    "authoritative Parquet: 43 tables, 283026 rows, fresh and verified",
-    "operations console is read-only with no write control",
-    "source catalog 2026-12-29.4: 4 connectors, 55 capabilities, 36 enabled reads, 0 external writes",
-    "order coverage 17/17; official freshness 15/15; 30 sampled orders local; latest created/updated match",
-    "internal tools v1: 5 L0 read-only tools ran; fulfillment10, inventory7390, WMS7, refund102, management7; external writes0",
-    "two-hour soak p95 claim12.946ms/finish1.878ms, p99 claim17.942ms/finish3.255ms; temp DB removed",
-    "readiness gate 5/8 runtime checks passed; fail-closed until Ads report connectivity recovers",
-    "context audit: 0 errors and 0 warnings"
+    "engineering readiness 2026-12-30T07:24:40Z: 8/8 checks, 13 evidence, external writes 0, status ready_for_current_scope_with_declared_blockers",
+    "source status: 4 connectors, 55 capabilities, 36 enabled reads, 0 running or failed runs in 24h, 0 external write runs",
+    "scheduling status: Ads report last run succeeded at 2026-12-30T07:17:45Z with attempt 0, outcome unknown 0 and external writes 0",
+    "official Ads MCP read-only catalog live call succeeded with 48 tools",
+    "context audit: 54 evidence entries, 52 fresh, 2 superseded, 0 missing; checkpoint valid; 0 errors and 0 warnings",
+    "verify:release prior gate: 604 total, 603 passed, 1 skipped, 0 failed; syntax 357; context 0/0; pack 29279",
+    "selfhosted gates 7/7; mapping and reconciliation 77/77; authority 2/2; authoritative Parquet 43 tables and 283026 rows",
+    "internal tools v1: 5 L0 read-only tools ran; external writes 0",
+    "operations console remains read-only; controlled write execution counts remain 0"
   ],
   "agent_status": [
-    "controlled write contracts implementation completed and reviewed",
-    "provider maintenance implementation completed and real-run verified",
-    "WMS Parquet implementation completed, published and independently reverified",
-    "maintenance stability, Miaoshou gap audit and capability CLI completed and verified",
-    "mapping approvals/reconciliation wiring, key rotation CLI, auto-publish PATH fix verified",
-    "engineering gates: load/soak, node crash, DB loss, PG promotion, pagination and HA consensus verified",
-    "restart recovery, reconciliation freshness and backup retention verified",
-    "order freshness coverage shared by daily brief and ops; invalid coverage fails closed",
-    "root implementation, regression and acceptance completed"
+    "post-restart current-scope recovery completed and independently revalidated",
+    "stale Ads OAuth and report schedule blocker cleared from the project checkpoint",
+    "evidence index and hot index rebuilt consistently after readiness revalidation",
+    "current state, control task and project checkpoint aligned to verified runtime facts",
+    "no code expansion or external write was performed during recovery"
   ],
   "blockers": [
     "customer service remains frozen and permission-blocked by user scope",
@@ -60,10 +50,10 @@
     "third-party inventory awaits real authorized warehouse IDs",
     "real external writes remain zero until exact action authorization and independent approval",
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation",
-    "TikTok Ads MCP OAuth metadata discovery gets HTTP connection reset; 3 report streams are late and report schedule is RETRY_EXHAUSTED"
+    "production distributed HA consensus and a real cross-host network partition remain unverified"
   ],
-  "next_action": "Restore TikTok Ads MCP/OAuth metadata connectivity, requeue the report schedule and rerun readiness; keep price-detail backfill paused and operate the 5 internal tools.",
-  "updated_at": "2026-12-30T06:36:15.451Z",
-  "latest_commit": "178ca4264cd579cc7eb2303717f13635479fc5ea",
-  "integrity_sha256": "2acd51071d15197529de26bb4f26d232743d258431d80ffa4df8f936db6dfda6"
+  "next_action": "Operate within the verified current SG scope: monitor scheduled flows and evidence freshness, use only read-only internal tools unless an exact controlled action is explicitly approved, keep price-detail backfill paused, and treat customer service, finance and real external writes as frozen or unauthorized.",
+  "updated_at": "2026-12-30T07:25:53.587Z",
+  "latest_commit": "ea8fd864abc10e8ba1304ad7a67be4056bb1d234",
+  "integrity_sha256": "0004b7664c08f12f45fb0a6d879744673b0626501bc19a7c443ded47b1535dc3"
 }

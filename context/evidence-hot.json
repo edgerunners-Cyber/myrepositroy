@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-30T06:12:23.489Z",
+  "index_updated_at": "2026-12-30T07:24:40.425Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -85,9 +85,9 @@
       "kind": "report",
       "status": "active",
       "path": "reports/system-engineering-readiness-2026-12-30.json",
-      "generated_at": "2026-12-30T06:12:23.489Z",
+      "generated_at": "2026-12-30T07:24:40.425Z",
       "validation_status": "passed",
-      "summary": "系统工程就绪门禁未通过：no_failed_or_stale_streams、no_open_p0_or_p1_work_orders、open_p2_work_orders_bounded"
+      "summary": "系统工程就绪门禁通过当前 SG 范围；证据、运行态、备份、长稳、HA、分页、内部工具均已核验，生产级阻塞保持显式声明"
     },
     {
       "id": "EV-INTERNAL-COMMERCE-TOOLS-2026-12-30-001",
