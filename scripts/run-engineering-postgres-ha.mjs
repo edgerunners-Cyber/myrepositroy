@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -67,6 +67,30 @@ function runTool(name, args, {
     }
     return result;
   }
+}
+
+function runToolQuiet(name, args, {
+  allowFailure = false,
+  timeoutMs = 120_000,
+  env = process.env,
+} = {}) {
+  const result = spawnSync(toolPath(name), args, {
+    env,
+    shell: false,
+    timeout: timeoutMs,
+    windowsHide: true,
+    stdio: 'ignore',
+  });
+  if (result.error || result.status !== 0) {
+    if (!allowFailure) {
+      throw new Error(
+        `${name} failed (${result.status ?? 'unknown'}): `
+        + `${result.error?.message ?? 'no diagnostic'}`.slice(0, 300),
+      );
+    }
+    return { ok: false, status: result.status ?? null };
+  }
+  return { ok: true, status: 0 };
 }
 
 function psql(port, sql, { timeoutMs = 15_000 } = {}) {
@@ -158,7 +182,7 @@ async function allocatePorts() {
 }
 
 function startCluster(directory, logPath, options) {
-  runTool('pg_ctl', [
+  runToolQuiet('pg_ctl', [
     'start',
     '-D', directory,
     '-l', logPath,
@@ -169,7 +193,7 @@ function startCluster(directory, logPath, options) {
 }
 
 function stopCluster(directory, mode = 'fast') {
-  return runTool('pg_ctl', [
+  return runToolQuiet('pg_ctl', [
     'stop',
     '-D', directory,
     '-m', mode,

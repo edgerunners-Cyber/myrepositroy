@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-30T03:05:23.431Z",
+  "index_updated_at": "2026-12-30T03:16:12.793Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 48,
+    "total": 49,
     "by_status": {
-      "active": 46,
+      "active": 47,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 47
+      "report": 48
     }
   },
   "ids": {
@@ -27,6 +27,7 @@
       "EV-ENG-LOAD-SMOKE-001",
       "EV-ENG-LOAD-STANDARD-001",
       "EV-ENG-NODE-FAILOVER-001",
+      "EV-ENG-POSTGRES-HA-FAILOVER-001",
       "EV-ENG-SOAK-CHAOS-001",
       "EV-ENG-SOAK-LONG-001",
       "EV-ENG-SOAK-SMOKE-001",
@@ -74,6 +75,15 @@
     "other": []
   },
   "recent_active": [
+    {
+      "id": "EV-ENG-POSTGRES-HA-FAILOVER-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-postgres-ha-failover-v1.json",
+      "generated_at": "2026-12-30T03:15:37.299Z",
+      "validation_status": "passed",
+      "summary": "隔离 PostgreSQL 18.7 主从流复制、主库强停、从库提升、新主写入与重建从库演练：10/10 通过，生产端口未触碰，临时集群已删除"
+    },
     {
       "id": "EV-SELFHOSTED-GATES-001",
       "kind": "report",
@@ -136,15 +146,6 @@
       "generated_at": "2026-12-30T01:56:45.589Z",
       "validation_status": "passed",
       "summary": "保留 7 天且至少 3 份；清理 6 份旧 PG、2 个旧对象目录、2 个旧 zip，回收 505,850,089 字节；缺清单旧目录保持保护"
-    },
-    {
-      "id": "EV-ENG-SOAK-LONG-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-soak-long-v1.json",
-      "generated_at": "2026-12-30T01:49:56.636Z",
-      "validation_status": "passed",
-      "summary": "10 分钟 soak：2,360 轮、188,800 次领取全部完成、0 重复、0 外部写入；混沌通过、临时库已删；期间修复大样本 Math.min/max 栈溢出"
     }
   ],
   "query": {
