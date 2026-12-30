@@ -249,6 +249,43 @@ function normalizeDiagnosisProducts(data) {
     }));
 }
 
+function normalizedProductDetail(data) {
+  const product = plainObject(data?.product) ? data.product : data;
+  if (
+    !plainObject(product)
+    || typeof product.id !== 'string'
+    || !PRODUCT_ID.test(product.id)
+  ) {
+    throw new Error('OPTIMIZATION_PRODUCT_DETAIL_INVALID');
+  }
+  const categoryChain = Array.isArray(product.category_chains)
+    ? product.category_chains
+    : [];
+  const leaf = [...categoryChain].reverse().find(
+    (item) => plainObject(item)
+      && typeof item.id === 'string'
+      && CATEGORY_ID.test(item.id),
+  );
+  return {
+    productId: product.id,
+    status: typeof product.status === 'string'
+      ? product.status
+      : (typeof product.product_status === 'string'
+        ? product.product_status
+        : null),
+    title: typeof product.title === 'string' ? product.title : null,
+    description: typeof product.description === 'string'
+      ? product.description
+      : null,
+    searchTerms: Array.isArray(product.search_terms)
+      ? product.search_terms.map((term) => (
+        typeof term === 'string' ? term : term?.text ?? ''
+      )).filter(Boolean)
+      : [],
+    categoryId: leaf?.id ?? null,
+  };
+}
+
 export class ProductOptimizationApiClient {
   constructor({
     authorizeRequest,
@@ -471,6 +508,21 @@ export class ProductOptimizationApiClient {
     return {
       productId: id,
       ...normalizeOptimizationDiagnosis(payload.data),
+      requestId: typeof payload.request_id === 'string'
+        ? payload.request_id
+        : null,
+    };
+  }
+
+  async getProductDetail({ storeCode, productId }) {
+    const id = checked(productId, PRODUCT_ID, 'OPTIMIZATION_PRODUCT_ID_INVALID');
+    const payload = await this.requestJson({
+      storeCode,
+      method: 'GET',
+      path: `/product/202309/products/${id}`,
+    });
+    return {
+      ...normalizedProductDetail(payload.data),
       requestId: typeof payload.request_id === 'string'
         ? payload.request_id
         : null,

@@ -6,6 +6,7 @@ import {
   buildReferenceInspiredGenerationRequest,
   createDeterministicReferenceCandidates,
   generateReferenceInspiredCandidates,
+  normalizeExternalReferenceRows,
 } from '../workflow-platform/external-product-references.mjs';
 import {
   buildProductLinkOptimizationProposal,
@@ -108,6 +109,33 @@ test('external references reject duplicates, scope violations and credential fie
       categoryId: CATEGORY,
     }),
     /REFERENCE_INVALID/u,
+  );
+});
+
+test('external reference importer normalizes explicit table rows without fetching anything', () => {
+  const rows = references().map((reference) => ({
+    source_ref: reference.sourceRef,
+    market: reference.market,
+    category_id: reference.categoryId,
+    title: reference.title,
+    description: reference.description,
+    sales_signal: reference.salesSignal,
+    rank: reference.rank,
+    observed_at: reference.observedAt,
+  }));
+  const imported = normalizeExternalReferenceRows(rows);
+  assert.equal(imported.length, 3);
+  assert.equal(imported[0].sourceRef, rows[0].source_ref);
+  assert.equal(imported[0].categoryId, CATEGORY);
+  assert.throws(
+    () => normalizeExternalReferenceRows(rows.slice(0, 2)),
+    /ROW_COUNT_INVALID/u,
+  );
+  const unsafe = structuredClone(rows);
+  unsafe[0].customer_email = 'must-not-import';
+  assert.throws(
+    () => normalizeExternalReferenceRows(unsafe),
+    /ROW_INVALID/u,
   );
 });
 

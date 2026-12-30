@@ -54,7 +54,7 @@ function exactPlan(claim) {
 }
 
 export class FixedProductOptimizationExecutor {
-  constructor({ sender, readback }) {
+  constructor({ sender, readback, reviewRegistrar = null }) {
     if (!sender || typeof sender.send !== 'function') {
       throw new Error('Product optimization executor requires sender');
     }
@@ -63,6 +63,7 @@ export class FixedProductOptimizationExecutor {
     }
     this.sender = sender;
     this.readbackAdapter = readback;
+    this.reviewRegistrar = reviewRegistrar;
   }
 
   async execute(claim) {
@@ -160,16 +161,49 @@ export class FixedProductOptimizationExecutor {
         checked.payload?.publication_state ?? 'submitted';
       execution.result.platform_review_pending =
         checked.payload?.platform_review_pending === true;
+      if (execution.result.platform_review_pending) {
+        if (
+          !this.reviewRegistrar
+          || typeof this.reviewRegistrar.register !== 'function'
+        ) {
+          throw Object.assign(
+            new Error('Optimization review registrar not configured'),
+            { code: 'OPTIMIZATION_REVIEW_REGISTRAR_NOT_CONFIGURED' },
+          );
+        }
+        try {
+          await this.reviewRegistrar.register({
+            requestId: request.requestId,
+            storeCode: execution.toolPlan.storeCode,
+            productId: execution.toolPlan.productId,
+            expectedBody: execution.toolPlan.body,
+            proposalSha256: request.plan.proposalSha256,
+            referenceProfileSha256:
+              request.plan.referenceProfileSha256 ?? null,
+          });
+          execution.result.review_tracking_registered = true;
+        } catch {
+          throw Object.assign(
+            new Error('Optimization review registration failed'),
+            { code: 'OPTIMIZATION_REVIEW_REGISTRATION_FAILED' },
+          );
+        }
+      }
     }
     return checked;
   }
 }
 
-export function createProductOptimizationExecutors({ sender, readback }) {
+export function createProductOptimizationExecutors({
+  sender,
+  readback,
+  reviewRegistrar = null,
+}) {
   return Object.freeze({
     'listing.optimization.publish': new FixedProductOptimizationExecutor({
       sender,
       readback,
+      reviewRegistrar,
     }),
   });
 }

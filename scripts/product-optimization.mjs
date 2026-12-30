@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   buildExternalProductStyleProfile,
   createDeterministicReferenceCandidates,
+  normalizeExternalReferenceRows,
 } from '../workflow-platform/external-product-references.mjs';
 import {
   buildProductLinkOptimizationProposal,
@@ -96,6 +97,7 @@ export async function main(
         'platform',
         'generated',
         'references',
+        'referenceRows',
         'productTruth',
         'market',
         'categoryId',
@@ -105,9 +107,15 @@ export async function main(
     }
     let referenceProfile = null;
     let generated = input.generated ?? null;
-    if (input.references !== undefined) {
+    const references = input.referenceRows !== undefined
+      ? normalizeExternalReferenceRows(input.referenceRows)
+      : input.references;
+    if (input.references !== undefined && input.referenceRows !== undefined) {
+      throw new Error('Product optimization reference input ambiguous');
+    }
+    if (references !== undefined) {
       referenceProfile = buildExternalProductStyleProfile({
-        references: input.references,
+        references,
         market: input.market ?? input.region,
         categoryId: input.categoryId ?? input.product?.categoryId,
       });

@@ -190,6 +190,59 @@ function normalizedReference(reference, index) {
   };
 }
 
+export function normalizeExternalReferenceRows(rows) {
+  if (!Array.isArray(rows) || rows.length < 3 || rows.length > 50) {
+    throw new Error('EXTERNAL_REFERENCE_ROW_COUNT_INVALID');
+  }
+  const references = rows.map((row, index) => {
+    if (!plainObject(row)) {
+      throw new Error('EXTERNAL_REFERENCE_ROW_INVALID');
+    }
+    const allowed = new Set([
+      'source_ref',
+      'market',
+      'category_id',
+      'title',
+      'description',
+      'sales_signal',
+      'rank',
+      'observed_at',
+    ]);
+    if (Object.keys(row).some((key) => (
+      !allowed.has(key) || FORBIDDEN_KEY.test(key)
+    ))) {
+      throw new Error('EXTERNAL_REFERENCE_ROW_INVALID');
+    }
+    const normalized = normalizedReference({
+      sourceRef: row.source_ref,
+      market: row.market,
+      categoryId: row.category_id,
+      title: row.title,
+      description: row.description,
+      salesSignal: row.sales_signal,
+      rank: row.rank,
+      observedAt: row.observed_at,
+    }, index);
+    return {
+      sourceRef: normalized.sourceRef,
+      market: normalized.market,
+      categoryId: normalized.categoryId,
+      title: normalized.title,
+      description: normalized.description,
+      salesSignal: normalized.salesSignal,
+      rank: normalized.rank,
+      observedAt: normalized.observedAt,
+    };
+  });
+  const sourceRefs = new Set(
+    references.map((reference) => reference.sourceRef),
+  );
+  if (sourceRefs.size !== references.length) {
+    throw new Error('EXTERNAL_REFERENCE_SOURCE_DUPLICATE');
+  }
+  return references;
+}
+
 export function buildExternalProductStyleProfile({
   references,
   market,

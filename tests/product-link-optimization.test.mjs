@@ -414,7 +414,17 @@ test('LISTING partial edit sends only text fields and handles platform review pe
     fetchImpl,
     tiktokBaseUrl: 'https://example.invalid',
   });
-  const executors = createProductOptimizationExecutors({ sender, readback });
+  const registrations = [];
+  const executors = createProductOptimizationExecutors({
+    sender,
+    readback,
+    reviewRegistrar: {
+      async register(input) {
+        registrations.push(input);
+        return { state: 'pending' };
+      },
+    },
+  });
   const toolPlan = {
     storeCode: STORE,
     productId: PRODUCT_ID,
@@ -426,6 +436,7 @@ test('LISTING partial edit sends only text fields and handles platform review pe
     },
   };
   const claim = {
+    requestId: '00000000-0000-4000-8000-000000000901',
     nodeCode: 'listing.optimization.publish',
     shopCode: STORE,
     plan: {
@@ -444,6 +455,15 @@ test('LISTING partial edit sends only text fields and handles platform review pe
   assert.equal(checked.payload.platform_review_pending, true);
   assert.equal(execution.result.platform_review_pending, true);
   assert.equal(execution.result.publication_state, 'auditing');
+  assert.equal(execution.result.review_tracking_registered, true);
+  assert.deepEqual(registrations, [{
+    requestId: '00000000-0000-4000-8000-000000000901',
+    storeCode: STORE,
+    productId: PRODUCT_ID,
+    expectedBody: toolPlan.body,
+    proposalSha256: 'b'.repeat(64),
+    referenceProfileSha256: null,
+  }]);
   assert.equal(requests.length, 2);
   assert.equal(
     requests[0].url.pathname,

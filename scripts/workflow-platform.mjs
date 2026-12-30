@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 import { closePool, getPool } from '../lib/postgres.mjs';
 import { GlobalSkuIdentityRegistry } from '../workflow-platform/sku-registry.mjs';
+import {
+  OptimizationReviewService,
+} from '../workflow-platform/optimization-review-service.mjs';
 import { WorkflowRequestService } from '../workflow-platform/service.mjs';
 
 const COMMANDS = new Set([
@@ -14,17 +17,19 @@ const COMMANDS = new Set([
   'submit',
   'approve',
   'sku-status',
+  'optimization-review-status',
 ]);
 const MAXIMUM_INPUT_BYTES = 2 * 1024 * 1024;
 
 const USAGE = [
-  'Usage: npm run workflow-platform -- <status|create|submit|approve|sku-status> [options]',
+  'Usage: npm run workflow-platform -- <status|create|submit|approve|sku-status|optimization-review-status> [options]',
   '',
   'status  [--state=<state>] [--limit=<1-1000>] [--request-id=<uuid>]',
   'create  --request-file=<json> --actor-id=<uuid> [--plan-file=<json>]',
   'submit  --request-id=<uuid> --actor-id=<uuid>',
   'approve --request-id=<uuid> --approver-id=<uuid>',
   'sku-status  Show global SKU identity counts and historical conflicts.',
+  'optimization-review-status  Show published/pending/rejected/expired optimization reviews.',
   '',
   'This command never claims, executes, retries or writes to TikTok, TAP or Feishu.',
   '',
@@ -103,6 +108,9 @@ export async function main(
     skuRegistryFactory = () => new GlobalSkuIdentityRegistry({
       pool: getPool(),
     }),
+    optimizationReviewFactory = () => new OptimizationReviewService({
+      pool: getPool(),
+    }),
     close = closePool,
     fsImpl = fs,
   } = {},
@@ -114,7 +122,7 @@ export async function main(
   const [command, ...rawOptions] = argv;
   if (!COMMANDS.has(command)) {
     throw new Error(
-      'Usage: npm run workflow-platform -- <status|create|submit|approve|sku-status>',
+      'Usage: npm run workflow-platform -- <status|create|submit|approve|sku-status|optimization-review-status>',
     );
   }
   const options = parseOptions(rawOptions);
@@ -123,6 +131,18 @@ export async function main(
     if (command === 'sku-status') {
       onlyOptions(options, new Set());
       const status = await skuRegistryFactory().status();
+      const result = {
+        ok: true,
+        command,
+        ...status,
+        externalWrites: 0,
+      };
+      output.write(`${JSON.stringify(result)}\n`);
+      return 0;
+    }
+    if (command === 'optimization-review-status') {
+      onlyOptions(options, new Set());
+      const status = await optimizationReviewFactory().status();
       const result = {
         ok: true,
         command,

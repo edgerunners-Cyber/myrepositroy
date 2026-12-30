@@ -184,6 +184,28 @@ test('workflow command exposes fixed request lifecycle without execution authori
   assert.equal(sku.json().states.observed_conflict.identities, 268);
   assert.equal(sku.json().globalReuseAllowed, false);
   assert.equal(closed, 5);
+
+  const optimizationReview = sink();
+  assert.equal(await main(['optimization-review-status'], {
+    output: optimizationReview.output,
+    serviceFactory() {
+      throw new Error('request service must not be created for review status');
+    },
+    optimizationReviewFactory() {
+      return {
+        async status() {
+          return {
+            states: { pending: 2, published: 1 },
+            externalWrites: 0,
+          };
+        },
+      };
+    },
+    close,
+  }), 0);
+  assert.equal(optimizationReview.json().states.pending, 2);
+  assert.equal(optimizationReview.json().externalWrites, 0);
+  assert.equal(closed, 6);
 });
 
 test('workflow command rejects execution and unknown options', async () => {
@@ -199,7 +221,7 @@ test('workflow command rejects execution and unknown options', async () => {
         closed += 1;
       },
     }),
-    /status\|create\|submit\|approve\|sku-status/u,
+    /status\|create\|submit\|approve\|sku-status\|optimization-review-status/u,
   );
   assert.equal(closed, 0);
   await assert.rejects(

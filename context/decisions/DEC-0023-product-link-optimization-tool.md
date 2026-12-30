@@ -45,3 +45,17 @@ decided_by: user
 `诊断/生成` 为 routine 无审批；`listing.optimization.publish` 为 key node，需一人
 批准。发送最多一次，401 只刷新授权一次；5xx、超时或无法确认的写入进入
 `outcome_unknown`，不自动重发。
+
+## 审核对账
+
+`workflow_platform.optimization_review` 独立保存平台审核状态，不修改已终结请求。
+后台只做官方只读回读：预期标题/描述/搜索词完全一致才标记 `published`；未显示保持
+`pending`；超时标记 `expired`；已验证的平台拒绝事件可标记 `rejected`。状态流转
+采用 lease 和 append-only 事件，绝不因审核未通过或回读不一致而重发商品写入。
+
+## 已做只读实测
+
+2026-12-30 使用当前 SG 授权对在线商品验证四个只读接口，均返回 HTTP 200：
+标题/描述建议、SEO 词、批量诊断和单品 `diagnose_optimize`。该商品当时没有返回
+标题/描述建议或 SEO 词，批量诊断为空；候选诊断返回 1 项描述诊断。批量诊断空
+列表不证明没有质量问题。测试没有调用 `partial_edit`，外部写入为 0。

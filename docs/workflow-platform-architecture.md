@@ -256,6 +256,15 @@ draft
 平台返回 `AUDITING` 时，请求结果为提交成功且 `platform_review_pending=true`；
 这不等于新文案已在线生效。审核通过后的页面值必须由官方商品详情回读确认。
 
+`workflow_platform.optimization_review` 保存待审核绑定、预期文本哈希、检查次数和
+租约。后台只读回读商品详情：新值完全一致才进入 `published`；未显示保持
+`pending`；窗口到期进入 `expired`；平台拒绝事件可显式写 `rejected`。该任务绝不
+重新发送 `partial_edit`。
+
+2026-12-30 已用当前 SG 授权对一个 `ACTIVATE` 商品真实只读验证：标题/描述建议、
+SEO 词、批量诊断和单品候选诊断接口均返回 HTTP 200；本次建议和 SEO 返回空列表，
+批量诊断未列问题，单品诊断返回 1 项 `DESCRIPTION` 诊断与建议。未执行任何商品写入。
+
 ## 验收
 
 - Excel 与飞书同一业务行生成相同标准字段和计划哈希。
