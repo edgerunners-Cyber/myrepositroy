@@ -174,6 +174,10 @@ POST /affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/pro
 
 ## 命令
 
+规划命令只能处理用户明确提交的业务需求表。迁移包内自带的模板、样例和验证文件
+不是业务需求输入；运行时直接拒绝 `tiktok-shop-workflow-imports` 下的文件。
+系统没有自动扫描输入或按样例主动执行的入口。
+
 ```powershell
 npm run tool-workflows -- catalog
 npm run tool-workflows -- publish

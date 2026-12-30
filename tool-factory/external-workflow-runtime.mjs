@@ -11,6 +11,11 @@ import { WORKFLOW_CATALOG } from './workflow-catalog.mjs';
 const execFileAsync = promisify(execFile);
 const MAXIMUM_INPUT_BYTES = 100 * 1024 * 1024;
 const MAXIMUM_RESULT_BYTES = 16 * 1024 * 1024;
+const LEGACY_IMPORT_ROOT = path.resolve(
+  projectRoot,
+  '..',
+  'tiktok-shop-workflow-imports',
+);
 const FORBIDDEN_RESULT_KEY =
   /^(?:access_?token|refresh_?token|token|app_?secret|customer_?secret|secret|password|cookie|authorization|credential|credentials)$/i;
 
@@ -69,6 +74,25 @@ function safeBaseName(value) {
     throw new Error('External workflow input filename invalid');
   }
   return name;
+}
+
+export function assertRequirementTablePath(
+  sourceFile,
+  { legacyImportRoot = LEGACY_IMPORT_ROOT } = {},
+) {
+  const source = path.resolve(String(sourceFile ?? ''));
+  const bundledRoot = path.resolve(legacyImportRoot);
+  if (
+    source === bundledRoot
+    || source.startsWith(`${bundledRoot}${path.sep}`)
+  ) {
+    const error = new Error(
+      'Bundled workflow samples are not business requirement tables',
+    );
+    error.code = 'BUNDLED_SAMPLE_NOT_REQUIREMENT';
+    throw error;
+  }
+  return source;
 }
 
 function checkedWorkflow(command) {
@@ -203,7 +227,7 @@ export async function runExternalWorkflow(command, {
   executable = null,
 } = {}) {
   const { definition, workflow } = checkedWorkflow(command);
-  const source = path.resolve(String(sourceFile ?? ''));
+  const source = assertRequirementTablePath(sourceFile);
   const sourceStat = await fsp.lstat(source);
   if (
     sourceStat.isSymbolicLink()

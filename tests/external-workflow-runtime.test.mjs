@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  assertRequirementTablePath,
   runExternalWorkflow,
   validateExternalWorkflowResult,
 } from '../tool-factory/external-workflow-runtime.mjs';
@@ -154,6 +155,26 @@ test('external result validation rejects authority expansion', () => {
       inputSha256: 'a'.repeat(64),
     }),
     /result envelope invalid/u,
+  );
+});
+
+test('bundled migration samples are rejected as business requirement inputs', () => {
+  assert.throws(
+    () => assertRequirementTablePath(
+      'D:\\codex\\projects\\tiktok-shop-workflow-imports\\sample.xlsx',
+      {
+        legacyImportRoot:
+          'D:\\codex\\projects\\tiktok-shop-workflow-imports',
+      },
+    ),
+    (error) => error?.code === 'BUNDLED_SAMPLE_NOT_REQUIREMENT',
+  );
+  assert.equal(
+    assertRequirementTablePath('D:\\codex\\uploads\\requirement.xlsx', {
+      legacyImportRoot:
+        'D:\\codex\\projects\\tiktok-shop-workflow-imports',
+    }),
+    path.resolve('D:\\codex\\uploads\\requirement.xlsx'),
   );
 });
 
