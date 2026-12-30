@@ -7,6 +7,12 @@ import {
   OptimizationReviewWorker,
 } from '../workflow-platform/optimization-review-service.mjs';
 import {
+  ProductAuditWebhookHandler,
+} from '../workflow-platform/product-audit-webhook-handler.mjs';
+import {
+  createProductAuditWebhookServer,
+} from '../workflow-platform/product-audit-webhook-server.mjs';
+import {
   sha256Json,
 } from '../workflow-platform/catalog.mjs';
 
@@ -355,4 +361,94 @@ test('optimization review worker only performs bounded readback reconciliation',
   });
   assert.equal(calls.length, 3);
   assert.equal(typeof calls[0].readProduct, 'function');
+});
+
+test('product audit webhook verifies raw HMAC before idempotent review processing', async () => {
+  const calls = [];
+  const handler = new ProductAuditWebhookHandler({
+    service: {
+      async recordProductAuditWebhook(input) {
+        calls.push(input);
+        return { state: 'rejected', externalWrites: 0 };
+      },
+    },
+    appCredentialProvider: async () => ({
+      appKey: 'test-app-key',
+      appSecret: 'test-app-secret-only',
+    }),
+  });
+  const payload = Buffer.from(
+    '{"shop_id":"8647084055408379024","type":37,'
+    + '"tts_notification_id":"notification-001","timestamp":1798627200,'
+    + '"data":{"product_id":1729384000000000001,'
+    + '"audit":{"status":"FAILED"},"update_time":1798627200}}',
+  );
+  const validSignature = crypto
+    .createHmac('sha256', 'test-app-secret-only')
+    .update('test-app-key', 'utf8')
+    .update(payload)
+    .digest('hex');
+  const invalid = await handler.handle({
+    rawBody: payload,
+    authorization: '0'.repeat(64),
+  });
+  assert.equal(invalid.statusCode, 401);
+  assert.equal(calls.length, 0);
+  const accepted = await handler.handle({
+    rawBody: payload,
+    authorization: validSignature,
+  });
+  assert.equal(accepted.statusCode, 200);
+  assert.equal(accepted.body.byteLength, 0);
+  assert.deepEqual(calls, [{
+    notificationId: 'notification-001',
+    eventType: 37,
+    shopId: '8647084055408379024',
+    productId: '1729384000000000001',
+    auditStatus: 'FAILED',
+    updateTime: 1798627200,
+  }]);
+});
+
+test('product audit webhook HTTP server preserves raw bytes and returns empty responses', async () => {
+  const received = [];
+  const server = createProductAuditWebhookServer({
+    handler: {
+      async handle(input) {
+        received.push(input);
+        return {
+          statusCode: input.authorization === 'signed' ? 200 : 401,
+          body: Buffer.alloc(0),
+        };
+      },
+    },
+    host: '127.0.0.1',
+    port: 0,
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  try {
+    const address = server.address();
+    const url = `http://127.0.0.1:${address.port}/webhooks/tiktok/product-audit`;
+    const raw = Buffer.from('{"type":37, "data":{}}');
+    const accepted = await fetch(url, {
+      method: 'POST',
+      headers: { authorization: 'signed' },
+      body: raw,
+    });
+    assert.equal(accepted.status, 200);
+    assert.equal((await accepted.arrayBuffer()).byteLength, 0);
+    assert.deepEqual(received[0].rawBody, raw);
+    const rejected = await fetch(url, {
+      method: 'POST',
+      headers: { authorization: 'invalid' },
+      body: raw,
+    });
+    assert.equal(rejected.status, 401);
+    assert.equal((await rejected.arrayBuffer()).byteLength, 0);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

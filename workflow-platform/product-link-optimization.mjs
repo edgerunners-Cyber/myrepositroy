@@ -131,6 +131,13 @@ function descriptionText(html) {
     .toLowerCase();
 }
 
+function redactSignedUrls(value) {
+  return String(value ?? '').replace(
+    /https?:\/\/[^\s"'<>]+/giu,
+    '[redacted-url]',
+  );
+}
+
 function safeSearchTerms(values, description) {
   const visible = descriptionText(description);
   const accepted = [];
@@ -296,19 +303,33 @@ export function buildProductLinkOptimizationProposal({
   ) {
     throw new Error('PRODUCT_OPTIMIZATION_REQUIRES_LIVE_PRODUCT');
   }
-  const currentTitleCheck = validateOptimizationTitle(product.title, region);
-  if (!currentTitleCheck.ok) {
-    throw new Error('PRODUCT_OPTIMIZATION_CURRENT_TITLE_INVALID');
+  const currentTitleRaw = typeof product.title === 'string'
+    ? product.title.trim()
+    : '';
+  const currentDescriptionRaw = typeof product.description === 'string'
+    ? product.description.trim()
+    : '';
+  if (
+    currentTitleRaw.length > 300
+    || currentDescriptionRaw.length > 10_000
+  ) {
+    throw new Error('PRODUCT_OPTIMIZATION_CURRENT_TEXT_INVALID');
   }
+  const currentTitleCheck = validateOptimizationTitle(currentTitleRaw, region);
   const currentDescriptionCheck = validateOptimizationDescription(
-    product.description ?? '',
+    currentDescriptionRaw,
   );
-  if (!currentDescriptionCheck.ok) {
-    throw new Error('PRODUCT_OPTIMIZATION_CURRENT_DESCRIPTION_INVALID');
-  }
   const current = {
-    title: currentTitleCheck.value,
-    description: currentDescriptionCheck.value,
+    title: redactSignedUrls(
+      currentTitleCheck.ok ? currentTitleCheck.value : currentTitleRaw,
+    ),
+    description: currentDescriptionCheck.ok
+      ? redactSignedUrls(currentDescriptionCheck.value)
+      : redactSignedUrls(currentDescriptionRaw),
+    descriptionSha256: sha256Json({ description: currentDescriptionRaw }),
+    descriptionImageCount: (
+      currentDescriptionRaw.match(/<img\b/giu) ?? []
+    ).length,
     searchTerms: uniqueStrings(
       Array.isArray(product.searchTerms) ? product.searchTerms : [],
     ),

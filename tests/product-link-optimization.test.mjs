@@ -323,6 +323,34 @@ test('proposal builder validates official and generated text and derives consist
   assert.equal(proposal.externalWrites, 0);
 });
 
+test('proposal builder accepts an image-only live description but redacts signed URLs', () => {
+  const proposal = buildProductLinkOptimizationProposal({
+    storeCode: STORE,
+    region: 'SG',
+    product: {
+      productId: PRODUCT_ID,
+      status: 'ACTIVATE',
+      title: 'INOHERB Silk Hydrating & Brightening Sheet Mask – 10 Sheets/Box',
+      description: '<img src="https://cdn.example.invalid/image.jpg?signature=secret" width="568" height="482">',
+      searchTerms: [],
+    },
+    generated: {
+      titleCandidates: [
+        'INOHERB Silk Hydrating & Brightening Sheet Mask, 10 Sheets/Box, Hydrating Face Mask',
+      ],
+      descriptionCandidates: [
+        '<p>INOHERB Silk Hydrating &amp; Brightening Sheet Mask.</p><ul><li>Pack size: 10 sheets per box</li><li>Product type: sheet mask</li></ul>',
+      ],
+      searchTerms: ['sheet mask', 'hydrating'],
+    },
+  });
+  assert.equal(proposal.recommended.readyToPublish, true);
+  assert.equal(proposal.current.descriptionImageCount, 1);
+  assert.match(proposal.current.descriptionSha256, /^[0-9a-f]{64}$/u);
+  assert.match(proposal.current.description, /\[redacted-url\]/u);
+  assert.doesNotMatch(JSON.stringify(proposal), /signature=secret/u);
+});
+
 test('optimization publish plan contains only approved text fields and requires one approval', () => {
   const proposal = buildProductLinkOptimizationProposal({
     storeCode: STORE,

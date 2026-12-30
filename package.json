@@ -128,6 +128,7 @@
     "tool-workflows": "node scripts/tool-workflows.mjs",
     "workflow-platform": "node scripts/workflow-platform.mjs",
     "product-optimization": "node scripts/product-optimization.mjs",
+    "product-optimization:webhook": "node scripts/product-audit-webhook.mjs",
     "test:workflow-platform": "node --test tests/workflow-platform-core.test.mjs tests/workflow-platform-intake.test.mjs tests/workflow-platform-outbox.test.mjs tests/workflow-platform-e2e.test.mjs tests/workflow-platform-command.test.mjs tests/workflow-official-adapters.test.mjs tests/product-link-optimization.test.mjs tests/external-product-references.test.mjs tests/optimization-review-service.test.mjs tests/listing-exact-plan.test.mjs tests/workflow-multistore-tap-plan.test.mjs tests/sku-identity.test.mjs tests/feishu-bitable-connector.test.mjs tests/credential-broker.test.mjs",
     "test:product-optimization": "node --test tests/product-link-optimization.test.mjs tests/external-product-references.test.mjs tests/optimization-review-service.test.mjs",
     "ops:console": "node scripts/build-ops-console.mjs",

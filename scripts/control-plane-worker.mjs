@@ -40,7 +40,19 @@ import {
 } from '../tool-factory/service.mjs';
 import {
   watchConfiguredShopTokens,
+  getAppCredentials,
+  getValidToken,
 } from './token-manager.mjs';
+import {
+  ProductOptimizationApiClient,
+} from '../workflow-platform/product-optimization-client.mjs';
+import {
+  OptimizationReviewService,
+  OptimizationReviewWorker,
+} from '../workflow-platform/optimization-review-service.mjs';
+import {
+  TikTokControlPlaneAuthorizer,
+} from '../workflow-platform/tiktok-control-plane-authorizer.mjs';
 
 const args = new Set(process.argv.slice(2));
 const knownArgs = new Set(['--once', '--watch', '--runtime-collectors']);
@@ -142,6 +154,64 @@ function createRuntime(pool, { runtimeCollectors = false } = {}) {
   const credentialWatchdog = new CredentialExpiryWatchdog({
     sources: credentialSources,
   });
+  const shopProfiles = new Map();
+  const storeProfileResolver = async ({ storeCode }) => {
+    if (shopProfiles.has(storeCode)) return shopProfiles.get(storeCode);
+    const row = (await pool.query(
+      `SELECT shop_code, region, shop_cipher
+         FROM meta.authorized_shop
+        WHERE shop_code = $1
+          AND authorized = true
+          AND region IN ('MY', 'SG')`,
+      [storeCode],
+    )).rows[0];
+    if (!row) return null;
+    const profile = {
+      provider: 'tiktok_shop',
+      accountId: row.region,
+      shopCipher: row.shop_cipher,
+    };
+    shopProfiles.set(row.shop_code, profile);
+    return profile;
+  };
+  const legacyCredentialBroker = {
+    async getAccessToken({ accountId }) {
+      const result = await getValidToken(accountId);
+      return {
+        accessToken: result.token.access_token,
+        expiresAtMs: Date.parse(result.expiresAtUtc),
+        version: 1,
+        refreshed: result.refreshed,
+        degraded: Boolean(result.degraded),
+      };
+    },
+    async handleUnauthorized({ accountId }) {
+      const result = await getValidToken(accountId, { force: true });
+      return {
+        accessToken: result.token.access_token,
+        expiresAtMs: Date.parse(result.expiresAtUtc),
+        version: 2,
+        refreshed: true,
+        degraded: false,
+      };
+    },
+  };
+  const optimizationAuthorizer = new TikTokControlPlaneAuthorizer({
+    credentialBroker: legacyCredentialBroker,
+    storeProfileResolver,
+    appCredentialProvider: async () => getAppCredentials(),
+    workerId: 'control-plane-optimization-review',
+  });
+  const optimizationClient = new ProductOptimizationApiClient({
+    authorizeRequest: optimizationAuthorizer.authorizeRequest.bind(
+      optimizationAuthorizer,
+    ),
+  });
+  const optimizationReviewService = new OptimizationReviewService({ pool });
+  const optimizationReviewWorker = new OptimizationReviewWorker({
+    service: optimizationReviewService,
+    productClient: optimizationClient,
+  });
   const prepareBoostwareToken = async () => wms.tokenManager.getAccessToken();
   const sender = new OfficialToolSender({ prepareBoostwareToken });
   const readback = new OfficialToolReadback({ prepareBoostwareToken });
@@ -210,6 +280,7 @@ function createRuntime(pool, { runtimeCollectors = false } = {}) {
     collaborationWorker,
     observabilityWorker,
     credentialWatchdog,
+    optimizationReviewWorker,
     health,
     runJournal,
   });

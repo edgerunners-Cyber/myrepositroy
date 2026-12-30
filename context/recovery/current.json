@@ -1,52 +1,51 @@
 {
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
-  "status": "product-optimization-live-read-verified",
-  "objective": "Operate multi-store listing, TAP and post-listing product-link optimization with official read APIs, external style replication, exact plans, one-person publish approval, review reconciliation and zero unapproved writes.",
-  "phase": "optimization-read-apis-live-verified-and-review-worker-created",
+  "status": "optimization-review-scheduled-preview-generated",
+  "objective": "Operate multi-store listing, TAP and post-listing product-link optimization with official APIs, external style replication, one-person publish approval, scheduled review reconciliation and no unapproved writes.",
+  "phase": "review-worker-scheduled-webhook-37-verified-and-live-before-after-preview-created",
   "completed": [
-    "Official optimization OAS and Partner Center contracts verified for suggestions, SEO words, diagnoses, diagnose_optimize and partial_edit",
-    "Product optimization client signs product_ids query, performs bounded read retries and one 401 refresh",
-    "Live read-only test on an approved ACTIVATE SG product returned HTTP 200 for suggestions, SEO words, batch diagnoses, product detail and candidate diagnose_optimize",
-    "Live candidate diagnosis returned one DESCRIPTION suggestion; no product write was attempted",
-    "External reference rows are normalized and scoped by market/category with source dedupe, 3-50 row limit and PII/credential rejection",
-    "External hot-product blueprint retains only structural and keyword features; raw competitor text is not retained",
-    "Deterministic and injected generators receive only the sanitized style blueprint and verified own-product facts",
-    "LISTING optimization publish requires one active member approval and only permits title, description and search_terms",
-    "AUDITING submissions register an independent optimization_review record and return platform_review_pending=true",
-    "Review worker performs readback-only reconciliation: exact values become published, mismatch stays pending, timeout expires, no resend path exists",
-    "Migration 005 applied to PostgreSQL with immutable review binding, leases and append-only events",
-    "Fixed CLI exposes optimization-review-status and local propose/publish-plan commands"
+    "OptimizationReviewWorker runs from the scheduled control-plane worker after credential refresh",
+    "Control-plane live run reported optimizationReview inspected=0 with zero external writes",
+    "Official webhook 37 handler verifies HMAC-SHA256 over raw bytes before parsing",
+    "Webhook notification IDs are recorded idempotently; FAILED marks rejected while APPROVED/PRE_APPROVED only accelerate readback",
+    "Local HTTP webhook receiver preserves raw bytes and returns empty 200/401 responses within contract",
+    "External reference JSON-row importer normalizes 3-50 compliant rows and rejects credentials/PII/ambiguous scope",
+    "Live SG read-only optimization check passed all four read APIs plus product detail with HTTP 200",
+    "A real online product was selected and an optimization proposal was generated without calling Partial Edit",
+    "Proposal current HTML redacts signed URLs while retaining content hash and image count",
+    "Before/after preview and Markdown report were written under D:\\codex\\app-data\\tiktok-shop-platform\\previews",
+    "Real external writes remain zero"
   ],
   "pending": [
-    "Wire OptimizationReviewWorker into the scheduled control-plane runtime with the production credential broker",
-    "Consume verified product-status-change/rejection webhooks to mark reviews rejected promptly",
-    "Configure a production copy generator if richer external-reference-inspired candidates are required",
-    "Add operator-facing UI/Feishu projection for proposals, approvals and review outcomes",
-    "Run an explicitly authorized real LISTING optimization write and verify audit acceptance/live publication",
-    "Production TAP/Feishu credentials and other prior image/delete/profile gaps remain",
-    "Resolve 268 historical same-domain SKU conflicts and historical migration 027"
+    "Obtain explicit exact-action authorization before any real LISTING optimization write",
+    "Expose the verified webhook receiver through an approved production HTTPS reverse proxy and configure TikTok subscription",
+    "Expose optimization proposals and review outcomes in operator UI or Feishu projection",
+    "Configure a production copy generator if richer external-reference-inspired candidates are desired",
+    "Production TAP/Feishu credentials, other listing executor gaps, historical SKU conflicts and migration 027 remain"
   ],
   "verification": [
-    "verify:release passed: 709 tests, 708 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 390 files",
-    "product optimization and review suite passed 18/18",
-    "real SG read-only checks passed: suggestions HTTP 200, SEO HTTP 200, batch diagnoses HTTP 200, product detail HTTP 200, diagnose_optimize HTTP 200",
-    "live suggestions/SEO returned no items for the chosen product; batch diagnoses was empty; candidate diagnosis returned one DESCRIPTION diagnosis",
-    "migration 005 applied; optimization review table/event persisted with zero rows before use",
-    "all optimization write tests use injected transport; real external writes remain 0"
+    "verify:release passed: 712 tests, 711 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 391 files",
+    "product optimization and review suite passed 21/21",
+    "migration 006 applied: product audit webhook ledger and one-pending-review-per-product constraint",
+    "real control-plane worker includes optimizationReview stage and credential watchdog remains healthy",
+    "live read-only check scanned 20 active SG products; official suggestions returned 20 product entries without text, SEO returned none, diagnoses returned entries for 6 products",
+    "selected product 1733045868604064912 has a 63-character title, image-only description with one image and DESCRIPTION_INCLUDE_LESS_THAN_3_IMAGES diagnosis",
+    "proposal after-state has 96-character title, structured factual description and two consistent search terms; publicationPerformed=false",
+    "real external writes remain 0"
   ],
   "agent_status": [
     "parallel subagents returned without producing files; implementation and verification completed on the main path"
   ],
   "blockers": [
-    "No explicit exact-action authorization has been given for a real LISTING text update",
-    "OptimizationReviewWorker is not yet scheduled in production control plane",
-    "Platform rejection webhook mapping is not wired",
-    "External reference acquisition requires compliant operator-supplied/imported data only",
+    "No authorization for a real LISTING text update was given",
+    "Webhook public routing/subscription is not configured",
+    "Proposal/review operator projection is not yet built",
+    "Production copy generator configuration is optional and not set",
     "Production TAP/Feishu credentials, historical SKU conflicts and migration 027 remain"
   ],
-  "next_action": "Wire the review worker with central credential authorization and verified product-review webhooks, then expose optimization proposals/reviews for approval; keep LISTING writes disabled until explicit exact-action authorization.",
-  "updated_at": "2026-12-30T10:36:10.006Z",
-  "latest_commit": "0b2bdb9e61bbc795989f20455b11365fd7e9859b",
-  "integrity_sha256": "138aff92f77b67660ed89efe3773d69184976f2ee804bd1d0d3ccba6b527df78"
+  "next_action": "Review the product 1733045868604064912 before/after preview, obtain exact-action authorization only if publication is desired, and otherwise continue operator projection plus production webhook routing without writes.",
+  "updated_at": "2026-12-30T10:43:08.061Z",
+  "latest_commit": "e67e6fc23d056b3741263886213fa0250ee1cf33",
+  "integrity_sha256": "fbcbbfcf6d56c872c4eb6fc52ced43d71ee6c1e73acb07a72491d92fce776780"
 }

@@ -261,6 +261,12 @@ draft
 `pending`；窗口到期进入 `expired`；平台拒绝事件可显式写 `rejected`。该任务绝不
 重新发送 `partial_edit`。
 
+`OptimizationReviewWorker` 已接入每分钟控制面任务；无待审核记录时不访问平台。
+商品审核状态 Webhook 37 由独立入口接收，先对原始字节做 HMAC-SHA256 验签，再按
+`tts_notification_id` 幂等记账。`FAILED` 才标记审核拒绝；`APPROVED/PRE_APPROVED`
+只提前触发官方回读，不直接认定页面新值已生效。默认仅监听
+`127.0.0.1:3220/webhooks/tiktok/product-audit`，公网暴露需另配可信反向代理。
+
 2026-12-30 已用当前 SG 授权对一个 `ACTIVATE` 商品真实只读验证：标题/描述建议、
 SEO 词、批量诊断和单品候选诊断接口均返回 HTTP 200；本次建议和 SEO 返回空列表，
 批量诊断未列问题，单品诊断返回 1 项 `DESCRIPTION` 诊断与建议。未执行任何商品写入。

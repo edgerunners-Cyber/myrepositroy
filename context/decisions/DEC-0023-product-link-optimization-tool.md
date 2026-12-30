@@ -53,6 +53,9 @@ decided_by: user
 `pending`；超时标记 `expired`；已验证的平台拒绝事件可标记 `rejected`。状态流转
 采用 lease 和 append-only 事件，绝不因审核未通过或回读不一致而重发商品写入。
 
+审核 Worker 已进入控制面分钟任务。Webhook 37 使用原始请求字节验签并按通知 ID
+幂等：`FAILED` 标记拒绝，`APPROVED/PRE_APPROVED` 只加速只读回读，仍需页面值匹配。
+
 ## 已做只读实测
 
 2026-12-30 使用当前 SG 授权对在线商品验证四个只读接口，均返回 HTTP 200：

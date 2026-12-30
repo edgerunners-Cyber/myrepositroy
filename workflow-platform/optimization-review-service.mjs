@@ -463,6 +463,139 @@ export class OptimizationReviewService {
     return { reviewId: id, state: 'rejected', externalWrites: 0 };
   }
 
+  async recordProductAuditWebhook({
+    notificationId,
+    eventType,
+    shopId,
+    productId,
+    auditStatus,
+    updateTime = null,
+  }) {
+    if (
+      typeof notificationId !== 'string'
+      || !/^[A-Za-z0-9_.:-]{3,200}$/.test(notificationId)
+      || eventType !== 37
+      || typeof shopId !== 'string'
+      || !/^\d{1,30}$/.test(shopId)
+      || typeof productId !== 'string'
+      || !PRODUCT_ID.test(productId)
+      || !['NONE', 'AUDITING', 'FAILED', 'PRE_APPROVED', 'APPROVED']
+        .includes(auditStatus)
+      || (
+        updateTime !== null
+        && (!Number.isSafeInteger(updateTime) || updateTime < 0)
+      )
+    ) {
+      throw new Error('OPTIMIZATION_AUDIT_WEBHOOK_EVENT_INVALID');
+    }
+    const now = new Date(this.clock());
+    return transact(this.pool, async (client) => {
+      const inserted = (await client.query(
+        `INSERT INTO workflow_platform.product_audit_webhook (
+             notification_id, event_type, shop_id, product_id,
+             audit_status, update_time, received_at, processed_at
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
+         ON CONFLICT (notification_id) DO NOTHING`,
+        [
+          notificationId,
+          eventType,
+          shopId,
+          productId,
+          auditStatus,
+          updateTime,
+          now,
+        ],
+      )).rowCount;
+      if (inserted !== 1) {
+        return {
+          duplicate: true,
+          state: 'ignored',
+          automaticRetry: false,
+          externalWrites: 0,
+        };
+      }
+      const shop = (await client.query(
+        `SELECT shop_code
+           FROM meta.authorized_shop
+          WHERE shop_id = $1`,
+        [shopId],
+      )).rows[0];
+      if (!shop) {
+        return {
+          duplicate: false,
+          state: 'ignored',
+          automaticRetry: false,
+          externalWrites: 0,
+        };
+      }
+      const review = (await client.query(
+        `SELECT review_id, state
+           FROM workflow_platform.optimization_review
+          WHERE store_code = $1
+            AND product_id = $2
+            AND state = 'pending'
+          FOR UPDATE`,
+        [shop.shop_code, productId],
+      )).rows[0];
+      if (!review) {
+        return {
+          duplicate: false,
+          state: 'ignored',
+          automaticRetry: false,
+          externalWrites: 0,
+        };
+      }
+      if (auditStatus === 'FAILED') {
+        await client.query(
+          `UPDATE workflow_platform.optimization_review
+              SET state = 'rejected',
+                  lease_token = NULL,
+                  lease_owner = NULL,
+                  lease_expires_at = NULL,
+                  last_error_code = 'PLATFORM_AUDIT_FAILED',
+                  finished_at = $2,
+                  updated_at = $2
+            WHERE review_id = $1
+              AND state = 'pending'`,
+          [review.review_id, now],
+        );
+        return {
+          reviewId: review.review_id,
+          duplicate: false,
+          state: 'rejected',
+          automaticRetry: false,
+          externalWrites: 0,
+        };
+      }
+      if (auditStatus === 'APPROVED' || auditStatus === 'PRE_APPROVED') {
+        await client.query(
+          `UPDATE workflow_platform.optimization_review
+              SET next_check_at = $2,
+                  last_error_code = $3,
+                  updated_at = $2
+            WHERE review_id = $1
+              AND state = 'pending'`,
+          [
+            review.review_id,
+            now,
+            auditStatus === 'APPROVED'
+              ? 'PLATFORM_AUDIT_APPROVED_READBACK_REQUIRED'
+              : 'PLATFORM_AUDIT_PRE_APPROVED_READBACK_REQUIRED',
+          ],
+        );
+      }
+      return {
+        reviewId: review.review_id,
+        duplicate: false,
+        state: 'pending',
+        auditStatus,
+        automaticRetry: false,
+        externalWrites: 0,
+      };
+    });
+  }
+
   async status() {
     const rows = (await this.pool.query(
       `SELECT state, count(*)::int AS reviews
