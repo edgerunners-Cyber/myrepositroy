@@ -2,121 +2,162 @@
 
 更新时间：2026-12-30
 
-## 当前结论
+## 已收到的迁移包
 
-自动上架和 TAP 链接导出都是业务流程，不能把整段旧脚本注册成一个工厂工具。
-工厂只接收拆分后的单请求、可审批、可回读、最多发送一次的外部动作。
+两个 ZIP 已隔离解压到：
 
-当前仓库已建立工作流接入目录和 `proposed` 登记机制，共登记 2 条工作流、4 个
-原子动作：
+```text
+D:\codex\projects\tiktok-shop-workflow-imports
+```
 
-- 自动上架：上传商品图片、创建商品、激活商品。
-- TAP 链接导出：生成 Affiliate Partner Campaign Product Link。
+原始 ZIP SHA-256：
 
-当前执行状态保持：
+- 上架包：`ef79e1d28e95629e7e10f172282c37fcbd3023f39d815acd2ab1934e41150a29`
+- TAP 包：`ceb62c720c9e949930ddd348527c6bdb673a05a11ea007fe64fa133c0e6a634c`
 
-- `handler_status = not_bound`。
-- `factory_registration = proposed`。
-- `executable_atoms = 0`。
-- 外部写入 `0`。
+包内明文 TikTok、DeepSeek、TAP 凭据已转入本机 DPAPI 隐藏凭据库，并从隔离解压
+副本中清除。Downloads 中原始 ZIP 保留不动，因此仍应按敏感文件管理。
 
-其他会话中的旧工作流源码不在当前工作区、现有项目和本机可访问的历史产物中。
-因此目前登记的是官方契约和接入位置，没有把未知源码冒充成已验证适配器。
+接入状态：
 
-## 分类结果
+- 自动上架：代码来源已绑定，8 个原子动作，`bound_unverified`、`proposed`。
+- TAP 链接导出：代码来源已绑定，1 个原子动作，`bound_unverified`、`proposed`。
+- 可执行原子：`0`。
+- 外部写入：`0`。
 
-### 自动上架
+## 自动上架
 
-| 顺序 | 工厂动作 | 官方方法 | 状态 |
-|---:|---|---|---|
-| 1 | `tiktok.product.image.upload` | `POST /product/202309/images/upload` | proposed，待绑定旧适配器 |
-| 2 | `tiktok.product.create` | `POST /product/202309/products` | proposed，待绑定旧适配器 |
-| 3 | `tiktok.product.activate` | `POST /product/202309/products/activate` | proposed，待绑定旧适配器 |
+### 正确入口
 
-`Check Product Listing` 保留为业务中台精确计划预检，不注册为工厂执行工具。
-上架顺序、候选选择、字段生成、失败后的下一步判断仍由业务中台负责。
+上架输入是上传的 Excel/CSV 表格，不是飞书人工录入：
 
-所有工厂动作必须审批、`maximum_attempts = 1`。创建商品和激活商品没有稳定对象
-ID 时，超时或 5xx 只能进入 `outcome_unknown`，不得自动重发。
+```text
+上传输入表
+-> 文件哈希、表头、图片和行版本校验
+-> 合并商品/SKU 行
+-> 业务规则和精确计划
+-> 一次批准
+-> 工具工厂逐动作执行
+-> 官方回读
+```
 
-上传接口返回的图片 `uri` 属于受限结果，只保存在加密载荷中，不进入普通日志或
-审计 metadata。
+旧包中的 `feishu-bitable-自动同步.py` 只复用纯表格解析、图片抽取和商品合并逻辑。
+禁止调用其中的飞书写入和“先清空整表”函数。
 
-### TAP 链接导出
+飞书若用于状态看板，只能是可选的单向展示投影：
 
-工厂候选：
+- 不作为计划来源或审批事实源。
+- 不清空整表。
+- 按外部记录键做幂等 upsert。
+- 工具工厂适配器不调用飞书。
+
+### 工厂原子
+
+| 动作 | 官方接口 | 当前状态 |
+|---|---|---|
+| `tiktok.product.image.upload` | `POST /product/202309/images/upload` | proposed，待消除旧 3 次重试并补回读 |
+| `tiktok.product.create` | `POST /product/202309/products` | proposed，默认强制 `AS_DRAFT` |
+| `tiktok.product.partial_edit` | `POST /product/202509/products/{product_id}/partial_edit` | proposed |
+| `tiktok.product.price.update` | `POST /product/202309/products/{product_id}/prices/update` | proposed |
+| `tiktok.product.inventory.update` | `POST /product/202309/products/{product_id}/inventory/update` | proposed |
+| `tiktok.product.activate` | `POST /product/202309/products/activate` | proposed，单商品计划 |
+| `tiktok.product.deactivate` | `POST /product/202309/products/deactivate` | proposed，单商品计划 |
+| `tiktok.product.delete` | `DELETE /product/202309/products` | proposed，单商品计划和回读策略待补 |
+
+`Check Product Listing` 保留在业务中台的精确计划预检，不作为工厂外部写工具。
+DeepSeek 文案、图片分类、包装复核和生成图均属于业务内容生产，不能藏在工厂适配
+器中；进入创建计划的是已确定字段和文件哈希。
+
+旧包存在以下禁止沿用的行为：
+
+- 通用 `api()` 对网络异常自动重试 3 次，包含 POST 和 DELETE。
+- `--listing` 可与创建动作组合成一次脚本流程；工厂必须把创建、提交、激活拆开。
+- 当前项目范围是 SG 单店，旧包的 18 店档案不得自动全部启用。
+- 图片上传没有独立官方回读绑定；`outcome_unknown` 不得重新上传或重建商品。
+
+## TAP 链接导出
+
+飞书协同表在 TAP 流程中承担输入 pid 和展示 tap 链接的界面职责，不是工具工厂的
+执行器。建议字段映射：
+
+```text
+飞书 record_id -> 外部行身份
+pid 列        -> product_id
+sku 列        -> 辅助核对字段
+批次配置      -> campaign_id、region、category_asset_cipher、佣金率
+tap 列        -> 官方 product_promotion_link
+状态列        -> queued / awaiting_approval / succeeded / blocked / outcome_unknown
+```
+
+生产链路：
+
+```text
+飞书只读输入连接器
+-> 保存 record_id、行哈希和数据版本到 PostgreSQL
+-> 预检查 Campaign 在线且商品属于该合作
+-> 生成单个精确计划
+-> 一人批准
+-> 工具工厂调用一次 generate
+-> 加密保存 product_promotion_link
+-> 界面 outbox 按 record_id 幂等回填 tap 列
+```
+
+工厂动作：
 
 ```text
 tiktok.affiliate_partner.campaign_product_link.generate
 POST /affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/promotion_link/generate
 ```
 
-该接口要求 Campaign 在线且商品已关联，提交参数包含
-`creator_commission_rate`。返回的 `product_promotion_link` 属于受限输出，必须
-保存在加密载荷中，不能进入普通台账、上下文或日志。
+旧脚本不能直接执行，原因：
 
-本地生成 CSV、XLSX 或报表属于本地制品工具，不是外部写工具。旧工作流若先调用
-官方接口再本地导出文件，接入时必须拆成：
+- `generate_one()` 会对一个商品遍历多个 cipher，可能形成多次外部写尝试。
+- `ThreadPoolExecutor(max_workers=8)` 绕过按商品精确计划和一次批准。
+- 旧 Token 注册表放在飞书多维表，由个人 `lark-cli --as user` 同步。
+- `tap-回填飞书.py` 按整表位置寻找 pid，缺少 record_id 版本和幂等更新记录。
+- 旧脚本没有成功后的官方只读回读；需要补官方回读契约。
 
-```text
-业务中台生成精确计划
--> 工具工厂单次生成官方链接
--> 本地制品工具写入导出文件
-```
+正确做法是一次计划只包含一个 `campaign_id`、一个 `product_id`、一个
+`category_asset_cipher` 和一个 `creator_commission_rate`。网络超时记
+`outcome_unknown`，禁止换 cipher 或重发。
 
-## 旧工作流接入步骤
+`product_promotion_link` 在控制面数据库、日志和审计中保持加密；回填飞书是明确
+的界面输出，应限制该表的访问成员，且连接器不保存 TikTok Token。
 
-1. 把旧工作流目录复制到 `D:\codex` 下的独立项目或本项目的候选目录，保留原路径
-   直到验证完成。
-2. 提供旧代码路径和现行官方接口证据。当前会话不能直接读取其他聊天窗口的完整
-   文件状态。
-3. 把旧工作流中的 HTTP 客户端拆成只读客户端和写入客户端。写入客户端禁止自动
-   重试。
-4. 每个单对象、单请求动作实现为固定适配器，不接受任意 URL、Shell、SQL 或未
-   声明字段。
-5. 为每个动作补齐计划字段白名单、预检查、请求幂等键、成功回执判定、官方回读、
-   `outcome_unknown` 恢复和证据保存。
-6. 将 manifest 的 `source_binding_status` 改为 `bound_unverified`，写明
-   `source_project_ref` 和适配器路径；只有测试和人工复核通过后才能改为
-   `bound_verified`。
-7. 重新发布新 manifest 版本。注册器仍只创建 `proposed` 工具，不会自动启用。
-8. 经过字段白名单、适配器单测、失败映射、回读和加密输出检查后，才由人工把
-   `tool_registry.registration_status` 转为 `ready`。
+## Token 与飞书连接器
+
+生产 Token 只存一台控制机的 DPAPI 或正式部署的 KMS：
+
+- TikTok Shop 上架应用 Token 与 TAP 应用 Token 分开。
+- 后续接入应用密钥时，用独立 provider、账号和权限范围隔离。
+- 只允许一个控制进程刷新和写入 Token。
+- 禁止飞书自动 pull/push Token，禁止个人电脑旧脚本刷新 Token。
+- 飞书只保存业务行和输出链接，不保存 access/refresh token、app secret 或 API Key。
+
+当前主机未安装 `lark-cli`。正式飞书同步应使用受控服务端 Open API 适配器，保存
+最小权限应用凭据，不能依赖个人电脑的 `lark-cli login` 状态。
+
+## 接入完成条件
+
+每个原子工具达到以下条件后才能从 `proposed` 转为 `ready`：
+
+1. 去除旧网络自动重试，外部写 `maximum_attempts = 1`。
+2. 计划只含一个明确对象和一个外部写请求。
+3. 完整字段白名单、币种、数量、佣金率和对象身份进入计划 SHA-256。
+4. 已有一人批准流程；不要求独立审批人。
+5. 有只读预检查和成功后的官方回读。
+6. 超时、5xx、响应不明确统一映射为 `outcome_unknown`，禁止自动重发。
+7. 图片、链接和其他受限输出进入加密载荷。
+8. 使用当前 DPAPI 凭据，不读取旧 `tiktokshop-secrets.json`。
+9. 适配器测试、失败映射、幂等和官方契约核验通过。
 
 ## 命令
 
-查看接入目录，不读取数据库：
-
 ```powershell
 npm run tool-workflows -- catalog
-```
-
-登记为 proposed：
-
-```powershell
 npm run tool-workflows -- publish
-```
-
-查看源码绑定和执行状态：
-
-```powershell
 npm run tool-workflows -- status
-```
-
-验证迁移、不可变保护和无误启用：
-
-```powershell
 npm run tool-workflows -- verify
 ```
 
-## 数据库约束
-
-迁移 `tool-factory/migrations/007_workflow_onboarding.sql` 强制：
-
-- 工作流 manifest 与工具绑定不可修改、不可删除。
-- 工作流接入只能绑定 `tool_registry.registration_status = proposed` 的工具。
-- `executable_atoms = 0`、`external_writes = 0`。
-- 外部写工具必须要求审批，且 `maximum_attempts = 1`。
-- 审计只记录 ID、哈希和状态，不记录凭据、URL 或业务载荷。
-
-接入器没有升格或发送能力。`ready` 状态仍由现有工具注册生命周期单独审核。
+登记器只能创建 `proposed` 工具，没有升格、审批或发送能力。

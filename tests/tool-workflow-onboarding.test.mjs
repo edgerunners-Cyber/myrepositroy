@@ -118,11 +118,20 @@ function fakePool() {
       return { rows: [] };
     }
     if (
-      text.startsWith('SELECT m.workflow_code, m.manifest_version')
+      text.startsWith('SELECT DISTINCT ON (workflow_code)')
       && text.includes('FROM tool_factory.workflow_manifest m')
     ) {
+      const latest = [...manifests]
+        .sort((left, right) => (
+          left.workflow_code.localeCompare(right.workflow_code)
+          || right.manifest_version.localeCompare(left.manifest_version)
+        ))
+        .filter((manifest, index, all) => (
+          index === 0
+          || all[index - 1].workflow_code !== manifest.workflow_code
+        ));
       return {
-        rows: manifests.map((manifest) => {
+        rows: latest.map((manifest) => {
           const atoms = tools.filter((tool) => (
             tool.workflow_code === manifest.workflow_code
             && tool.manifest_version === manifest.manifest_version
@@ -204,14 +213,14 @@ function serviceFor(fake) {
 test('workflow catalog classifies listing and TAP actions without execution authority', () => {
   const summary = workflowCatalogSummary(WORKFLOW_CATALOG);
   assert.deepEqual(summary, {
-    catalog_version: '2026-12-30.1',
+    catalog_version: '2026-12-30.3',
     catalog_sha256: WORKFLOW_CATALOG.catalog_sha256,
     workflow_count: 2,
-    atom_count: 4,
-    external_write_atoms: 4,
-    proposed_atoms: 4,
+    atom_count: 9,
+    external_write_atoms: 9,
+    proposed_atoms: 9,
     blocked_atoms: 0,
-    bound_handlers: 0,
+    bound_handlers: 9,
     executable_atoms: 0,
     external_writes_performed: 0,
   });
@@ -223,14 +232,32 @@ test('workflow catalog classifies listing and TAP actions without execution auth
     [
       'tiktok.product.image.upload',
       'tiktok.product.create',
+      'tiktok.product.partial_edit',
+      'tiktok.product.price.update',
+      'tiktok.product.inventory.update',
       'tiktok.product.activate',
+      'tiktok.product.deactivate',
+      'tiktok.product.delete',
     ],
   );
   assert.ok(listing.atoms.every((atom) => (
     atom.requires_approval === true
     && atom.maximum_attempts === 1
-    && atom.handler_status === 'not_bound'
+    && atom.handler_status === 'bound_unverified'
+    && atom.handler_ref !== null
   )));
+  assert.equal(
+    listing.non_factory_steps.find(
+      (step) => step.step === 'table_file_inbound',
+    ).required,
+    true,
+  );
+  assert.equal(
+    listing.non_factory_steps.find(
+      (step) => step.step === 'optional_status_projection',
+    ).required,
+    false,
+  );
   const tap = WORKFLOW_CATALOG.workflows.find(
     (workflow) => workflow.workflow_code === 'tap_link_export',
   );
@@ -250,7 +277,7 @@ test('workflow validation rejects unsafe contracts and false source binding', ()
   );
 
   const falseBinding = manifestFor('tap_link_export');
-  falseBinding.atoms[0].handler_status = 'bound_verified';
+  falseBinding.source_binding_status = 'not_bound';
   assert.match(
     validateWorkflowManifest(falseBinding).join('; '),
     /unbound workflow cannot claim handler binding/u,
@@ -289,21 +316,21 @@ test('register stores workflow atoms as proposed and is idempotent', async () =>
   const manifest = manifestFor('auto_listing');
   const first = await service.registerManifest(manifest);
   assert.equal(first.duplicate, false);
-  assert.equal(first.atomsRegistered, 3);
+  assert.equal(first.atomsRegistered, 8);
   assert.equal(first.executableAtoms, 0);
   assert.equal(first.externalWrites, 0);
-  assert.equal(fake.tools.length, 3);
+  assert.equal(fake.tools.length, 8);
   assert.ok([...fake.registry.values()].every((row) => (
     row.registration_status === 'proposed' && row.enabled === false
   )));
   assert.equal(fake.audits.filter((event) => (
     event.event_code === 'workflow_atom_proposed'
-  )).length, 3);
+  )).length, 8);
 
   const duplicate = await service.registerManifest(manifest);
   assert.equal(duplicate.duplicate, true);
   assert.equal(duplicate.atomsRegistered, 0);
-  assert.equal(fake.tools.length, 3);
+  assert.equal(fake.tools.length, 8);
 });
 
 test('same workflow version cannot change content and ready tools cannot be onboarded', async () => {
@@ -347,7 +374,7 @@ test('status and verification report zero executable onboarding authority', asyn
   assert.equal(status.workflows.length, 2);
   assert.equal(
     status.workflows.reduce((sum, item) => sum + item.atomCount, 0),
-    4,
+    9,
   );
   assert.equal(
     status.workflows.reduce((sum, item) => sum + item.executableAtoms, 0),
@@ -359,7 +386,7 @@ test('status and verification report zero executable onboarding authority', asyn
   assert.equal(verified.externalWrites, 0);
 });
 
-test('catalog command requires no database and reports all handlers unbound', async () => {
+test('catalog command requires no database and reports handlers bound but unverified', async () => {
   let sink = '';
   const exitCode = await toolWorkflowsMain(['catalog'], {
     output: {
@@ -377,6 +404,6 @@ test('catalog command requires no database and reports all handlers unbound', as
   assert.equal(result.executableAtoms, 0);
   assert.equal(result.externalWrites, 0);
   assert.ok(result.workflows.every((workflow) => (
-    workflow.atoms.every((atom) => atom.handlerStatus === 'not_bound')
+    workflow.atoms.every((atom) => atom.handlerStatus === 'bound_unverified')
   )));
 });

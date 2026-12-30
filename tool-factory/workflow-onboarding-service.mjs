@@ -267,30 +267,37 @@ export class ToolWorkflowOnboardingService {
 
   async status() {
     const rows = (await this.pool.query(
-      `SELECT m.workflow_code, m.manifest_version, m.manifest_sha256,
-              m.source_binding_status, m.source_project_ref,
-              count(w.tool_name)::int AS atom_count,
-              count(*) FILTER (
-                  WHERE w.factory_registration = 'proposed'
-              )::int AS proposed_atoms,
-              count(*) FILTER (
-                  WHERE w.factory_registration = 'blocked'
-              )::int AS blocked_atoms,
-              count(*) FILTER (
-                  WHERE w.handler_status = 'not_bound'
-              )::int AS unbound_handlers,
-              count(*) FILTER (
-                  WHERE r.registration_status = 'ready'
-              )::int AS executable_atoms
-         FROM tool_factory.workflow_manifest m
-         JOIN tool_factory.workflow_tool w
-           ON w.workflow_code = m.workflow_code
-          AND w.manifest_version = m.manifest_version
-         JOIN tool_factory.tool_registry r
-           ON r.tool_name = w.tool_name
-        GROUP BY m.workflow_code, m.manifest_version, m.manifest_sha256,
-                 m.source_binding_status, m.source_project_ref
-        ORDER BY m.workflow_code, m.manifest_version`,
+      `SELECT DISTINCT ON (workflow_code)
+              workflow_code, manifest_version, manifest_sha256,
+              source_binding_status, source_project_ref,
+              atom_count, proposed_atoms, blocked_atoms,
+              unbound_handlers, executable_atoms
+         FROM (
+             SELECT m.workflow_code, m.manifest_version, m.manifest_sha256,
+                    m.source_binding_status, m.source_project_ref,
+                    count(w.tool_name)::int AS atom_count,
+                    count(*) FILTER (
+                        WHERE w.factory_registration = 'proposed'
+                    )::int AS proposed_atoms,
+                    count(*) FILTER (
+                        WHERE w.factory_registration = 'blocked'
+                    )::int AS blocked_atoms,
+                    count(*) FILTER (
+                        WHERE w.handler_status = 'not_bound'
+                    )::int AS unbound_handlers,
+                    count(*) FILTER (
+                        WHERE r.registration_status = 'ready'
+                    )::int AS executable_atoms
+               FROM tool_factory.workflow_manifest m
+               JOIN tool_factory.workflow_tool w
+                 ON w.workflow_code = m.workflow_code
+                AND w.manifest_version = m.manifest_version
+               JOIN tool_factory.tool_registry r
+                 ON r.tool_name = w.tool_name
+              GROUP BY m.workflow_code, m.manifest_version, m.manifest_sha256,
+                       m.source_binding_status, m.source_project_ref
+         ) versions
+        ORDER BY workflow_code, manifest_version DESC`,
     )).rows;
     return {
       schema_version: 1,

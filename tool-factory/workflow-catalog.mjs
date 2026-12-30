@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 
 export const WORKFLOW_CATALOG_SCHEMA_VERSION =
   'tool-workflow-catalog.v1';
-export const WORKFLOW_CATALOG_VERSION = '2026-12-30.1';
+export const WORKFLOW_CATALOG_VERSION = '2026-12-30.3';
 
 const CODE = /^[a-z][a-z0-9_.-]{2,79}$/;
 const TOOL_NAME = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,6}$/;
@@ -145,6 +145,29 @@ function validateAtom(atom, index, workflow, errors) {
     )
   ) {
     errors.push(`${label}: dependencies invalid`);
+  }
+  if (
+    atom.handler_status === 'not_bound'
+    && atom.handler_ref !== null
+  ) {
+    errors.push(`${label}: unbound handler cannot have a reference`);
+  }
+  if (
+    atom.handler_status !== 'not_bound'
+    && !safeText(atom.handler_ref)
+  ) {
+    errors.push(`${label}: bound handler reference invalid`);
+  }
+  if (
+    !Array.isArray(atom.integration_blockers)
+    || atom.integration_blockers.some(
+      (blocker) => (
+        typeof blocker !== 'string'
+        || !CODE.test(blocker)
+      ),
+    )
+  ) {
+    errors.push(`${label}: integration blockers invalid`);
   }
   if (
     atom.handler_status === 'bound_verified'
@@ -303,6 +326,9 @@ function atom({
   pathTemplate,
   dependsOn = [],
   sensitiveOutputs = [],
+  handlerStatus = 'not_bound',
+  handlerRef = null,
+  integrationBlockers = [],
 }) {
   return {
     tool_name: toolName,
@@ -313,7 +339,9 @@ function atom({
     maximum_attempts: 1,
     factory_registration: registration,
     contract_status: contractStatus,
-    handler_status: 'not_bound',
+    handler_status: handlerStatus,
+    handler_ref: handlerRef,
+    integration_blockers: integrationBlockers,
     official_method: method,
     official_path_template: pathTemplate,
     official: officialDocument,
@@ -326,9 +354,10 @@ function atom({
 const autoListingManifest = {
   workflow_code: 'auto_listing',
   display_name: '自动化上架',
-  manifest_version: '2026-12-30.1',
-  source_binding_status: 'not_bound',
-  source_project_ref: 'unavailable-in-current-workspace',
+  manifest_version: '2026-12-30.3',
+  source_binding_status: 'bound_unverified',
+  source_project_ref:
+    'tiktok-shop-workflow-imports/TikTokShop-智能上架引擎-20261217/TikTokShop-上架流程包',
   orchestration_owner: 'business_platform',
   atoms: [
     atom({
@@ -347,6 +376,13 @@ const autoListingManifest = {
       method: 'POST',
       pathTemplate: '/product/202309/images/upload',
       sensitiveOutputs: ['uri'],
+      handlerStatus: 'bound_unverified',
+      handlerRef: 'tiktokshop-自动上架.py:api_multipart_image',
+      integrationBlockers: [
+        'legacy_network_retry_three',
+        'local_image_preprocessing_outside_factory',
+        'official_readback_not_bound',
+      ],
     }),
     atom({
       toolName: 'tiktok.product.create',
@@ -365,6 +401,85 @@ const autoListingManifest = {
       pathTemplate: '/product/202309/products',
       dependsOn: ['tiktok.product.image.upload'],
       sensitiveOutputs: ['product_id'],
+      handlerStatus: 'bound_unverified',
+      handlerRef: 'tiktokshop-自动上架.py:main:create_product',
+      integrationBlockers: [
+        'legacy_network_retry_three',
+        'create_must_default_to_draft',
+        'generated_content_is_separate_input',
+      ],
+    }),
+    atom({
+      toolName: 'tiktok.product.partial_edit',
+      displayName: 'Partial Edit Product',
+      capabilityClass: 'external_write',
+      registration: 'proposed',
+      contractStatus: 'official_document_present',
+      officialDocument: official(
+        '68f597ee1e45470499ff10f0',
+        'Partial Edit Product',
+        'POST',
+        '/product/202509/products/{product_id}/partial_edit',
+        75063,
+      ),
+      method: 'POST',
+      pathTemplate: '/product/202509/products/{product_id}/partial_edit',
+      sensitiveOutputs: [],
+      handlerStatus: 'bound_unverified',
+      handlerRef: 'tiktokshop-自动上架.py:edit_product',
+      integrationBlockers: [
+        'legacy_network_retry_three',
+        'partial_field_allowlist_not_bound',
+        'official_readback_not_bound',
+      ],
+    }),
+    atom({
+      toolName: 'tiktok.product.price.update',
+      displayName: 'Update Price',
+      capabilityClass: 'external_write',
+      registration: 'proposed',
+      contractStatus: 'official_document_present',
+      officialDocument: official(
+        '650307de5a12ff0294eac8b0',
+        'Update Price',
+        'POST',
+        '/product/202309/products/{product_id}/prices/update',
+        10409,
+      ),
+      method: 'POST',
+      pathTemplate: '/product/202309/products/{product_id}/prices/update',
+      sensitiveOutputs: [],
+      handlerStatus: 'bound_unverified',
+      handlerRef: 'tiktokshop-自动上架.py:update_price',
+      integrationBlockers: [
+        'legacy_network_retry_three',
+        'price_currency_plan_required',
+        'official_readback_not_bound',
+      ],
+    }),
+    atom({
+      toolName: 'tiktok.product.inventory.update',
+      displayName: 'Update Inventory',
+      capabilityClass: 'external_write',
+      registration: 'proposed',
+      contractStatus: 'official_document_present',
+      officialDocument: official(
+        '6503068fc20ad60284b38858',
+        'Update Inventory',
+        'POST',
+        '/product/202309/products/{product_id}/inventory/update',
+        15295,
+      ),
+      method: 'POST',
+      pathTemplate: '/product/202309/products/{product_id}/inventory/update',
+      sensitiveOutputs: [],
+      handlerStatus: 'bound_unverified',
+      handlerRef: 'tiktokshop-自动上架.py:update_stock',
+      integrationBlockers: [
+        'legacy_network_retry_three',
+        'warehouse_inventory_authority_required',
+        'official_readback_not_bound',
+      ],
     }),
     atom({
       toolName: 'tiktok.product.activate',
@@ -383,6 +498,59 @@ const autoListingManifest = {
       pathTemplate: '/product/202309/products/activate',
       dependsOn: ['tiktok.product.create'],
       sensitiveOutputs: [],
+      handlerStatus: 'bound_unverified',
+      handlerRef: 'tiktokshop-自动上架.py:activate_products',
+      integrationBlockers: [
+        'legacy_network_retry_three',
+        'single_product_plan_required',
+        'official_readback_not_bound',
+      ],
+    }),
+    atom({
+      toolName: 'tiktok.product.deactivate',
+      displayName: 'Deactivate Products',
+      capabilityClass: 'external_write',
+      registration: 'proposed',
+      contractStatus: 'official_document_present',
+      officialDocument: official(
+        '6509de450fcef602bf1d087c',
+        'Deactivate Products',
+        'POST',
+        '/product/202309/products/deactivate',
+        5952,
+      ),
+      method: 'POST',
+      pathTemplate: '/product/202309/products/deactivate',
+      handlerStatus: 'bound_unverified',
+      handlerRef: 'tiktokshop-自动上架.py:deactivate_products',
+      integrationBlockers: [
+        'legacy_network_retry_three',
+        'single_product_plan_required',
+        'official_readback_not_bound',
+      ],
+    }),
+    atom({
+      toolName: 'tiktok.product.delete',
+      displayName: 'Delete Products',
+      capabilityClass: 'external_write',
+      registration: 'proposed',
+      contractStatus: 'official_document_present',
+      officialDocument: official(
+        '6503079ebb2a4d028d515acf',
+        'Delete Products',
+        'DELETE',
+        '/product/202309/products',
+        5153,
+      ),
+      method: 'DELETE',
+      pathTemplate: '/product/202309/products',
+      handlerStatus: 'bound_unverified',
+      handlerRef: 'tiktokshop-自动上架.py:delete_products',
+      integrationBlockers: [
+        'legacy_network_retry_three',
+        'single_product_plan_required',
+        'deleted_product_readback_strategy_required',
+      ],
     }),
   ],
   non_factory_steps: [
@@ -398,15 +566,37 @@ const autoListingManifest = {
       ),
       reason: 'Workflow validation belongs to exact-plan preparation; the factory does not run orchestration.',
     },
+    {
+      step: 'table_file_inbound',
+      owner: 'file_input_connector',
+      required: true,
+      source_ref: 'feishu-bitable-自动同步.py:read_source,merge_by_product',
+      reason: 'The listing source is an uploaded Excel/CSV table. Reuse only the pure table parsing and product merging logic; no Feishu read or write is required.',
+    },
+    {
+      step: 'optional_status_projection',
+      owner: 'projection_outbox',
+      required: false,
+      source_ref: 'tiktokshop-自动上架.py:write_back_bitable',
+      reason: 'If a Feishu status board is enabled, product IDs and plan results project one way through an idempotent outbox. It is never the input source of truth and never clears all records.',
+    },
+  ],
+  forbidden_legacy_patterns: [
+    'clear_entire_feishu_table_before_import',
+    'store_oauth_tokens_in_feishu_bitable',
+    'require_feishu_bitable_as_listing_source',
+    'retry_product_writes_three_times',
+    'run_listing_and_activation_as_one_unapproved_script',
   ],
 };
 
 const tapManifest = {
   workflow_code: 'tap_link_export',
   display_name: 'TAP 链接自动导出',
-  manifest_version: '2026-12-30.1',
-  source_binding_status: 'not_bound',
-  source_project_ref: 'unavailable-in-current-workspace',
+  manifest_version: '2026-12-30.2',
+  source_binding_status: 'bound_unverified',
+  source_project_ref:
+    'tiktok-shop-workflow-imports/TAP佣金链接-迁移包-20261218/TAP佣金链接-迁移包-20261218',
   orchestration_owner: 'business_platform',
   atoms: [
     atom({
@@ -425,6 +615,14 @@ const tapManifest = {
       method: 'POST',
       pathTemplate: '/affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/promotion_link/generate',
       sensitiveOutputs: ['product_promotion_link'],
+      handlerStatus: 'bound_unverified',
+      handlerRef: 'tiktokshop-佣金链接.py:generate_one',
+      integrationBlockers: [
+        'legacy_multi_cipher_attempts',
+        'legacy_threadpool_concurrency',
+        'feishu_token_registry_must_be_removed',
+        'official_readback_not_bound',
+      ],
     }),
   ],
   non_factory_steps: [
@@ -433,6 +631,18 @@ const tapManifest = {
       owner: 'local_artifact_tool',
       reason: 'CSV/XLSX artifacts generated locally after the official response are local products, not external-write tools.',
     },
+    {
+      step: 'feishu_tap_column_readback',
+      owner: 'feishu_connector',
+      source_ref: 'tap-回填飞书.py:main',
+      reason: 'Feishu is the internal input/output surface; pid mapping and tap-column writeback run outside the factory.',
+    },
+  ],
+  forbidden_legacy_patterns: [
+    'store_tap_tokens_in_feishu_bitable',
+    'try_multiple_ciphers_for_one_generate_plan',
+    'generate_one_link_in_parallel_without_per_item_plans',
+    'call_lark_cli_as_personal_user_for_production_sync',
   ],
 };
 
@@ -453,8 +663,8 @@ if (validationErrors.length > 0) {
   throw new Error(`workflow catalog invalid: ${validationErrors.join('; ')}`);
 }
 if (content.workflows.some((workflow) => (
-  workflow.source_binding_status !== 'not_bound'
-  || workflow.source_project_ref !== 'unavailable-in-current-workspace'
+  workflow.source_binding_status !== 'bound_unverified'
+  || workflow.source_project_ref === 'unavailable-in-current-workspace'
 ))) {
   throw new Error('built-in workflow source binding invalid');
 }
