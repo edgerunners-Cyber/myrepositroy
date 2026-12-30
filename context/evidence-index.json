@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T02:01:08.233Z",
+  "updated_at": "2026-12-30T02:16:24.984Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -1001,6 +1001,36 @@
         "verified_at": "2026-12-30T02:00:01.120Z"
       },
       "summary": "10 分钟 soak：2,360 轮、188,800 次领取全部完成、0 重复、0 外部写入；混沌通过、临时库已删；期间修复大样本 Math.min/max 栈溢出"
+    },
+    {
+      "id": "EV-SG-DAILY-BRIEF-2026-12-30-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-daily-brief-2026-12-30.json",
+      "sha256": "e6231828fe99e6639b45756a57ed0a970698251bf8ba1016317111a98f755161",
+      "size_bytes": 31727,
+      "report_version": "sg-daily-brief-v1",
+      "generated_at": "2026-12-30T02:16:24.984Z",
+      "data_as_of": {
+        "orders": "2026-12-27T23:58:01.000Z",
+        "finance": "2026-12-24T04:30:09.000Z",
+        "refunds": "2026-11-26T09:16:55.000Z",
+        "ads": "2026-12-30T02:03:28.830Z",
+        "inventory": {
+          "boostware": "2026-12-30T02:11:30.361Z",
+          "miaoshou_erp": "2026-12-29T07:02:36.778Z"
+        }
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 12,
+        "command": "node scripts/build-sg-daily-brief.mjs --business-date=2026-12-30 --register-evidence",
+        "verified_at": "2026-12-30T02:16:24.984Z"
+      },
+      "summary": "SG 单店 2026-12-30 经营日报：订单、财务、退款、广告、WMS 与历史对比",
+      "companion_paths": [
+        "reports/SG-daily-brief-2026-12-30.md"
+      ]
     }
   ]
 }

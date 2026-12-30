@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-30T02:01:08.233Z",
+  "index_updated_at": "2026-12-30T02:16:24.984Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 45,
+    "total": 46,
     "by_status": {
-      "active": 43,
+      "active": 44,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 44
+      "report": 45
     }
   },
   "ids": {
@@ -49,6 +49,7 @@
       "EV-SG-ADS-OFFICIAL-METADATA-001",
       "EV-SG-ADS-SHOP-BINDING-003",
       "EV-SG-ADS-WORKFLOW-PG-SMOKE-001",
+      "EV-SG-DAILY-BRIEF-2026-12-30-001",
       "EV-SG-P1A-CANDIDATES-001",
       "EV-SG-P1A-CLOSURE-001",
       "EV-SG-P1A-COMPLETED-REFUND-DIAGNOSTICS-001",
@@ -71,6 +72,15 @@
     "other": []
   },
   "recent_active": [
+    {
+      "id": "EV-SG-DAILY-BRIEF-2026-12-30-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-daily-brief-2026-12-30.json",
+      "generated_at": "2026-12-30T02:16:24.984Z",
+      "validation_status": "passed",
+      "summary": "SG 单店 2026-12-30 经营日报：订单、财务、退款、广告、WMS 与历史对比"
+    },
     {
       "id": "EV-WMS-POSTGRES-SMOKE-001",
       "kind": "report",
@@ -133,15 +143,6 @@
       "generated_at": "2026-12-30T01:44:15.695Z",
       "validation_status": "passed",
       "summary": "对账改用调度目录 SLA 与最近成功水位；两家 provider 均不误报 source_stale；妙手剩 41 数量/11 仓范围差异，Boostware 0 映射仍待审"
-    },
-    {
-      "id": "EV-WMS-DETAIL-BACKLOG-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/wms-detail-backlog-resolution-v1.json",
-      "generated_at": "2026-12-29T11:04:40.241Z",
-      "validation_status": "passed",
-      "summary": "Boostware 详情补数改为最旧变更优先并最多追补 1 批（≤96）；真机运行 detailCount=110、backlog=0、findings=0、P2 工单 #35 resolved、外部写 0"
     }
   ],
   "query": {
