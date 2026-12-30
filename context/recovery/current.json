@@ -1,43 +1,42 @@
 {
   "schema_version": 1,
-  "task_id": "TASK-P1B-AD-002",
-  "status": "operational-current-scope-ready-with-declared-blockers",
-  "objective": "Run and harden the SG single-store data platform within the approved customer-service and finance boundaries.",
-  "phase": "runtime-maintenance-engineering",
-  "latest_commit": "b08233b52ef8b6004fae92be00bafcdf6aa3a8ea",
+  "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
+  "status": "blocked-source-binding",
+  "objective": "Integrate the user's existing automated-listing and TAP-link workflows into tool factory as atomic, approved, single-attempt external-write tools.",
+  "phase": "workflow-onboarding-ready-for-source-package",
+  "latest_commit": "7f910d546fb24e691cda34fe47f8346ff4aeae5a",
   "completed": [
-    "Ads transport recovered; scheduled report runs succeeded at 06:47Z and 07:17Z with attempt=0 and external writes=0",
-    "engineering readiness refreshed: 8/8 checks, 13 evidence inputs and 5 declared blockers; status ready_for_current_scope_with_declared_blockers",
-    "runtime:retain added with dry-run default, explicit apply confirmation, dated rotated-log and tmp cleanup, and fail-closed protection",
-    "ops:notify added with credential-free bounded summaries, dry-run default, hidden webhook resolution, no automatic retry and explicit noop",
-    "runtime cleanup and operations notification documented; README and backup runbook link the maintenance entry",
-    "system maintenance package committed and pushed with external writes 0"
+    "Tool workflow catalog and strict manifest validation added",
+    "Auto listing classified as image upload, create product and activate product; listing check remains business-plan precheck",
+    "TAP link workflow classified as Affiliate Partner campaign product link generation; local spreadsheet export remains a local artifact",
+    "Immutable workflow manifest and atomic tool binding tables added with proposed-only registration guards",
+    "Real DB migration applied and 2 workflows plus 4 atoms registered as proposed with executable atoms 0 and external writes 0",
+    "Workflow onboarding service, CLI, documentation and task record committed"
   ],
   "pending": [
-    "real Ads and WMS writes remain zero until exact-action authorization and independent approval",
-    "customer service remains frozen and permission-blocked by user scope",
-    "finance cost, bank arrival and profit remain null",
-    "historical order price detail backfill remains paused by user request",
-    "production cross-host HA consensus and real network partition remain unverified"
+    "Receive user's existing workflow package, source path or export",
+    "Bind old workflow source references and split write clients into fixed single-request adapters",
+    "Complete request plan schemas, field allowlists, idempotency, prechecks, official readback and outcome_unknown recovery",
+    "Keep all atoms proposed until adapter tests and review pass",
+    "Separately fix historical migration 027 duplicate-key failure before using the all-migrations runner again"
   ],
   "verification": [
-    "verify:release 617 total, 616 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 363",
-    "runtime retention and operations notification targeted tests 13/13 passed",
-    "runtime:retain real dry-run scanned 21 entries, candidates 0, deleted 0, external writes 0",
-    "ops:notify readiness dry-run produced warning summary with 8/8 checks, 5 declared blockers and no webhook/token text",
-    "context audit 0 errors, 0 warnings; startup 14699/16384 bytes; task pack 29140/32768 bytes",
-    "system engineering readiness remains ready for current scope with declared blockers"
+    "tool workflow onboarding tests 7/7 passed",
+    "verify:release 624 total, 623 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 367",
+    "real tool-workflows publish registered 2 workflows and 4 atoms as proposed",
+    "real tool-workflows verify: migration present, immutable guards present, unsafe ready atoms 0, onboarding write violations 0",
+    "context audit 0 errors and 0 warnings"
   ],
   "agent_status": [
-    "maintenance implementation, review, full regression and acceptance completed"
+    "workflow catalog, migration, service, CLI, tests and documentation completed",
+    "actual legacy source binding blocked until workflow package is provided"
   ],
   "blockers": [
-    "external write authorization absent for real Ads and WMS actions",
-    "customer service scope 105005 and intentional freeze",
-    "finance cost and profit inputs absent",
-    "historical order price detail backfill paused"
+    "Other-session automated listing and TAP workflow source is not present in the current workspace or accessible local project artifacts",
+    "All four registered workflow atoms have handler_status not_bound and registration_status proposed",
+    "postgres:migrate is blocked earlier by historical migration 027 duplicate data on wms_item_source_hash_idx; the new 007 migration was applied separately without deleting data"
   ],
-  "updated_at": "2026-12-30T07:32:37.230Z",
-  "next_action": "Keep schedules and evidence fresh; run runtime:retain dry-run and ops:notify dry-run during periodic maintenance; do not execute real external writes, customer service, finance or historical price backfill without a new user decision.",
-  "integrity_sha256": "d6a90a5647f07424cd62be1116773a04cf3b3f4d8e51ed0dd006413f987dea39"
+  "updated_at": "2026-12-30T07:45:00.017Z",
+  "next_action": "Wait for the user's workflow package or source path, review it under D:\\codex, bind atomic adapters through a new manifest version, and promote a tool only after contract tests and official readback verification. Never enable or execute from proposed onboarding alone.",
+  "integrity_sha256": "704e64f86a7e0746822589c455f63f709284251cdf1c62639c46da9e2b61b62f"
 }
