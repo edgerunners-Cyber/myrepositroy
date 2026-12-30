@@ -4,7 +4,7 @@
   "status": "adapter-hardening",
   "objective": "Integrate the user's uploaded listing-table workflow and TAP-link workflow into the tool factory without executing legacy monolithic scripts.",
   "phase": "external-planning-bridges-verified",
-  "latest_commit": "7a66105c5dbd907eaf131fd8e02ba0bd497bd13f",
+  "latest_commit": "b70a6362e3a4b8a1c9fc63e71d8480a958c5db46",
   "completed": [
     "Both workflow ZIPs were isolated under D:\\codex\\projects\\tiktok-shop-workflow-imports and hashes recorded",
     "Plaintext TikTok, DeepSeek and TAP credentials were moved to DPAPI; extracted credential files removed and duplicated values redacted",
@@ -19,7 +19,9 @@
     "Listing planning bridge reuses legacy merged-cell/header/SKU/image rules without Feishu or TikTok access",
     "TAP planning bridge reuses legacy pid/known-campaign/region-cipher rules and emits one candidate plan per product without network or external writes",
     "Portable Python 3.12.7 with openpyxl and Pillow installed under platform tools without changing system PATH",
-    "Real template checks passed: listing template normalized 2 products; TAP sample generated 25 candidates; profile-pending PH store blocked all 2 rows and failed closed"
+    "Real template checks passed: listing template normalized 2 products; TAP sample generated 25 candidates; profile-pending PH store blocked all 2 rows and failed closed",
+    "All five sample validation run directories were removed after verification",
+    "Runtime now rejects migration-package templates/samples as business inputs; planning runs only after the user supplies a requirement table"
   ],
   "pending": [
     "Replace legacy write clients with fixed single-object, single-request adapters in the current project",
@@ -31,15 +33,16 @@
     "Separately resolve historical migration 027 duplicate-key failure"
   ],
   "verification": [
-    "external workflow runtime and onboarding tests 12/12 passed",
-    "verify:release 629 total, 628 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 370",
+    "external workflow runtime and onboarding tests 13/13 passed",
+    "verify:release 630 total, 629 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 370",
     "tool-workflows catalog: 2 workflows, 9 external-write atoms, 9 bound_unverified, 0 executable",
     "tool-workflows verify passed: unsafe ready atoms 0, onboarding write violations 0",
     "exact-secret scan over imported text files after redaction returned 0 matches",
     "plaintext credential files in extracted import copies: 0",
-    "actual listing plan: 2 normalized products, 0 blocked, 0 external writes",
-    "actual TAP plan: 25 candidates, 25 products, 0 blocked, 0 external writes",
-    "profile-pending store plan: 2 blocked rows, ok=false, 0 external writes",
+    "validation-only listing plan: 2 normalized products, 0 blocked, 0 external writes; artifact removed",
+    "validation-only TAP plan: 25 candidates, 25 products, 0 blocked, 0 external writes; artifact removed",
+    "profile-pending store validation: 2 blocked rows, ok=false; artifact removed",
+    "bundled migration sample input guard passes and returns BUNDLED_SAMPLE_NOT_REQUIREMENT",
     "context audit 0 errors and 0 warnings"
   ],
   "agent_status": [
@@ -55,7 +58,7 @@
     "Official readback for TAP promotion-link generation and several product image/delete paths remains unbound",
     "postgres:migrate remains blocked earlier by historical 027 duplicate data; tool_factory migration 007 is applied"
   ],
-  "updated_at": "2026-12-30T09:33:14.178Z",
+  "updated_at": "2026-12-30T09:34:32.811Z",
   "next_action": "Implement the listing business payload/exact-plan builders and fixed single-attempt TikTok write adapters, plus TAP official precheck/readback and Feishu UI adapter; build the 23 pending store profiles and keep all 9 atoms proposed until tests and one-person approval bindings pass.",
-  "integrity_sha256": "283c2c741054f136797f6c1d41a2067e1b29f584ed2e0890a9ac11d4fe445c7c"
+  "integrity_sha256": "55e603d22aa01cef9648ba0ec9a9f437c5751bd7dfd6ae35bdcc792fa25a39ad"
 }
