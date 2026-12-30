@@ -63,7 +63,7 @@
     "TikTok Ads MCP OAuth metadata discovery gets HTTP connection reset; 3 report streams are late and report schedule is RETRY_EXHAUSTED"
   ],
   "next_action": "Restore TikTok Ads MCP/OAuth metadata connectivity, requeue the report schedule and rerun readiness; keep price-detail backfill paused and operate the 5 internal tools.",
-  "updated_at": "2026-12-30T06:35:48.486Z",
-  "latest_commit": "1d81abc4221e6039dce9f20433e7f453ea3315bd",
-  "integrity_sha256": "31857910c1f61c93c3be197632a2272be64e83b568acb49647e94d413f2e7d8d"
+  "updated_at": "2026-12-30T06:36:15.451Z",
+  "latest_commit": "178ca4264cd579cc7eb2303717f13635479fc5ea",
+  "integrity_sha256": "2acd51071d15197529de26bb4f26d232743d258431d80ffa4df8f936db6dfda6"
 }
