@@ -11,8 +11,12 @@ async function main() {
   const argv = process.argv.slice(2);
   const triggerSource = optionValue(argv, 'trigger', 'manual');
   const providerCode = optionValue(argv, 'provider', null);
-  const maxAgeMinutes = Number(optionValue(argv, 'max-age-minutes', '30'));
-  if (!Number.isSafeInteger(maxAgeMinutes) || maxAgeMinutes < 1) {
+  const maxAgeRaw = optionValue(argv, 'max-age-minutes', null);
+  const maxAgeMinutes = maxAgeRaw === null ? null : Number(maxAgeRaw);
+  if (
+    maxAgeMinutes !== null
+    && (!Number.isSafeInteger(maxAgeMinutes) || maxAgeMinutes < 1)
+  ) {
     throw new Error('--max-age-minutes must be a positive integer');
   }
   const result = await runWmsMaintenance({

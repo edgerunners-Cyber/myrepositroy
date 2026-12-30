@@ -7,42 +7,36 @@
   "completed": [
     "Shop, orders, fulfillment, product intelligence and commerce modules remain verified with external writes 0",
     "Boostware and Miaoshou use independent accounts, vaults, mappings, authority and maintenance ledgers",
-    "Miaoshou reads verified across warehouse, SKU detail, inventory, auxiliary, sales, order-stat and return datasets: 3 warehouses, 212 SKU, 201 inventory, 105 movements, 62 turnover, 17 suppliers, 1 PO, 3 sales, 54 order-stat, 4 returns",
+    "Miaoshou reads verified: 3 warehouses, 212 SKU, 201 inventory, 105 movements, 62 turnover, 17 suppliers, 1 PO, 3 sales, 54 order-stat, 4 returns",
     "official Miaoshou defects are isolated: package and cancellation pagination unsupported, new sales analysis unsupported, third-party inventory and daily order statistics unknown",
     "20 Miaoshou write capabilities have reviewed schemas and hashes with exact plan, independent approval, single send, readback and recovery",
-    "inventory identity is stable and retired current rows are filtered",
-    "snapshot sync uses exclusive dataset locks while detail refresh uses shared dataset and exclusive record locks; Boostware drains up to 96 details per run",
-    "WMS maintenance enumerates providers independently and isolates failures, findings and work orders; scheduled runtime returned to succeeded",
+    "WMS isolation, stable inventory identity and exclusive/shared locks verified; oldest-first 96 details plus one bounded catch-up; backlog 0, P2 resolved",
     "wms:capabilities read-only overview exposes gaps, writes, counts and maintenance",
     "Miaoshou gap probe proves package/cancellation pagination defects, empty daily stats, no third-party inventory IDs and sales-analysis parse failure",
     "mapping review is provider-scoped; 77 Miaoshou SKUs and 2 sellable authorities approved; owner retained existing hidden DPAPI key without rotation",
-    "CI/release gates and auto-publish syntax verified; 18:30 commit 222f238 pushed",
-    "load: 2000 tasks/48 workers, 441 claims/s p99 143ms, 0 duplicates; WMS 1M rows/10k pages",
-    "soak/chaos: 120s, 469 cycles, 37520 claims, 0 dup; lease/late-finish fail closed",
-    "selfhosted gates 6/6; Boostware backlog 0, P2 resolved",
-    "backup recovery: 60538 object hashes pass; PG 749MB/8.9GB restore 570s/67 migrations, temp DB removed",
+    "host restart recovery: stable Node->pwsh launcher; 22 TikTok tasks invalid paths 0; DB/worker/API restored",
+    "CI/release gates and 7-gate selfhosted verification passed",
+    "load extreme 2000/48: 441 claims/s p99 143ms; 10-min soak 188800 claims, 0 dup; large-sample stack bug fixed",
+    "backup health/retention: PG 2.13GB and 65584 objects healthy; 10 old backups pruned (505.9MB); restore drill 570s/67 migrations",
     "authoritative Parquet covers 43 tables including 28 provider-neutral WMS projections"
   ],
   "pending": [
     "real Miaoshou writes require explicit exact-action authorization and independent approval",
-    "historical order price detail backfill continues with 1100 entities verified",
+    "historical order price detail backfill continues with 3830 entities verified",
     "customer service and finance remain intentionally frozen by user scope",
-    "long-duration soak/chaos, DB HA/failover and external paging remain unverified"
+    "multi-hour/multi-node soak, DB HA/failover and external paging remain unverified"
   ],
   "verification": [
-    "verify:release: 536 total, 535 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 318; context 0/0",
-    "selfhosted gates 6/6; control-plane PG integration 11/11; scheduling PG + WMS/Ads smokes passed",
-    "Miaoshou probe: 15 supported reads passed; cancellation pagination defect proven separately",
-    "Miaoshou collect succeeded with external writes 0 and preserved detail-only multi-mode SKUs",
-    "Miaoshou verify passed: 212 SKU, 201 inventory, 105 movements, 62 turnover, 17 suppliers, 3 sales, 54 order-stats, 4 returns; unsafe rows 0",
-    "Miaoshou maintenance succeeded with finding 0 and failure 0",
+    "verify:release: 554 total, 553 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 324; context 0/0",
+    "selfhosted gates 7/7: integrations, smokes, Parquet and backup health; temp DBs cleaned",
+    "Miaoshou probe 15/15; verify 212 SKU/201 inventory/105 movements/62 turnover/17 suppliers/3 sales/54 order-stats/4 returns; unsafe 0",
     "Boostware detail run cd90827c: detailCount=110, backlog=0, findings=0, P2 #35 resolved",
     "wms:capabilities overview and 5-gap official probe succeeded with external writes 0",
-    "mapping: 77/77 and authority 2/2 approved; reconciliation used 77/2; 220 stale, 272 diffs, no auto adjust",
+    "mapping/reconcile: 77/77 and authority 2/2 approved; source_stale removed; 41 quantity + 11 scope diffs remain",
     "20 write capabilities enabled for controlled planning; real write plans/executions 0",
-    "authoritative Parquet: 43 tables, 279302 rows, fresh and verified",
+    "authoritative Parquet: 43 tables, 283026 rows, fresh and verified",
     "preflight-parquet-specs: 43 checked, 0 failures",
-    "commerce operations verify: 1100 order-price entities, 1 shipping template, 1 combinable package, 0 safety findings",
+    "commerce operations verify: 3830 order-price entities, 1 shipping template, 1 combinable package, 0 safety findings",
     "operations console is read-only with no write control",
     "source catalog 2026-12-29.4: 4 connectors, 55 capabilities, 36 enabled reads, 0 external writes",
     "context audit: 0 errors and 0 warnings"
@@ -54,6 +48,7 @@
     "maintenance stability, Miaoshou gap audit and capability CLI completed and verified",
     "mapping approvals/reconciliation wiring, key rotation CLI, auto-publish PATH fix verified",
     "engineering gates, load/soak chaos and backup recovery verified",
+    "restart recovery, reconciliation freshness and backup retention verified",
     "root implementation, regression and acceptance completed"
   ],
   "blockers": [
@@ -64,8 +59,8 @@
     "real external writes remain zero until exact action authorization and independent approval",
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
   ],
-  "next_action": "Keep verified read schedules and Parquet publication running; run verify:release, verify:selfhosted and periodic soak/load gates; use controlled writes only for an explicitly authorized exact action.",
-  "updated_at": "2026-12-29T11:07:22.790Z",
-  "latest_commit": "febc5a026abb95aac98cd1e6c07563a15aaf07f5",
-  "integrity_sha256": "34f33637071d5decf06156f2722d6185b09b954f077a6489a07b8a86f12f11f4"
+  "next_action": "Keep schedules and Parquet fresh; run verify:release, verify:selfhosted, backup:health/prune and periodic soak/load gates; use controlled writes only for an explicitly authorized exact action.",
+  "updated_at": "2026-12-30T02:02:46.179Z",
+  "latest_commit": "3b3b024f8b05b4a5faf628aec42f11ff5b011ced",
+  "integrity_sha256": "64f3df155b40d04f16f78d6cedc6a8f83ad45ad771d94c11b9aa6291c5b3e334"
 }

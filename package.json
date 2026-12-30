@@ -167,7 +167,9 @@
     "postgres:migrate": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/apply-postgres-migrations.ps1",
     "postgres:restore-drill": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/restore-postgresql-drill.ps1",
     "objects:backup": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/backup-object-store.ps1",
-    "objects:verify-backup": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/verify-object-backup.ps1"
+    "objects:verify-backup": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/verify-object-backup.ps1",
+    "backup:health": "node scripts/check-backup-health.mjs",
+    "backup:prune": "node scripts/prune-backups.mjs"
   },
   "devDependencies": {
     "ajv": "^8.17.1",

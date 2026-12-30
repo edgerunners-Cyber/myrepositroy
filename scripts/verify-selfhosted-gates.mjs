@@ -47,6 +47,11 @@ export const SELF_HOSTED_GATES = Object.freeze([
     script: 'scripts/verify-parquet.mjs',
     timeoutMs: 180_000,
   }),
+  Object.freeze({
+    id: 'backup-health',
+    script: 'scripts/check-backup-health.mjs',
+    timeoutMs: 180_000,
+  }),
 ]);
 
 const SAFE_RESULT_KEYS = new Set([

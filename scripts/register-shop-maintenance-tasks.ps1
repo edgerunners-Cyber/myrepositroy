@@ -214,6 +214,10 @@ foreach ($specification in $specifications) {
         -ErrorAction Stop | Out-Null
 }
 
+$pwshBackedTasks = @(
+    & (Join-Path $PSScriptRoot 'repair-pwsh-task-launchers.ps1') -PassThru
+)
+
 $singleOwnerRetiredTaskNames = @(
     'TikTokWmsMaintain15m'
 )
@@ -263,4 +267,5 @@ $summary = @($registered | ForEach-Object {
     ok = $true
     legacy_collector_tasks = $legacyCollectorTaskStates
     tasks = $summary
+    pwsh_backed_tasks = $pwshBackedTasks
 } | ConvertTo-Json -Depth 5

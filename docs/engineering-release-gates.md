@@ -54,5 +54,5 @@ npm run verify:selfhosted
 不能因为离线 CI 通过而宣称已完成。
 
 `verify:selfhosted` 在本机顺序运行控制面/调度 PostgreSQL 集成、控制面/WMS/Ads
-回滚 smoke 和已发布 Parquet 独立校验，6 项全部通过才返回零；它不调用真实外部写
+回滚 smoke、已发布 Parquet 独立校验和备份健康检查，7 项全部通过才返回零；它不调用真实外部写
 API，临时数据库在每步结束后清理，结果写入 `reports/selfhosted-gates-v1.json`。

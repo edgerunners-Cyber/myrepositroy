@@ -74,7 +74,10 @@ function compare({
   balances = [],
   mappings = [],
   authorities = [],
+  sourceFreshness = null,
   maxAgeMinutes = 30,
+  freshnessOverrideMinutes = null,
+  now = new Date('2026-12-28T03:00:00.000Z'),
 } = {}) {
   return compareInventory({
     tiktok,
@@ -82,8 +85,10 @@ function compare({
     balances,
     mappings,
     authorities,
-    now: new Date('2026-12-28T03:00:00.000Z'),
+    sourceFreshness,
+    now,
     maxAgeMinutes,
+    freshnessOverrideMinutes,
   });
 }
 
@@ -485,6 +490,15 @@ test('inventory reconciliation scopes approved mappings and authority by provide
     scoped.some(({ sql }) => sql.includes("provider_code = 'boostware'")),
     false,
   );
+  const freshness = queries.find(
+    ({ sql }) =>
+      sql.includes('scheduling_platform.task_catalog_release')
+      && sql.includes('maximumAgeMinutes'),
+  );
+  assert.deepEqual(freshness.params, [[
+    'tiktok-shop-sg.shop.products.read',
+    'miaoshou-erp-sg.miaoshou.warehouse_core.read',
+  ]]);
 });
 
 test('inventory comparison reports both unmapped sides', () => {
@@ -554,6 +568,148 @@ test('inventory comparison reports stale, scope and null values separately', () 
     authorities: [authority],
   });
   assert.equal(codes(nullResult).includes(WMS_RECONCILIATION_CODES.nullValue), true);
+});
+
+test('inventory freshness uses recent schedule success over unchanged old rows', () => {
+  const compared = compare({
+    tiktok: [{
+      ...tiktokSku,
+      fetched_at: '2026-12-25T00:00:00.000Z',
+    }],
+    items: [{
+      ...wmsItem,
+      fetched_at: '2026-12-27T00:00:00.000Z',
+    }],
+    balances: [{
+      ...balance,
+      fetched_at: '2026-12-27T00:00:00.000Z',
+    }],
+    mappings: [mapping],
+    authorities: [authority],
+    sourceFreshness: {
+      tiktok: {
+        taskId: 'tiktok-shop-sg.shop.products.read',
+        lastSuccessAt: fresh,
+        maximumAgeMinutes: 4320,
+        intervalMinutes: 1440,
+      },
+      wms: {
+        taskId: 'boostware-sg.wms.maintenance.read',
+        lastSuccessAt: fresh,
+        maximumAgeMinutes: 60,
+        intervalMinutes: 15,
+      },
+    },
+  });
+  assert.equal(
+    codes(compared).includes(WMS_RECONCILIATION_CODES.sourceStale),
+    false,
+  );
+  assert.equal(
+    codes(compared).includes(WMS_RECONCILIATION_CODES.quantityMismatch),
+    false,
+  );
+  assert.equal(
+    compared.source_freshness.tiktok.basis,
+    'schedule_success_watermark',
+  );
+  assert.equal(compared.source_freshness.tiktok.stale, false);
+  assert.equal(compared.source_freshness.wms.max_age_minutes, 60);
+});
+
+test('inventory freshness still reports stale schedule watermarks', () => {
+  const compared = compare({
+    tiktok: [tiktokSku],
+    items: [wmsItem],
+    balances: [balance],
+    mappings: [mapping],
+    authorities: [authority],
+    sourceFreshness: {
+      tiktok: {
+        taskId: 'tiktok-shop-sg.shop.products.read',
+        lastSuccessAt: '2026-12-28T01:00:00.000Z',
+        maximumAgeMinutes: 60,
+        intervalMinutes: 15,
+      },
+      wms: {
+        taskId: 'boostware-sg.wms.maintenance.read',
+        lastSuccessAt: fresh,
+        maximumAgeMinutes: 60,
+        intervalMinutes: 15,
+      },
+    },
+  });
+  const staleRows = compared.results.filter(
+    (row) => row.result_code === WMS_RECONCILIATION_CODES.sourceStale,
+  );
+  assert.equal(staleRows.length, 1);
+  assert.equal(staleRows[0].record_type, 'tiktok_sku');
+  assert.equal(
+    staleRows[0].details.freshness.basis,
+    'schedule_success_watermark',
+  );
+  assert.equal(compared.source_freshness.tiktok.stale, true);
+});
+
+test('explicit max age overrides catalog SLA and missing watermark falls back to rows', () => {
+  const overridden = compare({
+    tiktok: [tiktokSku],
+    items: [wmsItem],
+    balances: [balance],
+    mappings: [mapping],
+    authorities: [authority],
+    sourceFreshness: {
+      tiktok: {
+        taskId: 'tiktok-shop-sg.shop.products.read',
+        lastSuccessAt: '2026-12-28T02:00:00.000Z',
+        maximumAgeMinutes: 4320,
+      },
+      wms: {
+        taskId: 'boostware-sg.wms.maintenance.read',
+        lastSuccessAt: fresh,
+        maximumAgeMinutes: 60,
+      },
+    },
+    freshnessOverrideMinutes: 30,
+  });
+  assert.equal(
+    codes(overridden).includes(WMS_RECONCILIATION_CODES.sourceStale),
+    true,
+  );
+  assert.equal(overridden.source_freshness.tiktok.override_max_age, true);
+  assert.equal(overridden.source_freshness.tiktok.max_age_minutes, 30);
+
+  const fallback = compare({
+    tiktok: [{
+      ...tiktokSku,
+      fetched_at: '2026-12-24T00:00:00.000Z',
+    }],
+    items: [wmsItem],
+    balances: [balance],
+    mappings: [mapping],
+    authorities: [authority],
+    sourceFreshness: {
+      tiktok: {
+        taskId: 'tiktok-shop-sg.shop.products.read',
+        lastSuccessAt: null,
+        maximumAgeMinutes: 1440,
+      },
+      wms: {
+        taskId: 'boostware-sg.wms.maintenance.read',
+        lastSuccessAt: null,
+        maximumAgeMinutes: 60,
+      },
+    },
+  });
+  const staleRows = fallback.results.filter(
+    (row) => row.result_code === WMS_RECONCILIATION_CODES.sourceStale,
+  );
+  assert.equal(staleRows.length, 1);
+  assert.equal(staleRows[0].details.freshness.basis, 'record_fetched_at');
+  assert.equal(
+    fallback.source_freshness.tiktok.basis,
+    'record_fetched_at',
+  );
 });
 
 test('inventory comparison uses exact fixed-point arithmetic and reports mismatch', () => {

@@ -1,31 +1,36 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-29T11:06:27.444Z",
+  "index_updated_at": "2026-12-30T02:01:08.233Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 40,
+    "total": 45,
     "by_status": {
-      "active": 38,
+      "active": 43,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 39
+      "report": 44
     }
   },
   "ids": {
     "active": [
+      "EV-BACKUP-HEALTH-001",
+      "EV-BACKUP-RETENTION-001",
       "EV-CONTROL-PLANE-HARDENING-001",
       "EV-ENG-LOAD-EXTREME-001",
       "EV-ENG-LOAD-SMOKE-001",
       "EV-ENG-LOAD-STANDARD-001",
       "EV-ENG-SOAK-CHAOS-001",
+      "EV-ENG-SOAK-LONG-001",
       "EV-ENG-SOAK-SMOKE-001",
+      "EV-INCIDENT-REBOOT-RECOVERY-001",
+      "EV-INVENTORY-RECONCILIATION-FRESH-001",
       "EV-PLATFORM-FINAL-VERIFICATION-001",
       "EV-POSTGRES-RESTORE-DRILL-001",
       "EV-SELFHOSTED-GATES-001",
@@ -71,7 +76,7 @@
       "kind": "report",
       "status": "active",
       "path": "reports/wms-postgres-smoke-v1.json",
-      "generated_at": "2026-12-29T11:06:23.972Z",
+      "generated_at": "2026-12-30T02:00:42.624Z",
       "validation_status": "passed",
       "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
     },
@@ -80,9 +85,54 @@
       "kind": "report",
       "status": "active",
       "path": "reports/selfhosted-gates-v1.json",
-      "generated_at": "2026-12-29T11:06:01.550Z",
+      "generated_at": "2026-12-30T02:00:32.917Z",
       "validation_status": "passed",
-      "summary": "自托管端到端门禁 6/6 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验；临时库无残留、外部写 0"
+      "summary": "自托管端到端门禁 7/7 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验与备份健康；临时库无残留、外部写 0"
+    },
+    {
+      "id": "EV-BACKUP-HEALTH-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/backup-health-v1.json",
+      "generated_at": "2026-12-30T01:57:56.435Z",
+      "validation_status": "passed",
+      "summary": "备份健康 healthy：PG 2.13 GB 备份大小/哈希匹配，对象 65,584 对象/65,496 清单完整；26h SLA 满足，仅历史缺清单目录告警"
+    },
+    {
+      "id": "EV-BACKUP-RETENTION-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/backup-retention-prune-v1.json",
+      "generated_at": "2026-12-30T01:56:45.589Z",
+      "validation_status": "passed",
+      "summary": "保留 7 天且至少 3 份；清理 6 份旧 PG、2 个旧对象目录、2 个旧 zip，回收 505,850,089 字节；缺清单旧目录保持保护"
+    },
+    {
+      "id": "EV-ENG-SOAK-LONG-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-soak-long-v1.json",
+      "generated_at": "2026-12-30T01:49:56.636Z",
+      "validation_status": "passed",
+      "summary": "10 分钟 soak：2,360 轮、188,800 次领取全部完成、0 重复、0 外部写入；混沌通过、临时库已删；期间修复大样本 Math.min/max 栈溢出"
+    },
+    {
+      "id": "EV-INCIDENT-REBOOT-RECOVERY-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/incident-20261230-reboot-recovery-v1.json",
+      "generated_at": "2026-12-30T01:45:00.000Z",
+      "validation_status": "passed",
+      "summary": "异常重启后数据库、Worker、调度、审批 API 恢复；5 个 PowerShell 任务改稳定 Node 启动器，22 个 TikTok 任务失效路径 0"
+    },
+    {
+      "id": "EV-INVENTORY-RECONCILIATION-FRESH-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/inventory-reconciliation-fresh-v1.json",
+      "generated_at": "2026-12-30T01:44:15.695Z",
+      "validation_status": "passed",
+      "summary": "对账改用调度目录 SLA 与最近成功水位；两家 provider 均不误报 source_stale；妙手剩 41 数量/11 仓范围差异，Boostware 0 映射仍待审"
     },
     {
       "id": "EV-WMS-DETAIL-BACKLOG-001",
@@ -92,51 +142,6 @@
       "generated_at": "2026-12-29T11:04:40.241Z",
       "validation_status": "passed",
       "summary": "Boostware 详情补数改为最旧变更优先并最多追补 1 批（≤96）；真机运行 detailCount=110、backlog=0、findings=0、P2 工单 #35 resolved、外部写 0"
-    },
-    {
-      "id": "EV-ENG-SOAK-CHAOS-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-soak-chaos-v1.json",
-      "generated_at": "2026-12-29T10:42:40.839Z",
-      "validation_status": "passed",
-      "summary": "120.14 秒 soak：469 轮、37,520 次领取全部完成、0 重复、0 外部写入；过期/迟到/未知结果混沌全部通过，临时库已删"
-    },
-    {
-      "id": "EV-ENG-SOAK-SMOKE-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-soak-smoke-v1.json",
-      "generated_at": "2026-12-29T10:42:26.727Z",
-      "validation_status": "passed",
-      "summary": "短时 soak smoke 通过：临时 PostgreSQL 清理完成、0 外部写入、租约混沌检查通过"
-    },
-    {
-      "id": "EV-ENG-LOAD-SMOKE-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-load-smoke-v1.json",
-      "generated_at": "2026-12-29T10:40:23.224Z",
-      "validation_status": "passed",
-      "summary": "smoke 容量档通过：40 任务、8/8 Worker、约 1420 次领取/秒、p99 15 ms、0 重复；10,000 行 WMS 合成页；临时库已删除"
-    },
-    {
-      "id": "EV-POSTGRES-RESTORE-DRILL-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/postgresql-restore-drill-current.json",
-      "generated_at": "2026-12-29T10:34:08.371Z",
-      "validation_status": "passed",
-      "summary": "对象备份 60,538/60,538 哈希通过且清单内嵌；PostgreSQL 748,890,050 字节备份恢复 8.9 GB 临时库耗时 570.079 秒，67 个迁移与核心表计数通过，临时库已删除"
-    },
-    {
-      "id": "EV-ENG-LOAD-EXTREME-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-load-baseline-v1.json",
-      "generated_at": "2026-12-29T10:19:48.283Z",
-      "validation_status": "passed",
-      "summary": "extreme 已测包络通过：2,000 任务、48 Worker、1,000,000 行 WMS 合成页；全部任务仅领取一次、0 外部写入、临时库删除；非理论最大极限"
     }
   ],
   "query": {

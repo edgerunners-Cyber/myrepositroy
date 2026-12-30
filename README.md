@@ -32,6 +32,8 @@ npm test
 npm run verify:release
 npm run verify:selfhosted
 npm run context:audit
+npm run backup:health
+npm run backup:prune
 npm run engineering:load
 npm run engineering:soak
 npm run ads:workflow:postgres-smoke

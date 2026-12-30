@@ -6,6 +6,7 @@ import {
   resolveSoakOptions,
   SOAK_DEFAULTS,
 } from '../lib/engineering-soak-chaos.mjs';
+import { summarizeDurations } from '../lib/engineering-load-harness.mjs';
 
 test('soak options resolve defaults and reject out-of-range requests', () => {
   assert.deepEqual(resolveSoakOptions(), SOAK_DEFAULTS);
@@ -64,4 +65,13 @@ test('memory envelope reports peak and retained growth', () => {
     () => memoryEnvelope({ rssBefore: -1, peakRss: 1, rssAfter: 1 }),
     /RSS before/,
   );
+});
+
+test('large duration samples summarize without argument stack overflow', () => {
+  const values = Array.from({ length: 200_000 }, (_, index) => index);
+  const summary = summarizeDurations(values);
+  assert.equal(summary.count, 200_000);
+  assert.equal(summary.min_ms, 0);
+  assert.equal(summary.max_ms, 199_999);
+  assert.equal(summary.p50_ms, 99_999.5);
 });

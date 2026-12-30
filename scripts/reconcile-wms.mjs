@@ -22,8 +22,9 @@ async function main() {
   if (!allowedKinds.includes(kind)) {
     throw new Error(`--kind must be one of: ${allowedKinds.join(', ')}`);
   }
-  const maxAge = Number(optionValue(argv, 'max-age-minutes', '30'));
-  if (!Number.isSafeInteger(maxAge) || maxAge < 1) {
+  const maxAgeRaw = optionValue(argv, 'max-age-minutes', null);
+  const maxAge = maxAgeRaw === null ? null : Number(maxAgeRaw);
+  if (maxAge !== null && (!Number.isSafeInteger(maxAge) || maxAge < 1)) {
     throw new Error('--max-age-minutes must be a positive integer');
   }
   const pool = getPool();

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T11:06:27.444Z",
+  "updated_at": "2026-12-30T02:01:08.233Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -578,10 +578,10 @@
       "kind": "report",
       "status": "active",
       "path": "reports/wms-postgres-smoke-v1.json",
-      "sha256": "3c1c52f899322bf72429dea8efbaf73186c7f86dcdcacda41c759e7aa56030f5",
+      "sha256": "65a0c34647f6ae20bf7c14c4100be87301622f0787d0e28905d04aea5ed11391",
       "size_bytes": 970,
       "report_version": "wms-postgres-smoke-v1",
-      "generated_at": "2026-12-29T11:06:23.972Z",
+      "generated_at": "2026-12-30T02:00:42.624Z",
       "data_as_of": {
         "provider_code": "boostware",
         "data_source": "synthetic"
@@ -590,7 +590,7 @@
         "status": "passed",
         "assertion_count": 24,
         "command": "npm run wms:smoke",
-        "verified_at": "2026-12-29T11:06:23.972Z"
+        "verified_at": "2026-12-30T02:00:42.624Z"
       },
       "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
     },
@@ -846,22 +846,22 @@
       "kind": "report",
       "status": "active",
       "path": "reports/selfhosted-gates-v1.json",
-      "sha256": "a725cef07e74680b74a964a6180866984c4017b27c1b90bb430f4218408a16d5",
-      "size_bytes": 3470,
+      "sha256": "cdc19367831f7cd3aa96a396e78bdb662dd756eda379cab0a4ace8326fa6dc0b",
+      "size_bytes": 3942,
       "report_version": "selfhosted-gates-v1",
-      "generated_at": "2026-12-29T11:06:01.550Z",
+      "generated_at": "2026-12-30T02:00:32.917Z",
       "data_as_of": {
         "scope": "local_self_hosted_postgresql_smokes_and_published_parquet",
-        "steps": 6,
+        "steps": 7,
         "external_api_writes": 0
       },
       "validation": {
         "status": "passed",
-        "assertion_count": 6,
+        "assertion_count": 7,
         "command": "npm run verify:selfhosted",
-        "verified_at": "2026-12-29T11:06:27.444Z"
+        "verified_at": "2026-12-30T02:01:08.233Z"
       },
-      "summary": "自托管端到端门禁 6/6 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验；临时库无残留、外部写 0"
+      "summary": "自托管端到端门禁 7/7 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验与备份健康；临时库无残留、外部写 0"
     },
     {
       "id": "EV-WMS-DETAIL-BACKLOG-001",
@@ -886,6 +886,121 @@
         "verified_at": "2026-12-29T11:04:40.241Z"
       },
       "summary": "Boostware 详情补数改为最旧变更优先并最多追补 1 批（≤96）；真机运行 detailCount=110、backlog=0、findings=0、P2 工单 #35 resolved、外部写 0"
+    },
+    {
+      "id": "EV-INVENTORY-RECONCILIATION-FRESH-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/inventory-reconciliation-fresh-v1.json",
+      "sha256": "ff590c86f667062275211eb44a0a5e63a74a052156c3c12e573fb71674a544b8",
+      "size_bytes": 2958,
+      "report_version": "inventory-reconciliation-fresh-v1",
+      "generated_at": "2026-12-30T01:44:15.695Z",
+      "data_as_of": {
+        "miaoshou_run_id": "cc7b596d-ce58-4579-bb20-3e9d3e2700af",
+        "boostware_run_id": "7df89b47-905c-4022-8a4a-e51c2757ac9e",
+        "source_stale_removed": true
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 3,
+        "command": "npm run wms:reconcile -- --provider-code=miaoshou_erp --kind=inventory; npm run wms:reconcile -- --provider-code=boostware --kind=inventory",
+        "verified_at": "2026-12-30T01:44:15.695Z"
+      },
+      "summary": "对账改用调度目录 SLA 与最近成功水位；两家 provider 均不误报 source_stale；妙手剩 41 数量/11 仓范围差异，Boostware 0 映射仍待审"
+    },
+    {
+      "id": "EV-BACKUP-HEALTH-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/backup-health-v1.json",
+      "sha256": "15a0b7624d21f481da2319d638fdf97793b4e93aa7e1dfb95cb2c793edeb0a19",
+      "size_bytes": 2036,
+      "report_version": "backup-health-v1",
+      "generated_at": "2026-12-30T01:57:56.435Z",
+      "data_as_of": {
+        "postgresql_backup": "tiktok_shop_platform-20261230T014018177Z.dump",
+        "postgresql_age_hours": 0.239,
+        "object_backup": "object-store-20261230T015054460Z",
+        "object_age_hours": 0.039
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 2,
+        "command": "node scripts/check-backup-health.mjs --output=reports/backup-health-v1.json",
+        "verified_at": "2026-12-30T01:57:56.435Z"
+      },
+      "summary": "备份健康 healthy：PG 2.13 GB 备份大小/哈希匹配，对象 65,584 对象/65,496 清单完整；26h SLA 满足，仅历史缺清单目录告警"
+    },
+    {
+      "id": "EV-BACKUP-RETENTION-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/backup-retention-prune-v1.json",
+      "sha256": "910df5e42f17b63ea69d3a32fa1a5ebb1bf1c53aaa3a105d5e2b6425df93da5e",
+      "size_bytes": 8028,
+      "report_version": "backup-retention-prune-v1",
+      "generated_at": "2026-12-30T01:56:45.589Z",
+      "data_as_of": {
+        "retention_days": 7,
+        "min_keep": 3,
+        "deleted_backups": 10,
+        "reclaimed_bytes": 505850089,
+        "protected_incomplete": 1
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 6,
+        "command": "node scripts/prune-backups.mjs --apply --confirm-prune --output=reports/backup-retention-prune-v1.json",
+        "verified_at": "2026-12-30T01:56:45.589Z"
+      },
+      "summary": "保留 7 天且至少 3 份；清理 6 份旧 PG、2 个旧对象目录、2 个旧 zip，回收 505,850,089 字节；缺清单旧目录保持保护"
+    },
+    {
+      "id": "EV-INCIDENT-REBOOT-RECOVERY-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/incident-20261230-reboot-recovery-v1.json",
+      "sha256": "ae823f2f11e929ea9063d15bde96a827c727b1e3fb83d878a26bdc415dc6ee3f",
+      "size_bytes": 1660,
+      "report_version": "incident-reboot-recovery-v1",
+      "generated_at": "2026-12-30T01:45:00.000Z",
+      "data_as_of": {
+        "incident": "unexpected_host_restart",
+        "postgresql_pid": 27540,
+        "invalid_task_executables_after_repair": 0
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 8,
+        "command": "scripts/register-shop-maintenance-tasks.ps1; npm run db:status; npm run backup:health",
+        "verified_at": "2026-12-30T01:45:00.000Z"
+      },
+      "summary": "异常重启后数据库、Worker、调度、审批 API 恢复；5 个 PowerShell 任务改稳定 Node 启动器，22 个 TikTok 任务失效路径 0"
+    },
+    {
+      "id": "EV-ENG-SOAK-LONG-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-soak-long-v1.json",
+      "sha256": "d6a5113dcc45e3724de113b0290e575af3892509618cbd1555a6bd3947fb3344",
+      "size_bytes": 5754,
+      "report_version": "engineering-soak-long-v1",
+      "generated_at": "2026-12-30T01:49:56.636Z",
+      "data_as_of": {
+        "duration_seconds": 600,
+        "cycles": 2360,
+        "claims": 188800,
+        "duplicate_claims": 0,
+        "temporary_postgresql_only": true
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 14,
+        "command": "node scripts/run-engineering-soak-chaos.mjs --duration-seconds=600 --tasks=80 --workers=16 --pacing-ms=250 --output=reports/engineering-soak-long-v1.json",
+        "verified_at": "2026-12-30T02:00:01.120Z"
+      },
+      "summary": "10 分钟 soak：2,360 轮、188,800 次领取全部完成、0 重复、0 外部写入；混沌通过、临时库已删；期间修复大样本 Math.min/max 栈溢出"
     }
   ]
 }
