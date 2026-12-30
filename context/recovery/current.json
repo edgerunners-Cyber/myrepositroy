@@ -28,7 +28,7 @@
     "multi-hour/multi-node soak, DB HA/failover and external paging remain unverified"
   ],
   "verification": [
-    "verify:release: 561 total, 560 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 327; context 0/0; pack 29328 bytes",
+    "verify:release: 561 total, 560 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 327; context 0/0; pack 29455 bytes",
     "selfhosted gates 7/7: integrations, smokes, Parquet and backup health; temp DBs cleaned",
     "Miaoshou probe 15/15; verify 212 SKU/201 inventory/105 movements/62 turnover/17 suppliers/3 sales/54 order-stats/4 returns; unsafe 0",
     "Boostware detail run cd90827c: detailCount=110, backlog=0, findings=0, P2 #35 resolved",
@@ -64,7 +64,7 @@
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
   ],
   "next_action": "Continue historical order-price detail backfill; harden multi-hour/multi-node soak and PostgreSQL failover; keep order freshness audit, daily brief, Parquet and backups fresh; use controlled writes only for explicitly authorized exact actions.",
-  "updated_at": "2026-12-30T02:43:58.662Z",
-  "latest_commit": "019d544139671ef4e4d83512c8e821c433bf1695",
-  "integrity_sha256": "f2fc496d0487c6a322995350fa0f916a278291f848b88dfa12f992a1647e96e9"
+  "updated_at": "2026-12-30T02:44:46.669Z",
+  "latest_commit": "dcdc2c512305610a1a1aaed179f77a5963fdcc67",
+  "integrity_sha256": "47e82dda3358bd234dc5cc6f4cabe19df420af408ddda9180edba008b0f201dd"
 }
