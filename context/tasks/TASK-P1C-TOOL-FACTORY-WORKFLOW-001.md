@@ -17,7 +17,8 @@ priority: P1C-engineering
 - 登记自动上架 8 个候选原子：上传图片、创建商品、局部编辑、改价、改库存、
   激活、停用、删除。
 - 登记 TAP 1 个候选原子：生成 Affiliate Partner Campaign Product Link。
-- 自动上架输入明确为 Excel/CSV 文件表；飞书不是上架入口，只允许可选单向状态投影。
+- 自动上架输入明确为 Excel `.xlsx/.xlsm` 文件表；`Shop Code` 可逐行提供或用
+  `--shop-code` 指定单店批次。飞书不是上架入口，只允许可选单向状态投影。
 - `Check Product Listing` 留在业务中台精确计划预检；本地 CSV/XLSX 导出留在
   本地制品工具。
 - 新增不可变 manifest/工具绑定表、proposed 注册守卫、零可执行和零写入约束。
@@ -25,7 +26,12 @@ priority: P1C-engineering
   明文 TikTok、DeepSeek、TAP 凭据已转入 DPAPI 并从解压副本清除。
 - 真实库完成新增迁移和最新 manifest 登记：2 条工作流、9 个原子；全部
   `handler_status=bound_unverified`、`registration_status=proposed`、可执行数 0。
-- 专项测试 7/7；全量 `verify:release` 624 项，623 通过、1 跳过、0 失败。
+- 新增固定外部工作流运行时和两个 Python 规划桥接；运行时继承最小环境、禁用代理、
+  校验输入哈希和结果字段，禁止凭据和外部执行权限。
+- 便携 Python 3.12、`openpyxl`、`Pillow` 已安装在平台工具目录，不修改系统 PATH。
+- 真实模板验证：上架模板规范化 2 个商品；TAP pid 样例生成 25 个单体计划候选；
+  外部写入和网络请求均为 0。未就绪店铺计划按 blocked 失败关闭。
+- 外部运行时和 onboarding 专项测试 12/12 通过。
 
 # 当前阻塞
 
@@ -38,7 +44,7 @@ priority: P1C-engineering
   外部写尝试。
 - 旧飞书输入同步先清空整表再创建；Token 注册表直接存飞书并使用个人 `lark-cli`。
 - TAP 生成没有成功后官方只读回读绑定；返回的 `product_promotion_link` 需要加密。
-- 当前主机未安装 `lark-cli`，生产飞书同步必须改用受控服务端 Open API 适配器。
+- 当前主机未安装 `lark-cli`，TAP 飞书输入/回填仍未接入；上架主链路不依赖飞书。
 
 全量 `postgres:migrate` 当前会在已应用的历史 `027_wms_runtime_support.sql`
 重建唯一索引时，被现有重复记录阻断；本轮未修改或删除这些数据，只单独应用了新增
@@ -56,4 +62,8 @@ priority: P1C-engineering
 - `tool-factory/workflow-catalog.mjs`
 - `tool-factory/workflow-onboarding-service.mjs`
 - `tool-factory/migrations/007_workflow_onboarding.sql`
+- `tool-factory/external-workflow-runtime.mjs`
+- `tool-factory/bridges/listing_plan.py`
+- `tool-factory/bridges/tap_plan.py`
 - `tests/tool-workflow-onboarding.test.mjs`
+- `tests/external-workflow-runtime.test.mjs`

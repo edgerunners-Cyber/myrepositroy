@@ -7,13 +7,21 @@ import {
   workflowCatalogSummary,
 } from '../tool-factory/workflow-catalog.mjs';
 import { ToolWorkflowOnboardingService } from '../tool-factory/workflow-onboarding-service.mjs';
+import { runExternalWorkflow } from '../tool-factory/external-workflow-runtime.mjs';
 import { closePool, getPool } from '../lib/postgres.mjs';
 
 const projectRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
 );
-const commands = new Set(['catalog', 'publish', 'status', 'verify']);
+const commands = new Set([
+  'catalog',
+  'publish',
+  'status',
+  'verify',
+  'plan-listing',
+  'plan-tap',
+]);
 
 const USAGE = [
   'Usage: npm run tool-workflows -- <catalog|publish|status|verify>',
@@ -22,6 +30,8 @@ const USAGE = [
   'publish  Register immutable manifests and atom tools as proposed only.',
   'status   Show source binding, proposed state and zero executable authority.',
   'verify   Verify onboarding migration, immutable guards and safe registry state.',
+  'plan-listing  Normalize an Excel table and extract image artifacts without external writes.',
+  'plan-tap      Build per-product TAP plan candidates from a pid file without external writes.',
   '',
   'This command never promotes, enables or executes an external-write tool.',
   '',
@@ -75,6 +85,7 @@ export async function main(
     serviceFactory = () => new ToolWorkflowOnboardingService({
       pool: getPool(),
     }),
+    externalRuntime = runExternalWorkflow,
     close = closePool,
   } = {},
 ) {
@@ -82,10 +93,63 @@ export async function main(
     output.write(USAGE);
     return 0;
   }
-  if (argv.length !== 1 || !commands.has(argv[0])) {
-    throw new Error('Usage: npm run tool-workflows -- <catalog|publish|status|verify>');
+  if (argv.length < 1 || !commands.has(argv[0])) {
+    throw new Error(
+      'Usage: npm run tool-workflows -- <catalog|publish|status|verify|plan-listing|plan-tap>',
+    );
   }
   const command = argv[0];
+  const rest = argv.slice(1);
+  const values = (name) => rest
+    .filter((value) => value.startsWith(`--${name}=`))
+    .map((value) => value.slice(name.length + 3));
+  const value = (name, fallback = null) => values(name).at(-1) ?? fallback;
+  const knownFlags = new Set(
+    command === 'plan-listing'
+      ? ['--no-merge']
+      : command === 'plan-tap'
+        ? []
+        : [],
+  );
+  const knownPrefixes = command === 'plan-listing'
+    ? ['--input=', '--sheet=', '--shop-code=']
+    : command === 'plan-tap'
+      ? ['--input=', '--rate=', '--campaign-id=']
+      : [];
+  if (command !== 'catalog' && command !== 'publish'
+      && command !== 'status' && command !== 'verify') {
+    const unknown = rest.filter((argument) => (
+      !knownFlags.has(argument)
+      && !knownPrefixes.some((prefix) => argument.startsWith(prefix))
+    ));
+    if (unknown.length > 0 || values('input').length !== 1) {
+      throw new Error(`Invalid ${command} arguments`);
+    }
+    const sourceFile = value('input');
+    const options = command === 'plan-listing'
+      ? {
+        sheet_name: value('sheet', ''),
+        merge_same_product: !rest.includes('--no-merge'),
+        ...(value('shop-code')
+          ? { shop_code: value('shop-code') }
+          : {}),
+      }
+      : {
+        creator_commission_rate: Number(value('rate')),
+        ...(value('campaign-id')
+          ? { campaign_id: value('campaign-id') }
+          : {}),
+      };
+    const result = await externalRuntime(
+      command === 'plan-listing' ? 'listing.plan' : 'tap.plan',
+      { sourceFile, options },
+    );
+    output.write(`${JSON.stringify(result)}\n`);
+    return result.ok === true ? 0 : 1;
+  }
+  if (rest.length > 0) {
+    throw new Error(`Unexpected arguments for ${command}`);
+  }
   if (command === 'catalog') {
     output.write(`${JSON.stringify(catalogProjection())}\n`);
     return 0;

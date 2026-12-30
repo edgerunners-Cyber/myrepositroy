@@ -44,6 +44,14 @@ D:\codex\projects\tiktok-shop-workflow-imports
 旧包中的 `feishu-bitable-自动同步.py` 只复用纯表格解析、图片抽取和商品合并逻辑。
 禁止调用其中的飞书写入和“先清空整表”函数。
 
+当前外部桥接支持 `.xlsx/.xlsm`。`Shop Code` 有两种来源：
+
+- 多店表：每行必须有 `Shop Code`。
+- 单店表：通过 `--shop-code=<code>` 给整张表指定店铺代码。
+
+两者同时存在时必须一致。店铺代码必须属于 DEC-0020 的 26 店范围；源码中没有
+运行档案的店铺会进入 blocked，不猜测 Shop Cipher、币种或仓库。
+
 飞书若用于状态看板，只能是可选的单向展示投影：
 
 - 不作为计划来源或审批事实源。
@@ -172,5 +180,28 @@ npm run tool-workflows -- publish
 npm run tool-workflows -- status
 npm run tool-workflows -- verify
 ```
+
+只生成外部规划结果，不调用外部写接口：
+
+```powershell
+npm run tool-workflows -- plan-listing `
+  --input=C:\path\to\products.xlsx `
+  --shop-code=CNSGCBCPLLCV
+
+npm run tool-workflows -- plan-tap `
+  --input=C:\path\to\pids.json `
+  --rate=2000
+```
+
+单店上架表可省略 `--shop-code`，但表内每行必须填写 `Shop Code`。混合店铺表不可
+使用批次级 `--shop-code` 覆盖行内不同店铺。
+
+上架规划器会用旧包原有规则读取合并单元格、映射表头、合并同名商品、解析
+`SKU与价格`、补币种/仓库并提取浮动图片。TAP 规划器复用旧包 pid 解析、已知合作
+和地区 cipher 快照，每商品只生成一个候选计划，不再并发或多 cipher 重试。
+
+外部桥接位于 `tool-factory/bridges/`，只允许固定命令。运行环境不继承项目凭据，
+代理被强制指向不可用本地端口，结果会校验输入哈希、大小、凭证字段和零执行权限。
+便携 Python 3.12、`openpyxl`、`Pillow` 位于平台工具目录，不修改系统 PATH。
 
 登记器只能创建 `proposed` 工具，没有升格、审批或发送能力。
