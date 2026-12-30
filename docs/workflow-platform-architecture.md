@@ -165,6 +165,22 @@ npm run workflow-platform -- approve --request-id=<uuid> --approver-id=<uuid>
 待审批；`approve` 由任意 active member 批准一次。命令不提供 `claim`、`execute`
 或重试入口。
 
+## 固定执行器
+
+执行请求必须绑定 `{toolName, toolPlan}` 精确计划，节点不能临时选择任意工具。
+当前已绑定且可用注入式官方传输验证的节点：
+
+- 草稿创建：固定 `POST /product/202309/products`，强制 `save_mode=AS_DRAFT`。
+- 局部编辑：固定单商品 partial-edit 路径，强制 `AS_DRAFT` 和字段白名单。
+- 价格、库存：固定单商品 body，SKU ID、币种、仓库与数量严格校验。
+- 提交/激活、停用：固定单商品 `product_ids`，计划只能来自对应节点。
+
+发送器只接受控制面返回的已签名 query 和短期 Token header，不接收 App Secret，
+不返回长期凭证。明确 401 最多刷新授权一次；5xx、429、超时发送未知均只发送一次。
+成功必须由 `GET /product/202309/products/{product_id}` 确认草稿内容、价格、库存或
+商品状态。图片上传、删除和 TAP 生成仍因 multipart 或官方回读策略未闭环而不注册
+固定执行器，运行时直接 blocked。
+
 ## 状态
 
 ```text

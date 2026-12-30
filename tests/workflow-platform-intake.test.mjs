@@ -173,9 +173,11 @@ test('listing actions require only fields needed by their node', () => {
     'one_active_member',
   );
   assert.deepEqual(activate.requests[0].plan, {
-    nodeCode: 'listing.product.activate',
-    shopCode: 'CNSGCBCPLLCV',
-    payload: activate.requests[0].request.payload,
+    toolName: 'tiktok.product.activate',
+    toolPlan: {
+      storeCode: 'CNSGCBCPLLCV',
+      productId: '13800138000',
+    },
   });
 
   const draftMissing = feishuRecordsToRequests({
@@ -196,6 +198,45 @@ test('listing actions require only fields needed by their node', () => {
   });
   assert.equal(activateMissing.requests.length, 0);
   assert.equal(activateMissing.blocked[0].reason, 'product_id_missing');
+
+  const exactPricePlan = {
+    toolName: 'tiktok.product.price.update',
+    toolPlan: {
+      storeCode: 'CNSGCBCPLLCV',
+      productId: '13800138000',
+      body: {
+        skus: [{
+          id: '9000000000000000001',
+          price: { amount: '19.90', currency: 'SGD' },
+        }],
+      },
+    },
+  };
+  const priceRecord = listingRecord({
+    Action: 'price',
+    商品ID: '13800138000',
+    SKU与价格: 'SKU-A | 19.90 | 10',
+  });
+  priceRecord.recordId = 'rec-price';
+  const exactPrice = feishuRecordsToRequests({
+    records: [priceRecord],
+    exactListingPlans: new Map([['rec-price', exactPricePlan]]),
+  });
+  assert.equal(exactPrice.requests.length, 1);
+  assert.deepEqual(exactPrice.requests[0].plan, exactPricePlan);
+
+  const wrongToolPrice = feishuRecordsToRequests({
+    records: [priceRecord],
+    exactListingPlans: new Map([[
+      'rec-price',
+      {
+        toolName: 'tiktok.product.delete',
+        toolPlan: exactPricePlan.toolPlan,
+      },
+    ]]),
+  });
+  assert.equal(wrongToolPrice.requests.length, 0);
+  assert.equal(wrongToolPrice.blocked[0].reason, 'listing_exact_plan_invalid');
 });
 
 test('unknown, duplicate, credential, PII and signed URL fields block only their row', () => {

@@ -18,6 +18,22 @@ const EXCEL_INTERNAL_METADATA = new Set([
   'Shop Code',
   '原始粘贴内容',
 ]);
+const LISTING_NODE_TOOLS = Object.freeze({
+  'listing.product.draft.create': 'tiktok.product.create',
+  'listing.product.attributes.set': 'tiktok.product.partial_edit',
+  'listing.product.price.set': 'tiktok.product.price.update',
+  'listing.product.inventory.set': 'tiktok.product.inventory.update',
+  'listing.product.submit': 'tiktok.product.activate',
+  'listing.product.activate': 'tiktok.product.activate',
+  'listing.product.deactivate': 'tiktok.product.deactivate',
+  'listing.product.delete': 'tiktok.product.delete',
+});
+const DERIVABLE_LISTING_TOOLS = new Set([
+  'listing.product.submit',
+  'listing.product.activate',
+  'listing.product.deactivate',
+  'listing.product.delete',
+]);
 
 function safeRuleVersion(value) {
   if (
@@ -205,6 +221,47 @@ function exactTapPlan(plan, payload, recordId) {
   return plan;
 }
 
+function exactListingToolPlan({
+  nodeCode,
+  shopCode,
+  payload,
+  suppliedPlans,
+  recordId,
+}) {
+  const supplied = suppliedPlans instanceof Map
+    ? suppliedPlans.get(recordId)
+    : null;
+  const toolName = supplied?.toolName
+    ?? LISTING_NODE_TOOLS[nodeCode]
+    ?? null;
+  const toolPlan = supplied?.toolPlan
+    ?? (DERIVABLE_LISTING_TOOLS.has(nodeCode)
+      ? {
+        storeCode: shopCode,
+        productId: String(payload.product_id ?? ''),
+      }
+      : null);
+  if (
+    !toolName
+    || !toolPlan
+    || supplied
+      && Object.keys(supplied).some(
+        (key) => !['toolName', 'toolPlan'].includes(key),
+      )
+    || toolPlan.storeCode !== shopCode
+    || (
+      LISTING_NODE_TOOLS[nodeCode]
+      && toolName !== LISTING_NODE_TOOLS[nodeCode]
+    )
+  ) {
+    return null;
+  }
+  return {
+    toolName,
+    toolPlan,
+  };
+}
+
 export function excelPlanningResultToRequests({
   workflowCode,
   runtimeResult,
@@ -342,6 +399,7 @@ export function feishuRecordsToRequests({
   ruleVersion = 'legacy-workflow-rules',
   mappingVersion = FIELD_MAPPING_VERSION,
   exactTapPlans = new Map(),
+  exactListingPlans = new Map(),
 }) {
   if (!Array.isArray(records)) {
     throw new Error('Feishu intake records must be an array');
@@ -441,12 +499,29 @@ export function feishuRecordsToRequests({
         });
         continue;
       }
-    } else if (workflowCode === 'auto_listing' && approvalRequired) {
-      plan = {
-        nodeCode,
-        shopCode,
-        payload: mapped.payload,
-      };
+    } else if (workflowCode === 'auto_listing') {
+      const needsFrozenPlan =
+        approvalRequired
+        || (
+          exactListingPlans instanceof Map
+          && exactListingPlans.has(record.recordId)
+        );
+      if (needsFrozenPlan) {
+        plan = exactListingToolPlan({
+          nodeCode,
+          shopCode,
+          payload: mapped.payload,
+          suppliedPlans: exactListingPlans,
+          recordId: record.recordId,
+        });
+        if (!plan) {
+          blocked.push({
+            recordId: record.recordId,
+            reason: 'listing_exact_plan_invalid',
+          });
+          continue;
+        }
+      }
     }
     requests.push({
       request: requestEnvelope({

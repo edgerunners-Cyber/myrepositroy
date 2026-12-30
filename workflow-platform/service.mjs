@@ -321,6 +321,7 @@ export class WorkflowRequestService {
         approvalPolicy: row.approval_policy,
         sourceKind: row.source_kind,
         sourceRef: row.source_ref,
+        shopCode: row.shop_code,
         payload: row.payload,
         plan: row.plan,
         planSha256: row.plan_sha256,
