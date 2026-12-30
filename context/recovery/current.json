@@ -63,7 +63,7 @@
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
   ],
   "next_action": "Keep price-detail backfill paused; next harden real PostgreSQL HA/failover, external-paging faults and multi-hour multi-node soak; keep order audit, daily brief, Parquet and backups fresh.",
-  "updated_at": "2026-12-30T03:05:36.487Z",
-  "latest_commit": "9b82721faf9120a6ce6a6b881f008f7ef484ffec",
-  "integrity_sha256": "e7b6a5de2d17fed01226650a7d122a70b02c4f9c5358ef5d16c92efdc52a67df"
+  "updated_at": "2026-12-30T03:07:54.194Z",
+  "latest_commit": "0fed262bf596ad954cad8b935f7d846a6529d877",
+  "integrity_sha256": "d72cc1001b09813bc34fa28bed51377421f7d8baed262f01c22e49aab21a87b9"
 }
