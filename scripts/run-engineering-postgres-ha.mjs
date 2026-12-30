@@ -222,6 +222,19 @@ function writeReport(outputPath, report) {
   return resolved;
 }
 
+function writeEndpointAtomic(endpointPath, value) {
+  const temporary = `${endpointPath}.${process.pid}.tmp`;
+  const descriptor = fs.openSync(temporary, 'wx');
+  try {
+    fs.writeFileSync(descriptor, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+    fs.fsyncSync(descriptor);
+  } finally {
+    fs.closeSync(descriptor);
+  }
+  fs.renameSync(temporary, endpointPath);
+  return !fs.existsSync(temporary);
+}
+
 async function runPostgresHaDrill() {
   const token = crypto.randomUUID().slice(0, 8);
   const tempRoot = path.join(
@@ -242,6 +255,8 @@ async function runPostgresHaDrill() {
   };
   let replication = null;
   let failover = null;
+  let orchestration = null;
+  let fencedPrimary = null;
   let rebuiltStandby = null;
   let cleanup = null;
 
@@ -276,14 +291,21 @@ async function runPostgresHaDrill() {
       CREATE ROLE replicator WITH REPLICATION LOGIN;
       CREATE TABLE ha_drill (
         id integer PRIMARY KEY,
-        phase text NOT NULL
+        phase text NOT NULL,
+        generation integer NOT NULL
       );
       INSERT INTO ha_drill
-        SELECT value, 'before_failover'
+        SELECT value, 'before_failover', 1
           FROM generate_series(1, 100) AS value;
-      INSERT INTO ha_drill VALUES (101, 'streamed_before_failover');
+      INSERT INTO ha_drill VALUES (101, 'streamed_before_failover', 1);
       CHECKPOINT;
     `);
+    const endpointPath = path.join(tempRoot, 'primary-endpoint.json');
+    writeEndpointAtomic(endpointPath, {
+      generation: 1,
+      primary_port: ports.primary,
+      role: 'primary',
+    });
 
     runTool('pg_basebackup', [
       '-h', '127.0.0.1',
@@ -354,12 +376,25 @@ async function runPostgresHaDrill() {
     ));
     psql(
       ports.promoted,
-      `INSERT INTO ha_drill VALUES (102, 'after_failover') RETURNING id`,
+      `INSERT INTO ha_drill VALUES (102, 'after_failover', 2) RETURNING id`,
     );
     const countAfterNewWrite = Number(await psql(
       ports.promoted,
       'SELECT count(*) FROM ha_drill',
     ));
+    const endpointTempRemoved = writeEndpointAtomic(endpointPath, {
+      generation: 2,
+      primary_port: ports.promoted,
+      role: 'primary',
+    });
+    const endpoint = JSON.parse(fs.readFileSync(endpointPath, 'utf8'));
+    orchestration = {
+      endpoint_generation: endpoint.generation,
+      endpoint_port: endpoint.primary_port,
+      promoted_port: ports.promoted,
+      endpoint_temp_removed: endpointTempRemoved,
+      endpoint_path: 'primary-endpoint.json',
+    };
     failover = {
       primary_stopped: primaryStopped,
       promoted: true,
@@ -369,6 +404,50 @@ async function runPostgresHaDrill() {
       new_primary_write_visible: countAfterNewWrite === 102,
       expected_count_after_promotion: 101,
       expected_count_after_new_write: 102,
+      expected_count_after_fenced_write: 103,
+    };
+
+    fs.writeFileSync(path.join(primaryDirectory, 'standby.signal'), '');
+    fs.appendFileSync(
+      path.join(primaryDirectory, 'postgresql.auto.conf'),
+      `\nprimary_conninfo = 'host=127.0.0.1 port=${ports.promoted} user=replicator application_name=fenced_old_primary'\n`,
+      'utf8',
+    );
+    startCluster(
+      primaryDirectory,
+      path.join(tempRoot, 'old-primary-fenced.log'),
+      [
+        '-p', ports.primary,
+        '-h', '127.0.0.1',
+        '-c', 'hot_standby=on',
+        '-c', 'listen_addresses=127.0.0.1',
+      ].join(' '),
+    );
+    assert.equal(await waitReady(ports.primary, true), true);
+    const oldPrimaryInRecovery = await waitSql(
+      ports.primary,
+      'SELECT pg_is_in_recovery()',
+      (value) => value === 't',
+    );
+    const oldPrimaryGenerationTwoCount = Number(await waitSql(
+      ports.primary,
+      'SELECT count(*) FROM ha_drill WHERE generation = 2',
+      (value) => Number(value) === 1,
+    ));
+    psql(
+      ports.promoted,
+      `INSERT INTO ha_drill VALUES (103, 'after_old_primary_fenced', 2) RETURNING id`,
+    );
+    const oldPrimaryPostWriteCount = Number(await waitSql(
+      ports.primary,
+      'SELECT count(*) FROM ha_drill',
+      (value) => Number(value) === 103,
+    ));
+    fencedPrimary = {
+      in_recovery: oldPrimaryInRecovery === 't',
+      primary_write_capable: oldPrimaryInRecovery === 't' ? false : true,
+      received_generation_two_write: oldPrimaryGenerationTwoCount >= 1,
+      post_write_count: oldPrimaryPostWriteCount,
     };
 
     runTool('pg_basebackup', [
@@ -409,16 +488,16 @@ async function runPostgresHaDrill() {
     const rebuiltSeededCount = Number(await waitSql(
       ports.rebuiltStandby,
       'SELECT count(*) FROM ha_drill',
-      (value) => Number(value) === 102,
+      (value) => Number(value) === 103,
     ));
     psql(
       ports.promoted,
-      `INSERT INTO ha_drill VALUES (103, 'after_rebuild') RETURNING id`,
+      `INSERT INTO ha_drill VALUES (104, 'after_rebuild', 2) RETURNING id`,
     );
     const rebuiltPostWriteCount = Number(await waitSql(
       ports.rebuiltStandby,
       'SELECT count(*) FROM ha_drill',
-      (value) => Number(value) === 103,
+      (value) => Number(value) === 104,
     ));
     rebuiltStandby = {
       replication_state: rebuiltReplicationState,
@@ -448,6 +527,8 @@ async function runPostgresHaDrill() {
   const evaluated = evaluatePostgresHaChecks({
     replication,
     failover,
+    orchestration,
+    fencedPrimary,
     rebuiltStandby,
     cleanup,
   });
@@ -470,6 +551,8 @@ async function runPostgresHaDrill() {
     ports,
     replication,
     failover,
+    orchestration,
+    fenced_primary: fencedPrimary,
     rebuilt_standby: rebuiltStandby,
     cleanup,
     checks: evaluated.checks,

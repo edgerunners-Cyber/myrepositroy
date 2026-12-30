@@ -54,12 +54,25 @@ test('PostgreSQL HA checks accept complete replication, promotion, and rebuild',
       new_primary_write_visible: true,
       expected_count_after_promotion: 101,
       expected_count_after_new_write: 102,
+      expected_count_after_fenced_write: 103,
+    },
+    orchestration: {
+      endpoint_generation: 2,
+      endpoint_port: 58795,
+      promoted_port: 58795,
+      endpoint_temp_removed: true,
+    },
+    fencedPrimary: {
+      in_recovery: true,
+      primary_write_capable: false,
+      received_generation_two_write: true,
+      post_write_count: 103,
     },
     rebuiltStandby: {
       replication_state: 'streaming',
       in_recovery: true,
-      seeded_count: 102,
-      post_write_count: 103,
+      seeded_count: 103,
+      post_write_count: 104,
     },
     cleanup: {
       cluster_processes_stopped: true,
@@ -84,8 +97,21 @@ test('PostgreSQL HA checks fail closed on missing promotion or leaked cluster', 
       accepts_writes: false,
       sentinel_preserved: false,
       new_primary_write_visible: false,
-      expected_count_after_promotion: 102,
-      expected_count_after_new_write: 103,
+      expected_count_after_promotion: 101,
+      expected_count_after_new_write: 102,
+      expected_count_after_fenced_write: 104,
+    },
+    orchestration: {
+      endpoint_generation: 1,
+      endpoint_port: 58794,
+      promoted_port: 58795,
+      endpoint_temp_removed: false,
+    },
+    fencedPrimary: {
+      in_recovery: false,
+      primary_write_capable: true,
+      received_generation_two_write: false,
+      post_write_count: 102,
     },
     rebuiltStandby: {
       replication_state: 'failed',
@@ -99,5 +125,5 @@ test('PostgreSQL HA checks fail closed on missing promotion or leaked cluster', 
     },
   });
   assert.equal(result.ok, false);
-  assert.equal(Object.values(result.checks).filter((value) => !value).length, 10);
+  assert.equal(Object.values(result.checks).filter((value) => !value).length, 13);
 });

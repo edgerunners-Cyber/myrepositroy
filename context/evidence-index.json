@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T03:27:33.122Z",
+  "updated_at": "2026-12-30T03:33:39.493Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -1081,26 +1081,26 @@
       "kind": "report",
       "status": "active",
       "path": "reports/engineering-postgres-ha-failover-v1.json",
-      "sha256": "3769434cb215fecdda2174164901da49c5c4caffd18d33da41e3fdbb7ce2af5f",
-      "size_bytes": 1829,
+      "sha256": "ce25514ebe557d099645bd07709af104b5e85fbfa7b7fe677f9b79a256e10e87",
+      "size_bytes": 2370,
       "report_version": "engineering-postgres-ha-failover-v1",
-      "generated_at": "2026-12-30T03:15:37.299Z",
+      "generated_at": "2026-12-30T03:32:54.958Z",
       "data_as_of": {
-        "generated_at": "2026-12-30T03:15:37.299Z",
+        "generated_at": "2026-12-30T03:32:54.958Z",
         "postgres_version": "18.7",
         "ports": {
-          "primary": 58794,
-          "promoted": 58795,
-          "rebuiltStandby": 58796
+          "primary": 53988,
+          "promoted": 53989,
+          "rebuiltStandby": 53990
         }
       },
       "validation": {
         "status": "passed",
-        "assertion_count": 10,
+        "assertion_count": 13,
         "command": "npm run engineering:pg-ha",
-        "verified_at": "2026-12-30T03:16:02.573Z"
+        "verified_at": "2026-12-30T03:33:30.094Z"
       },
-      "summary": "隔离 PostgreSQL 18.7 主从流复制、主库强停、从库提升、新主写入与重建从库演练：10/10 通过，生产端口未触碰，临时集群已删除"
+      "summary": "隔离 PostgreSQL 18.7 流复制、主备提升、原子端点世代切换、旧主库降级为从库与重建从库：13/13 通过，生产端口未触碰，临时集群已删除"
     },
     {
       "id": "EV-ENG-PAGINATION-FAULTS-001",

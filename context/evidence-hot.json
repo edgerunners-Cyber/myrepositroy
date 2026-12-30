@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-30T03:27:33.122Z",
+  "index_updated_at": "2026-12-30T03:33:39.493Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -77,6 +77,15 @@
   },
   "recent_active": [
     {
+      "id": "EV-ENG-POSTGRES-HA-FAILOVER-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-postgres-ha-failover-v1.json",
+      "generated_at": "2026-12-30T03:32:54.958Z",
+      "validation_status": "passed",
+      "summary": "隔离 PostgreSQL 18.7 流复制、主备提升、原子端点世代切换、旧主库降级为从库与重建从库：13/13 通过，生产端口未触碰，临时集群已删除"
+    },
+    {
       "id": "EV-ENG-PAGINATION-FAULTS-001",
       "kind": "report",
       "status": "active",
@@ -84,15 +93,6 @@
       "generated_at": "2026-12-30T03:25:34.407Z",
       "validation_status": "passed",
       "summary": "分页故障注入 8/8：瞬时超时重试、跨页重复身份、缺失身份、总数漂移、缺页、并发失败顺序、页上限和妙手重复页拒绝"
-    },
-    {
-      "id": "EV-ENG-POSTGRES-HA-FAILOVER-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-postgres-ha-failover-v1.json",
-      "generated_at": "2026-12-30T03:15:37.299Z",
-      "validation_status": "passed",
-      "summary": "隔离 PostgreSQL 18.7 主从流复制、主库强停、从库提升、新主写入与重建从库演练：10/10 通过，生产端口未触碰，临时集群已删除"
     },
     {
       "id": "EV-SELFHOSTED-GATES-001",
