@@ -27,6 +27,8 @@
     "orders:updates": "node scripts/collect-orders.mjs --incremental --lookback-minutes=1440",
     "orders:updates:scheduled": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/collect-order-updates.ps1",
     "orders:audit": "node scripts/audit-orders.mjs",
+    "orders:coverage:verify": "node --test tests/order-coverage.test.mjs tests/a1-collection.test.mjs",
+    "orders:freshness:audit": "node scripts/audit-order-freshness.mjs",
     "products:audit": "node scripts/audit-products.mjs",
     "commerce:reference:collect": "node scripts/collect-commerce-reference.mjs",
     "commerce:intelligence:collect": "node scripts/collect-commerce-intelligence.mjs",

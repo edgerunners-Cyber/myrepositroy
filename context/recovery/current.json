@@ -18,7 +18,8 @@
     "CI/release gates and 7-gate selfhosted verification passed",
     "load extreme 2000/48: 441 claims/s p99 143ms; 10-min soak 188800 claims, 0 dup; large-sample stack bug fixed",
     "backup health/retention: PG 2.13GB and 65584 objects healthy; 10 old backups pruned (505.9MB); restore drill 570s/67 migrations",
-    "authoritative Parquet covers 43 tables including 28 provider-neutral WMS projections"
+    "authoritative Parquet covers 43 tables including 28 provider-neutral WMS projections",
+    "order coverage: 131 windows through 2026-12-30T02:15:16Z; official audit 15/15; 12-29 verified zero-new-order, 12-30 partial"
   ],
   "pending": [
     "real Miaoshou writes require explicit exact-action authorization and independent approval",
@@ -27,7 +28,7 @@
     "multi-hour/multi-node soak, DB HA/failover and external paging remain unverified"
   ],
   "verification": [
-    "verify:release: 554 total, 553 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 325; context 0/0",
+    "verify:release: 561 total, 560 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 327; context 0/0; pack 29328 bytes",
     "selfhosted gates 7/7: integrations, smokes, Parquet and backup health; temp DBs cleaned",
     "Miaoshou probe 15/15; verify 212 SKU/201 inventory/105 movements/62 turnover/17 suppliers/3 sales/54 order-stats/4 returns; unsafe 0",
     "Boostware detail run cd90827c: detailCount=110, backlog=0, findings=0, P2 #35 resolved",
@@ -39,7 +40,8 @@
     "commerce operations verify: 3830 order-price entities, 1 shipping template, 1 combinable package, 0 safety findings",
     "operations console is read-only with no write control",
     "source catalog 2026-12-29.4: 4 connectors, 55 capabilities, 36 enabled reads, 0 external writes",
-    "SG daily brief evidence EV-SG-DAILY-BRIEF-2026-12-30-001: fresh, 14 assertions passed, business-only Markdown with GMV analysis",
+    "order coverage 17/17; official freshness 15/15; 30 sampled orders local; latest created/updated match",
+    "daily brief evidence fresh, 16 assertions; verified zero separated from unverified",
     "context audit: 0 errors and 0 warnings"
   ],
   "agent_status": [
@@ -50,7 +52,7 @@
     "mapping approvals/reconciliation wiring, key rotation CLI, auto-publish PATH fix verified",
     "engineering gates, load/soak chaos and backup recovery verified",
     "restart recovery, reconciliation freshness and backup retention verified",
-    "SG 2026-12-30 daily brief generated from database with 14 assertions; business-only report adds paid GMV, product GMV, completed GMV and GMV Max attributed GMV analysis",
+    "order freshness coverage shared by daily brief and ops; invalid coverage fails closed",
     "root implementation, regression and acceptance completed"
   ],
   "blockers": [
@@ -61,8 +63,8 @@
     "real external writes remain zero until exact action authorization and independent approval",
     "Miaoshou key appeared in a screenshot; owner explicitly accepted retention of the existing DPAPI key without rotation"
   ],
-  "next_action": "Keep schedules and Parquet fresh; regenerate the SG daily brief from current watermarks, run verify:release/selfhosted, backup:health/prune and periodic soak/load gates; use controlled writes only for an explicitly authorized exact action.",
-  "updated_at": "2026-12-30T02:24:31.689Z",
-  "latest_commit": "1fc5b1c39c69434731308a568e6ee6133190ad04",
-  "integrity_sha256": "8d309088bc075b03c3dc09decd08f10a5fa0cea0a9361d79ecb08f90e00fd2bc"
+  "next_action": "Continue historical order-price detail backfill; harden multi-hour/multi-node soak and PostgreSQL failover; keep order freshness audit, daily brief, Parquet and backups fresh; use controlled writes only for explicitly authorized exact actions.",
+  "updated_at": "2026-12-30T02:42:47.649Z",
+  "latest_commit": "83d1604f517c907fe2e621e2910e53dd22d9e2dd",
+  "integrity_sha256": "601253cf7041a6af7b9600426c5e160f1b6f493891ef83b4054b3cfc8edcacf2"
 }

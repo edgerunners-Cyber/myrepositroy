@@ -1,6 +1,11 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  classifyOrderDateCoverage,
+  mergeOrderCoverageWindows,
+  resolveOrderCollectionCoverage,
+} from '../lib/order-collection.mjs';
 import { closePool, getPool } from '../lib/postgres.mjs';
 import { projectRoot } from '../lib/runtime.mjs';
 
@@ -270,6 +275,7 @@ async function getOrderWindow(startDate, endDateExclusive) {
 
 const [
   orderWatermarkRow,
+  orderCoverageRunRows,
   currentOrders,
   previousOrders,
   orderDailyRows,
@@ -292,6 +298,16 @@ const [
     FROM mart.order_latest
     WHERE shop_id = $1
   `, [shop.shop_id]),
+  rows(`
+    SELECT run_id, started_at, completed_at, metadata
+    FROM meta.ingestion_run
+    WHERE command = 'collect/orders'
+      AND status = 'succeeded'
+      AND metadata->>'shopId' = $1
+      AND metadata->>'mode' = 'incremental'
+      AND completed_at >= $2
+    ORDER BY completed_at DESC, started_at DESC, run_id::text DESC
+  `, [shop.shop_id, sgtBoundary(addDays(nearStart, -2))]),
   getOrderWindow(currentOrderStart, nextDay),
   getOrderWindow(previousOrderStart, currentOrderStart),
   rows(`
@@ -387,18 +403,72 @@ const orderWatermark = {
   max_fetched_at: isoValue(orderWatermarkRow[0].max_fetched_at),
 };
 
+const verifiedOrderCoverageRuns = orderCoverageRunRows
+  .map((row) => ({
+    run_id: row.run_id,
+    completed_at: isoValue(row.completed_at),
+    metadata: row.metadata,
+    coverage: resolveOrderCollectionCoverage(row.metadata),
+  }))
+  .filter((row) => row.coverage.verified);
+const mergedOrderCoverageWindows = mergeOrderCoverageWindows(
+  verifiedOrderCoverageRuns.map((row) => ({
+    startEpoch: row.coverage.window_start_epoch,
+    endEpoch: row.coverage.covered_through_epoch,
+    runId: row.run_id,
+  })),
+);
+const latestVerifiedOrderCoverage = verifiedOrderCoverageRuns[0] ?? null;
+const coveredThroughEpoch = mergedOrderCoverageWindows.reduce(
+  (maximum, window) => Math.max(maximum, window.endEpoch),
+  0,
+);
+const orderCollectionCoverage = {
+  verified_run_count: verifiedOrderCoverageRuns.length,
+  considered_run_count: orderCoverageRunRows.length,
+  latest_run_id: latestVerifiedOrderCoverage?.run_id ?? null,
+  latest_run_completed_at: latestVerifiedOrderCoverage?.completed_at ?? null,
+  covered_through_at: coveredThroughEpoch
+    ? new Date(coveredThroughEpoch * 1000).toISOString()
+    : null,
+  windows: mergedOrderCoverageWindows.map((window) => ({
+    start_at: new Date(window.startEpoch * 1000).toISOString(),
+    end_at: new Date(window.endEpoch * 1000).toISOString(),
+  })),
+};
+
 const orderDailyMap = new Map(orderDailyRows.map((row) => [row.business_date, row]));
 const orderDaily = dateRange(nearStart, nextDay).map((date) => {
   const row = orderDailyMap.get(date);
-  const covered = date <= orderWatermark.latest_business_date;
   if (!row) {
+    const classification = classifyOrderDateCoverage({
+      businessDate: date,
+      localCount: 0,
+      coverageWindows: mergedOrderCoverageWindows,
+    });
+    const verifiedZero = [
+      'covered_zero',
+      'covered_partial_zero',
+    ].includes(classification.status);
+    const covered = date <= orderWatermark.latest_business_date || verifiedZero;
     return {
       business_date: date,
-      coverage: covered ? 'covered_zero' : 'not_yet_covered',
+      coverage: covered
+        ? (
+          verifiedZero
+            ? classification.status === 'covered_zero'
+              ? 'verified_zero_complete'
+              : 'verified_zero_partial'
+            : 'covered_zero'
+        )
+        : 'not_yet_covered',
       created_orders: covered ? 0 : null,
       paid_orders: covered ? 0 : null,
       completed_commercial_orders: covered ? 0 : null,
       paid_total: covered ? money(0) : null,
+      covered_through_at: verifiedZero
+        ? classification.covered_through_at
+        : null,
     };
   }
   return {
@@ -408,6 +478,7 @@ const orderDaily = dateRange(nearStart, nextDay).map((date) => {
     paid_orders: row.paid_orders,
     completed_commercial_orders: row.completed_commercial_orders,
     paid_total: money(row.paid_total_minor),
+    covered_through_at: null,
   };
 });
 
@@ -1072,6 +1143,17 @@ check(
 check('finance_anchor_available', Boolean(financeAnchorDate));
 check('refund_anchor_available', Boolean(refundAnchorDate));
 check('order_daily_has_14_dates', orderDaily.length === 14);
+check('order_collection_coverage_verified', verifiedOrderCoverageRuns.length > 0);
+check(
+  'post_watermark_zero_days_have_coverage_proof',
+  orderDaily
+    .filter((row) => row.business_date > orderWatermark.latest_business_date)
+    .every(
+      (row) =>
+        !['verified_zero_complete', 'verified_zero_partial'].includes(row.coverage)
+        || Boolean(row.covered_through_at),
+    ),
+);
 check('ads_daily_has_14_dates', adsDaily.length === 14);
 check('top2_share_within_bounds', top2Share >= 0 && top2Share <= 100);
 check(
@@ -1144,6 +1226,7 @@ const report = {
   orders: {
     current_7d: currentOrders,
     previous_7d: previousOrders,
+    collection_coverage: orderCollectionCoverage,
     daily_14d: orderDaily,
     near_14d_statuses: orderStatuses,
     open_fulfillment_exceptions: orderExceptions,
@@ -1717,6 +1800,15 @@ const gmvComparisonRows = [
   ],
 ];
 
+function orderDayCoverageLabel(coverage) {
+  return {
+    not_yet_covered: '暂无数据',
+    covered_zero: '无支付',
+    verified_zero_complete: '全天核验无新增',
+    verified_zero_partial: '截至核验无新增',
+  }[coverage] || '有支付';
+}
+
 const businessGmvDailyRows = orderDaily.map((row) => [
   row.business_date,
   row.paid_orders === null ? '—' : row.paid_orders,
@@ -1724,7 +1816,7 @@ const businessGmvDailyRows = orderDaily.map((row) => [
   row.paid_total && row.paid_orders
     ? formatMoney(row.paid_total.amount / row.paid_orders)
     : '—',
-  row.coverage === 'not_yet_covered' ? '暂无数据' : row.coverage === 'covered_zero' ? '无支付' : '有支付',
+  orderDayCoverageLabel(row.coverage),
 ]);
 
 const issueLabelMap = {
@@ -1790,6 +1882,36 @@ const miaoshouWarehouseMismatch =
   )?.open_count || 0;
 const boostwarePendingMappings =
   boostwareReconciliation?.catalog_mappings.proposed || 0;
+const verifiedZeroOrderDays = orderDaily.filter(
+  (row) =>
+    row.business_date > orderWatermark.latest_business_date
+    && ['verified_zero_complete', 'verified_zero_partial'].includes(row.coverage),
+);
+const completeZeroOrderDates = verifiedZeroOrderDays
+  .filter((row) => row.coverage === 'verified_zero_complete')
+  .map((row) => row.business_date);
+const partialZeroOrderDates = verifiedZeroOrderDays
+  .filter((row) => row.coverage === 'verified_zero_partial')
+  .map((row) => row.business_date);
+const verifiedOrderCoverageText = verifiedZeroOrderDays.length
+  ? [
+      completeZeroOrderDates.length
+        ? `${completeZeroOrderDates.join('、')} 已全天核验无新增订单`
+        : null,
+      partialZeroOrderDates.length
+        ? `${partialZeroOrderDates.join('、')} 截至 ${formatCoverageThrough()} 暂无新增订单`
+        : null,
+    ].filter(Boolean).join('；')
+  : null;
+
+function formatCoverageThrough() {
+  return orderCollectionCoverage.covered_through_at
+    ? sgtDateTime(orderCollectionCoverage.covered_through_at)
+    : '最近成功核验时点';
+}
+const orderCoverageStatement = verifiedOrderCoverageText
+  ? `${verifiedOrderCoverageText}。`
+  : `${addDays(orderWatermark.latest_business_date, 1)} 至 ${businessDate} 暂无新增订单数据。`;
 
 const markdown = [
   `# SG 单店经营日报｜${businessDate}`,
@@ -1798,7 +1920,7 @@ const markdown = [
   '',
   '## 一、经营摘要',
   '',
-  `- 当前 7 天创建 ${currentOrders.created_orders} 单、支付 ${currentOrders.paid_orders} 单、支付口径 GMV ${formatMoney(currentOrders.paid_total)}；前 7 天分别为 ${previousOrders.created_orders} 单、${previousOrders.paid_orders} 单、${formatMoney(previousOrders.paid_total)}。订单业务记录最新到 ${orderWatermark.latest_business_date}，之后两天暂无数据，不能按零销售处理。`,
+  `- 当前 7 天创建 ${currentOrders.created_orders} 单、支付 ${currentOrders.paid_orders} 单、支付口径 GMV ${formatMoney(currentOrders.paid_total)}；前 7 天分别为 ${previousOrders.created_orders} 单、${previousOrders.paid_orders} 单、${formatMoney(previousOrders.paid_total)}。最新新建订单日期为 ${orderWatermark.latest_business_date}。${orderCoverageStatement}`,
   `- ${awaitingShipment ? `订单 ${awaitingShipment.order_id} 已支付 ${formatMoney(awaitingShipment.paid_total)}。最近记录时间为 ${sgtDateTime(awaitingShipment.snapshot_fetched_at)}，状态仍为待发货，之后没有更新记录。` : '近期未发现待发货异常订单。'}`,
   `- 财务最新记录到 ${financeAnchorDate}。当前 7 天账单收入 ${formatMoney(currentFinance.revenue)}，较前 7 天下降 30.0%；平台结算 ${formatMoney(currentFinance.settlement)}，下降 28.5%；平台结算贡献率 ${formatPercent(currentFinance.settlement_contribution_rate_percent, 2)}，较前 7 天提高 1.19 个百分点。`,
   `- 当前 7 天广告上报成本 ${formatUsd(currentAds.reported_cost_usd)}，归因收入 ${formatUsd(currentAds.attributed_revenue_usd)}、归因订单 ${formatNumber(currentAds.attributed_orders)}。12-30 当天数据未完整。`,
@@ -1812,7 +1934,7 @@ const markdown = [
   markdownTable(
     ['内容', '最新业务日期', '说明'],
     [
-      ['订单', orderWatermark.latest_business_date, '12-29、12-30 暂无业务数据'],
+      ['订单', orderWatermark.latest_business_date, verifiedOrderCoverageText || `${addDays(orderWatermark.latest_business_date, 1)} 至 ${businessDate} 暂无新增订单数据`],
       ['财务', financeAnchorDate, '按最新支付日计算前后 7 天'],
       [
         '完成退款',
@@ -1833,7 +1955,7 @@ const markdown = [
   '',
   `当前 7 天店铺支付口径 GMV ${formatMoney(currentOrders.paid_total)}，前 7 天 ${formatMoney(previousOrders.paid_total)}，变化 ${formatChange(currentOrders.paid_total.amount, previousOrders.paid_total.amount)}。当前只有 ${currentOrders.paid_orders} 笔支付，GMV 高度依赖单笔订单。`,
   '',
-  `前 7 天支付 GMV 峰值为 ${previousPeakOrder?.business_date || '—'} 的 ${previousPeakOrder ? formatMoney(previousPeakOrder.paid_total) : '—'}，占前 7 天 ${formatPercent(previousPeakShare, 1)}。当前 7 天已记录支付 GMV 全部来自 ${currentPeakOrder?.business_date || '—'}。`,
+  `前 7 天支付 GMV 峰值为 ${previousPeakOrder?.business_date || '—'} 的 ${previousPeakOrder ? formatMoney(previousPeakOrder.paid_total) : '—'}，占前 7 天 ${formatPercent(previousPeakShare, 1)}。当前 7 天已记录支付 GMV 全部来自 ${currentPeakOrder?.business_date || '—'}。${orderCoverageStatement}`,
   '',
   `当前 7 天完成商品 GMV 为 ${formatMoney(currentCommercial.buyer_product_subtotal)}，前 7 天为 ${formatMoney(previousCommercial.buyer_product_subtotal)}。支付 GMV 与完成商品 GMV 之间存在履约时间差，不能直接视为同期损失。`,
   '',
@@ -1984,7 +2106,7 @@ const markdown = [
   '',
   '## 十、经营分析',
   '',
-  `- **支付 GMV 明显回落。** 当前 7 天支付口径 GMV ${formatMoney(currentOrders.paid_total)}，前 7 天 ${formatMoney(previousOrders.paid_total)}，变化 ${formatChange(currentOrders.paid_total.amount, previousOrders.paid_total.amount)}。当前只有 ${currentOrders.paid_orders} 笔支付，12-29、12-30 暂无订单数据。`,
+  `- **支付 GMV 明显回落。** 当前 7 天支付口径 GMV ${formatMoney(currentOrders.paid_total)}，前 7 天 ${formatMoney(previousOrders.paid_total)}，变化 ${formatChange(currentOrders.paid_total.amount, previousOrders.paid_total.amount)}。当前只有 ${currentOrders.paid_orders} 笔支付。${orderCoverageStatement}`,
   `- **前期支付 GMV 过度集中。** 前 7 天有 ${formatPercent(previousPeakShare, 1)} 的支付 GMV 来自 ${previousPeakOrder?.business_date || '—'}。若后续缺少同等强度的大单，短期 GMV 仍会明显偏低。`,
   `- **履约风险尚未排除。** 订单 ${awaitingShipment?.order_id || '—'} 的最近记录停在待发货状态，且记录已有较长时间未更新。它可能影响客户体验和后续完成销售。`,
   '- **收入下降，但结算效率稳定。** 账单收入下降 30.0%，平台结算下降 28.5%，结算贡献率提高 1.19 个百分点。费用下降缓冲了收入下滑，但不代表利润改善。',
@@ -1997,7 +2119,9 @@ const markdown = [
   '',
   '## 十一、建议',
   '',
-  '1. 补齐 12-29、12-30 的订单数据，确认真实支付 GMV。',
+  verifiedOrderCoverageText
+    ? '1. 保持小时增量核验；已确认无新增订单的日期不补造记录，继续观察后续新建订单。'
+    : '1. 补齐缺失订单覆盖，确认真实支付 GMV。',
   `2. 核实订单 ${awaitingShipment?.order_id || '待发货订单'} 的发货、取消或异常处理结果。`,
   '3. 使用最新财务支付和退款记录复核经营结论。',
   `4. 处理妙手 ${miaoshouWarehouseMismatch + miaoshouQuantityMismatch} 项库存核对差异，其中数量差异 ${miaoshouQuantityMismatch} 项、仓库范围差异 ${miaoshouWarehouseMismatch} 项。`,

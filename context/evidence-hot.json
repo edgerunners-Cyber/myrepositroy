@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-30T02:23:50.225Z",
+  "index_updated_at": "2026-12-30T02:41:46.293Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 46,
+    "total": 47,
     "by_status": {
-      "active": 44,
+      "active": 45,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 45
+      "report": 46
     }
   },
   "ids": {
@@ -50,6 +50,7 @@
       "EV-SG-ADS-SHOP-BINDING-003",
       "EV-SG-ADS-WORKFLOW-PG-SMOKE-001",
       "EV-SG-DAILY-BRIEF-2026-12-30-001",
+      "EV-SG-ORDER-FRESHNESS-2026-12-30-001",
       "EV-SG-P1A-CANDIDATES-001",
       "EV-SG-P1A-CLOSURE-001",
       "EV-SG-P1A-COMPLETED-REFUND-DIAGNOSTICS-001",
@@ -73,31 +74,40 @@
   },
   "recent_active": [
     {
-      "id": "EV-SG-DAILY-BRIEF-2026-12-30-001",
+      "id": "EV-SELFHOSTED-GATES-001",
       "kind": "report",
       "status": "active",
-      "path": "reports/SG-daily-brief-2026-12-30.json",
-      "generated_at": "2026-12-30T02:23:50.225Z",
+      "path": "reports/selfhosted-gates-v1.json",
+      "generated_at": "2026-12-30T02:41:23.363Z",
       "validation_status": "passed",
-      "summary": "SG 单店 2026-12-30 经营日报：订单、财务、退款、广告、WMS 与历史对比"
+      "summary": "自托管端到端门禁 7/7 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验与备份健康；临时库无残留、外部写 0"
     },
     {
       "id": "EV-WMS-POSTGRES-SMOKE-001",
       "kind": "report",
       "status": "active",
       "path": "reports/wms-postgres-smoke-v1.json",
-      "generated_at": "2026-12-30T02:00:42.624Z",
+      "generated_at": "2026-12-30T02:40:49.435Z",
       "validation_status": "passed",
       "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
     },
     {
-      "id": "EV-SELFHOSTED-GATES-001",
+      "id": "EV-SG-ORDER-FRESHNESS-2026-12-30-001",
       "kind": "report",
       "status": "active",
-      "path": "reports/selfhosted-gates-v1.json",
-      "generated_at": "2026-12-30T02:00:32.917Z",
+      "path": "reports/order-freshness-audit-2026-12-30.json",
+      "generated_at": "2026-12-30T02:37:56.835Z",
       "validation_status": "passed",
-      "summary": "自托管端到端门禁 7/7 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验与备份健康；临时库无残留、外部写 0"
+      "summary": "SG 订单官方只读新鲜度核验：最新新建与最新更新订单同本地一致；2026-12-30 覆盖边界与零新增判断已认证"
+    },
+    {
+      "id": "EV-SG-DAILY-BRIEF-2026-12-30-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/SG-daily-brief-2026-12-30.json",
+      "generated_at": "2026-12-30T02:37:37.829Z",
+      "validation_status": "passed",
+      "summary": "SG 单店 2026-12-30 经营日报：订单、财务、退款、广告、WMS 与历史对比"
     },
     {
       "id": "EV-BACKUP-HEALTH-001",
@@ -134,15 +144,6 @@
       "generated_at": "2026-12-30T01:45:00.000Z",
       "validation_status": "passed",
       "summary": "异常重启后数据库、Worker、调度、审批 API 恢复；5 个 PowerShell 任务改稳定 Node 启动器，22 个 TikTok 任务失效路径 0"
-    },
-    {
-      "id": "EV-INVENTORY-RECONCILIATION-FRESH-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/inventory-reconciliation-fresh-v1.json",
-      "generated_at": "2026-12-30T01:44:15.695Z",
-      "validation_status": "passed",
-      "summary": "对账改用调度目录 SLA 与最近成功水位；两家 provider 均不误报 source_stale；妙手剩 41 数量/11 仓范围差异，Boostware 0 映射仍待审"
     }
   ],
   "query": {

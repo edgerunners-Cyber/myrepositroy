@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T02:23:50.225Z",
+  "updated_at": "2026-12-30T02:41:46.293Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -578,10 +578,10 @@
       "kind": "report",
       "status": "active",
       "path": "reports/wms-postgres-smoke-v1.json",
-      "sha256": "65a0c34647f6ae20bf7c14c4100be87301622f0787d0e28905d04aea5ed11391",
+      "sha256": "4aab95a3eec50049b082ecc864e973f226025948c35fc75d52973ebce4aefc76",
       "size_bytes": 970,
       "report_version": "wms-postgres-smoke-v1",
-      "generated_at": "2026-12-30T02:00:42.624Z",
+      "generated_at": "2026-12-30T02:40:49.435Z",
       "data_as_of": {
         "provider_code": "boostware",
         "data_source": "synthetic"
@@ -590,7 +590,7 @@
         "status": "passed",
         "assertion_count": 24,
         "command": "npm run wms:smoke",
-        "verified_at": "2026-12-30T02:00:42.624Z"
+        "verified_at": "2026-12-30T02:40:49.435Z"
       },
       "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
     },
@@ -846,10 +846,10 @@
       "kind": "report",
       "status": "active",
       "path": "reports/selfhosted-gates-v1.json",
-      "sha256": "cdc19367831f7cd3aa96a396e78bdb662dd756eda379cab0a4ace8326fa6dc0b",
-      "size_bytes": 3942,
+      "sha256": "a0d9f2634a4eecdee710911c85a78deb68d9da6ed5a3a4cddefd1fc6c4c14612",
+      "size_bytes": 3945,
       "report_version": "selfhosted-gates-v1",
-      "generated_at": "2026-12-30T02:00:32.917Z",
+      "generated_at": "2026-12-30T02:41:23.363Z",
       "data_as_of": {
         "scope": "local_self_hosted_postgresql_smokes_and_published_parquet",
         "steps": 7,
@@ -859,7 +859,7 @@
         "status": "passed",
         "assertion_count": 7,
         "command": "npm run verify:selfhosted",
-        "verified_at": "2026-12-30T02:01:08.233Z"
+        "verified_at": "2026-12-30T02:41:23.363Z"
       },
       "summary": "自托管端到端门禁 7/7 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验与备份健康；临时库无残留、外部写 0"
     },
@@ -1007,15 +1007,15 @@
       "kind": "report",
       "status": "active",
       "path": "reports/SG-daily-brief-2026-12-30.json",
-      "sha256": "5c346978ddab4b614b7a1fcf49057ceb6dc014ce9d52109486d943363f83e6f4",
-      "size_bytes": 37020,
+      "sha256": "9c396e7fe1ac6caa686b0a7f89e931d75e6658efc2e13efb411dea15dd7b8353",
+      "size_bytes": 38634,
       "report_version": "sg-daily-brief-v1",
-      "generated_at": "2026-12-30T02:23:50.225Z",
+      "generated_at": "2026-12-30T02:37:37.829Z",
       "data_as_of": {
         "orders": "2026-12-27T23:58:01.000Z",
         "finance": "2026-12-24T04:30:09.000Z",
         "refunds": "2026-12-30T02:01:03.000Z",
-        "ads": "2026-12-30T02:03:28.830Z",
+        "ads": "2026-12-30T02:33:36.847Z",
         "inventory": {
           "boostware": "2026-12-30T02:11:30.361Z",
           "miaoshou_erp": "2026-12-29T07:02:36.778Z"
@@ -1023,14 +1023,36 @@
       },
       "validation": {
         "status": "passed",
-        "assertion_count": 14,
+        "assertion_count": 16,
         "command": "node scripts/build-sg-daily-brief.mjs --business-date=2026-12-30 --register-evidence",
-        "verified_at": "2026-12-30T02:23:50.225Z"
+        "verified_at": "2026-12-30T02:37:37.829Z"
       },
       "summary": "SG 单店 2026-12-30 经营日报：订单、财务、退款、广告、WMS 与历史对比",
       "companion_paths": [
         "reports/SG-daily-brief-2026-12-30.md"
       ]
+    },
+    {
+      "id": "EV-SG-ORDER-FRESHNESS-2026-12-30-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/order-freshness-audit-2026-12-30.json",
+      "sha256": "0a2b4449a0a1cc415f73a16abab435b9dc80b81baab279d5dd37855c03cf83ff",
+      "size_bytes": 6048,
+      "report_version": "sg-order-freshness-audit-v1",
+      "generated_at": "2026-12-30T02:37:56.835Z",
+      "data_as_of": {
+        "official_latest_created_at": "2026-12-27T23:58:01.000Z",
+        "official_latest_updated_at": "2026-12-30T02:01:03.000Z",
+        "collection_covered_through_at": "2026-12-30T02:15:16.000Z"
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 15,
+        "command": "npm run orders:freshness:audit -- --business-date=2026-12-30 --register-evidence",
+        "verified_at": "2026-12-30T02:37:56.835Z"
+      },
+      "summary": "SG 订单官方只读新鲜度核验：最新新建与最新更新订单同本地一致；2026-12-30 覆盖边界与零新增判断已认证"
     }
   ]
 }
