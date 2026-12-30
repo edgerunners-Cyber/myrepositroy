@@ -39,6 +39,11 @@ export function catalogProjection() {
       sourceBindingStatus: workflow.source_binding_status,
       sourceProjectRef: workflow.source_project_ref,
       orchestrationOwner: workflow.orchestration_owner,
+      ...(workflow.store_scope
+        ? {
+          storeScope: workflow.store_scope,
+        }
+        : {}),
       atoms: workflow.atoms.map((atom) => ({
         toolName: atom.tool_name,
         displayName: atom.display_name,

@@ -1,8 +1,12 @@
 import crypto from 'node:crypto';
+import {
+  LEGACY_LISTING_STORE_SCOPE,
+  validateLegacyListingStoreScope,
+} from './legacy-listing-store-scope.mjs';
 
 export const WORKFLOW_CATALOG_SCHEMA_VERSION =
   'tool-workflow-catalog.v1';
-export const WORKFLOW_CATALOG_VERSION = '2026-12-30.3';
+export const WORKFLOW_CATALOG_VERSION = '2026-12-30.4';
 
 const CODE = /^[a-z][a-z0-9_.-]{2,79}$/;
 const TOOL_NAME = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,6}$/;
@@ -279,6 +283,15 @@ export function validateWorkflowCatalog(catalog) {
         }
       }
     }
+    if (
+      workflow.workflow_code === 'auto_listing'
+      && (
+        !workflow.store_scope
+        || validateLegacyListingStoreScope(workflow.store_scope).length > 0
+      )
+    ) {
+      errors.push(`${label}: approved listing store scope invalid`);
+    }
   }
   return errors;
 }
@@ -354,11 +367,12 @@ function atom({
 const autoListingManifest = {
   workflow_code: 'auto_listing',
   display_name: '自动化上架',
-  manifest_version: '2026-12-30.3',
+  manifest_version: '2026-12-30.4',
   source_binding_status: 'bound_unverified',
   source_project_ref:
     'tiktok-shop-workflow-imports/TikTokShop-智能上架引擎-20261217/TikTokShop-上架流程包',
   orchestration_owner: 'business_platform',
+  store_scope: LEGACY_LISTING_STORE_SCOPE,
   atoms: [
     atom({
       toolName: 'tiktok.product.image.upload',

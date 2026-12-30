@@ -213,7 +213,7 @@ function serviceFor(fake) {
 test('workflow catalog classifies listing and TAP actions without execution authority', () => {
   const summary = workflowCatalogSummary(WORKFLOW_CATALOG);
   assert.deepEqual(summary, {
-    catalog_version: '2026-12-30.3',
+    catalog_version: '2026-12-30.4',
     catalog_sha256: WORKFLOW_CATALOG.catalog_sha256,
     workflow_count: 2,
     atom_count: 9,
@@ -245,6 +245,18 @@ test('workflow catalog classifies listing and TAP actions without execution auth
     && atom.maximum_attempts === 1
     && atom.handler_status === 'bound_unverified'
     && atom.handler_ref !== null
+  )));
+  assert.equal(listing.store_scope.execution_permission, 'approved');
+  assert.equal(listing.store_scope.store_count, 26);
+  assert.deepEqual(listing.store_scope.region_counts, {
+    MY: 8,
+    PH: 4,
+    SG: 14,
+  });
+  assert.equal(listing.store_scope.source_profile_count, 3);
+  assert.equal(listing.store_scope.runtime_profile_pending_count, 23);
+  assert.ok(listing.store_scope.stores.every((store) => (
+    store.execution_permission === 'approved'
   )));
   assert.equal(
     listing.non_factory_steps.find(
