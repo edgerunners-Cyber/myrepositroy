@@ -123,6 +123,7 @@
     "ops:status": "node scripts/ops-maintenance.mjs --status",
     "ops:brief": "node scripts/ops-maintenance.mjs --brief",
     "ops:brief:write": "node scripts/ops-maintenance.mjs --write-report",
+    "ops:notify": "node scripts/notify-operations.mjs",
     "tools:internal:run": "node scripts/run-internal-commerce-tools.mjs",
     "ops:console": "node scripts/build-ops-console.mjs",
     "ops:operator-api": "node scripts/operator-api.mjs",
@@ -179,7 +180,8 @@
     "objects:backup": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/backup-object-store.ps1",
     "objects:verify-backup": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/verify-object-backup.ps1",
     "backup:health": "node scripts/check-backup-health.mjs",
-    "backup:prune": "node scripts/prune-backups.mjs"
+    "backup:prune": "node scripts/prune-backups.mjs",
+    "runtime:retain": "node scripts/retain-runtime-history.mjs"
   },
   "devDependencies": {
     "ajv": "^8.17.1",

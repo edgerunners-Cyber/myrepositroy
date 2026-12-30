@@ -84,4 +84,7 @@ npm run backup:health
 npm run backup:prune
 ```
 
+运行日志和临时文件不属于备份保留器；分别使用 `npm run runtime:retain`，默认
+dry-run，策略及保护边界见 `docs/engineering-runtime-maintenance.md`。
+
 原始结果：`reports/postgresql-restore-drill-current.json`。
