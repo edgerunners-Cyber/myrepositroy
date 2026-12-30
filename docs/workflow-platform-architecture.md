@@ -1,0 +1,202 @@
+# 双入口店铺工作流平台
+
+更新时间：2026-12-30
+
+## 目标
+
+自动上架与 TAP 链接工具同时支持：
+
+- 用户明确提交的 Excel 需求表。
+- 飞书多维表中间层。
+
+入口不同，但后续业务规则、标准请求、精确计划、审批、工厂执行和官方回读完全
+相同。现有迁移包中的业务规则不重写。
+
+## 数据流
+
+```text
+Excel 需求表 ── 外部规则规划器 ──┐
+                                  ├─→ 标准任务请求
+飞书多维表 ── 服务端 Open API ───┘
+                                      ↓
+                                精确执行包与 SHA-256
+                                      ↓
+                               任意活跃成员一人批准
+                                      ↓
+                                工具工厂单次执行
+                                      ↓
+                                官方只读回读
+                                      ↓
+                    结果 outbox → 飞书 / 文件 / 查询界面
+```
+
+## 规则不可变边界
+
+旧迁移包继续负责原有业务决策和 payload 生成：
+
+| 规则域 | 保持不变的规则 |
+|---|---|
+| 上架表格 | 合并单元格、表头别名、商品/SKU 行处理、库存对位 |
+| 商品字段 | 标题、描述、类目、品牌、属性、币种、价格、SKU |
+| 图片 | 附件抽取、预处理、包装复核、组合装图片、图片顺序 |
+| TAP | pid 解析、已知合作、地区、佣金率、候选顺序和 blocked 语义 |
+| 飞书 | 原业务列含义和 tap 回填目标 |
+
+平台只改变执行外壳：
+
+- 凭据集中保存和刷新。
+- 一人批准绑定计划。
+- 外部写最多一次。
+- 官方回读。
+- `outcome_unknown` 禁止自动重发。
+- 请求、计划、审批、执行和结果审计。
+- 飞书按 record 幂等回写，不清空整表。
+
+## 统一请求
+
+两种入口先转换为版本化标准请求：
+
+```json
+{
+  "schema_version": "workflow-request.v1",
+  "request_id": "uuid",
+  "idempotency_key": "sha256",
+  "workflow_code": "auto_listing",
+  "source": {
+    "kind": "excel",
+    "source_ref": "content-sha256-or-feishu-record-id",
+    "row_sha256": "sha256",
+    "mapping_version": "listing-input-20261230.1"
+  },
+  "shop_code": "CNSGCBCPLLCV",
+  "payload": {},
+  "rule_version": "legacy-listing-20261217",
+  "execution_authority": "none"
+}
+```
+
+标准请求保存原始行哈希和映射版本。任何转换都不覆盖原始输入。
+
+## 字段映射
+
+飞书列名和 Excel 列名分别映射到标准字段：
+
+```text
+列别名表 + 字段类型 + 必填规则 + 版本号
+                ↓
+          canonical field
+```
+
+- 同一个标准字段只允许一种类型。
+- 金额保持十进制字符串。
+- 佣金率保持 0.01% 单位整数。
+- 图片转换为 `sha256 + object_key + use_case + order`。
+- 飞书附件临时 URL 不进入业务表。
+- 未知、重复、类型冲突或带凭据含义的字段进入 blocked。
+- 映射发布后不可变，修改映射必须升版本。
+
+## Shop Code
+
+Shop Code 始终是显式业务字段：
+
+- 飞书模式：读取 `Shop Code` 列。
+- Excel 模式：逐行 `Shop Code`，或用 `--shop-code` 指定单店批次。
+- 两者冲突时阻断。
+- 对照 DEC-0020 的 26 店执行范围和内部店铺档案。
+- 缺运行档案时进入 `runtime_store_profile_pending`，不能猜测 cipher、币种或仓库。
+
+## 飞书连接器
+
+生产连接器使用飞书服务端 Open API，不使用个人 `lark-cli`：
+
+- 应用凭据只存在控制面密钥库。
+- 使用租户 Token 读取配置表。
+- 分页读取后保存 `record_id`、字段和修改时间。
+- `record_id + row_sha256 + workflow_version` 幂等。
+- 只处理明确标注 `待执行` 的行。
+- 写回只允许状态、审批人、计划哈希、商品 ID、tap、错误码和完成时间。
+- 写请求不自动重试；结果未知进入 `FEISHU_WRITE_OUTCOME_UNKNOWN`，先读取确认。
+
+## 凭证服务
+
+成员电脑不接收 TikTok/TAP 长期凭证：
+
+```text
+成员电脑 → 系统业务 API → 控制面 Token 服务 → Provider
+```
+
+- app secret、refresh token 只进入 DPAPI/KMS。
+- access token 集中缓存，按账号隔离。
+- 数据库 lease 保证同账号只有一个刷新者。
+- 刷新后版本号单调递增并原子发布。
+- 401 由 Token 服务统一刷新一次，Worker 不各自刷新。
+- 轮换先只读验证，再原子切换；旧版本短期保留用于回滚。
+- 客户端只能获得短期 access token，不能读取 refresh token。
+
+控制面数据库只保存 Provider 账号哈希、版本、加密库 secret 名、回滚引用和刷新
+租约，不保存 Token 或 refresh token。普通轮换和回滚都发布新版本，版本只增
+不回退；回滚窗口到期后清除引用并删除旧密文。
+
+## 持久化与单次写回
+
+- `workflow_platform.request/approval/request_event` 保存不可变请求绑定、一次审批
+  和追加式状态审计。
+- `workflow_platform.result_outbox/result_outbox_event` 按 `record_id` 保存写回任务，
+  每项最多一次外部尝试；租约丢失或传输未知进入 `outcome_unknown`。未知项只允许
+  读取目标确认，不能重新投递。
+- 普通输出只存白名单状态字段。Tap、Approval Link 等瞬态输出在发送时由加密结果
+  引用加载，不进入普通数据库列或日志。
+- `workflow_platform.credential_state/credential_version_event` 保存版本、刷新租约、
+  回滚窗口和追加式版本审计；实际访问/刷新 Token 仍在 DPAPI/KMS。
+
+## 命令入口
+
+固定命令只开放请求生命周期，不开放任意命令执行：
+
+```text
+npm run workflow-platform -- status
+npm run workflow-platform -- create --request-file=<json> --actor-id=<uuid>
+npm run workflow-platform -- submit --request-id=<uuid> --actor-id=<uuid>
+npm run workflow-platform -- approve --request-id=<uuid> --approver-id=<uuid>
+```
+
+`status` 只返回请求身份、策略、状态和审计标识，不返回 payload/result。`create`
+只能生成标准目录已登记的请求；`submit` 对无审批节点直接排队，对关键节点/异常进入
+待审批；`approve` 由任意 active member 批准一次。命令不提供 `claim`、`execute`
+或重试入口。
+
+## 状态
+
+```text
+draft
+→ awaiting_approval
+→ approved
+→ queued
+→ running
+→ succeeded | blocked | outcome_unknown
+```
+
+任意活跃成员一人批准即可，允许本人批准。计划对象、参数或哈希变化后，旧批准失效。
+
+审批只用于关键节点和异常处理。日报、分析、查询、诊断、内部报表和本地制品按下达
+指令直接进入队列，不经过 `awaiting_approval`。这样只读任务和正常流程步骤不会增加
+审批工作量。
+
+正常指令范围内的流程步骤也自动执行。审批集中在关键节点和异常处理：
+
+- 关键节点：最终提交上架/激活、删除、停用、范围外或大批量变更。
+- 异常处理：`outcome_unknown`、映射或档案冲突、合作/Region/Cipher 不唯一、失败项
+  补跑、关键价格或库存异常。
+- 正常范围内的图片处理、草稿创建、字段填充和 TAP 链接生成不审批。
+- 异常审批同样只需任意活跃成员一人批准，本人可以批准。
+
+## 验收
+
+- Excel 与飞书同一业务行生成相同标准字段和计划哈希。
+- 原迁移包业务规则回归测试保持一致。
+- 凭据字段无法进入请求、计划、结果或飞书写回。
+- 任意一人批准一次后执行。
+- 单次发送，官方回读，超时进入 `outcome_unknown`。
+- 飞书分页、record 快照哈希、幂等更新和结果未知不重发。
+- 并发 Token 刷新只有一个赢家，其他消费者读取同一新版本。
+- 样例验证输入不得进入生产请求。

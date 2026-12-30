@@ -86,6 +86,10 @@ try {
         [pscustomobject]@{
             layer = 'observability_platform'
             path = Join-Path $ProjectRoot 'observability-platform\migrations'
+        },
+        [pscustomobject]@{
+            layer = 'workflow_platform'
+            path = Join-Path $ProjectRoot 'workflow-platform\migrations'
         }
     )
     $migrations = @(

@@ -16,6 +16,12 @@ const LEGACY_IMPORT_ROOT = path.resolve(
   '..',
   'tiktok-shop-workflow-imports',
 );
+const LEGACY_RULE_MANIFEST_PATH = path.join(
+  projectRoot,
+  'config',
+  'workflow-platform',
+  'legacy-rule-sources.json',
+);
 const FORBIDDEN_RESULT_KEY =
   /^(?:access_?token|refresh_?token|token|app_?secret|customer_?secret|secret|password|cookie|authorization|credential|credentials)$/i;
 
@@ -122,6 +128,67 @@ function canonicalJson(value) {
   return JSON.stringify(value);
 }
 
+export async function verifyLegacyWorkflowRules(
+  workflowCode,
+  {
+    packageRoot,
+    manifestPath = LEGACY_RULE_MANIFEST_PATH,
+  },
+) {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const workflow = manifest?.workflows?.[workflowCode];
+  if (
+    manifest?.schema_version !== 'legacy-workflow-rule-lock.v1'
+    || !plainObject(workflow)
+    || typeof workflow.rule_version !== 'string'
+    || !Array.isArray(workflow.files)
+    || workflow.files.length === 0
+  ) {
+    throw new Error('Legacy workflow rule lock manifest invalid');
+  }
+  const resolvedPackageRoot = path.resolve(packageRoot);
+  const verifiedFiles = [];
+  for (const file of workflow.files) {
+    if (
+      !plainObject(file)
+      || typeof file.path !== 'string'
+      || path.isAbsolute(file.path)
+      || path.basename(file.path) !== file.path
+      || !Number.isSafeInteger(file.bytes)
+      || file.bytes < 1
+      || typeof file.sha256 !== 'string'
+      || !/^[0-9a-f]{64}$/.test(file.sha256)
+    ) {
+      throw new Error('Legacy workflow rule lock file entry invalid');
+    }
+    const target = path.join(resolvedPackageRoot, file.path);
+    const stat = await fsp.lstat(target);
+    if (
+      stat.isSymbolicLink()
+      || !stat.isFile()
+      || stat.size !== file.bytes
+      || (await sha256File(target)) !== file.sha256
+    ) {
+      const error = new Error(
+        `Legacy workflow rules changed without version: ${workflowCode}:${file.path}`,
+      );
+      error.code = 'LEGACY_WORKFLOW_RULES_CHANGED';
+      throw error;
+    }
+    verifiedFiles.push({
+      path: file.path,
+      bytes: file.bytes,
+      sha256: file.sha256,
+    });
+  }
+  return {
+    ok: true,
+    workflowCode,
+    ruleVersion: workflow.rule_version,
+    rulesSha256: sha256Bytes(Buffer.from(canonicalJson(verifiedFiles), 'utf8')),
+  };
+}
+
 function assertNoSensitiveKeys(value, location = 'result') {
   if (Array.isArray(value)) {
     value.forEach((child, index) => {
@@ -225,6 +292,7 @@ export async function runExternalWorkflow(command, {
   clock = () => new Date(),
   id = () => crypto.randomUUID(),
   executable = null,
+  ruleVerifier = verifyLegacyWorkflowRules,
 } = {}) {
   const { definition, workflow } = checkedWorkflow(command);
   const source = assertRequirementTablePath(sourceFile);
@@ -267,6 +335,12 @@ export async function runExternalWorkflow(command, {
   if (packageStat.isSymbolicLink() || !packageStat.isDirectory()) {
     throw new Error('External workflow package root invalid');
   }
+  const ruleLock = await ruleVerifier(definition.workflowCode, {
+    packageRoot,
+  });
+  if (!plainObject(ruleLock) || ruleLock.ok !== true) {
+    throw new Error('Legacy workflow rule verification failed');
+  }
   const request = {
     schema_version: 'external-workflow-request.v1',
     command,
@@ -274,6 +348,8 @@ export async function runExternalWorkflow(command, {
     source_file: `input/${inputName}`,
     source_package_root: packageRoot,
     store_scope: workflow.store_scope ?? null,
+    rule_version: ruleLock.ruleVersion,
+    rule_sha256: ruleLock.rulesSha256,
     input_sha256: inputSha256,
     options: plainObject(options) ? options : {},
     generated_at: now.toISOString(),
@@ -352,6 +428,8 @@ export async function runExternalWorkflow(command, {
     resultPath: outputPath,
     resultSha256,
     inputSha256,
+    ruleVersion: ruleLock.ruleVersion,
+    ruleSha256: ruleLock.rulesSha256,
     summary: structuredClone(result.summary),
     externalWrites: 0,
     executionAuthority: 'none',

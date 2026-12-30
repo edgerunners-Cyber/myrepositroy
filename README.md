@@ -39,6 +39,7 @@ npm run engineering:soak
 npm run ads:workflow:postgres-smoke
 npm run control-plane:status
 npm run scheduling-platform:status
+npm run workflow-platform -- --help
 ```
 
 数据库迁移使用隐藏凭据库：

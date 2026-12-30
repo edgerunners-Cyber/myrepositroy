@@ -1,0 +1,52 @@
+{
+  "schema_version": "legacy-workflow-rule-lock.v1",
+  "workflows": {
+    "auto_listing": {
+      "rule_version": "legacy-listing-20261217",
+      "source_project_ref": "tiktok-shop-workflow-imports/TikTokShop-智能上架引擎-20261217/TikTokShop-上架流程包",
+      "files": [
+        {
+          "path": "feishu-bitable-自动同步.py",
+          "bytes": 30108,
+          "sha256": "883fb318edd1345a9079f9d76d6f3a0c0011432a04fb6a9a1ee12e5bdcb3d49b"
+        },
+        {
+          "path": "tiktokshop-自动上架.py",
+          "bytes": 86494,
+          "sha256": "df0ffad8bfa859e3a270c3078db4a6ca172e8a1af524e4a2cac3d5335fb4de1f"
+        },
+        {
+          "path": "image_preprocess.py",
+          "bytes": 5018,
+          "sha256": "27ebfda77f2dea38f46e49c76fbfb918981e6e442cbe717242a1a27ecb8fa779"
+        },
+        {
+          "path": "_category_attrs_cache.json",
+          "bytes": 8699,
+          "sha256": "169efb40ad04a6d472979e69ece071e8cb596282c1b8677dcc132d34afcfc935"
+        },
+        {
+          "path": "_category_tree_cache.json",
+          "bytes": 385208,
+          "sha256": "b80bf5dec2142e12f373d3b744bb29b4ebb236840ab3da1f67da07aa9da91307"
+        }
+      ]
+    },
+    "tap_link_export": {
+      "rule_version": "legacy-tap-links-20261218",
+      "source_project_ref": "tiktok-shop-workflow-imports/TAP佣金链接-迁移包-20261218/TAP佣金链接-迁移包-20261218",
+      "files": [
+        {
+          "path": "tiktokshop-佣金链接.py",
+          "bytes": 33451,
+          "sha256": "391ce76eb103d0e4792ba7220520f3f3aad4842f7a0c398d5ade3ab96118dc6e"
+        },
+        {
+          "path": "tap-回填飞书.py",
+          "bytes": 3698,
+          "sha256": "450290ef740f3ada0e545b374e374c62e2b36fe727dbe90b8960fd92cfb15ded"
+        }
+      ]
+    }
+  }
+}

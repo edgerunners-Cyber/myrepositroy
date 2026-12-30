@@ -6,6 +6,7 @@ import test from 'node:test';
 import {
   assertRequirementTablePath,
   runExternalWorkflow,
+  verifyLegacyWorkflowRules,
   validateExternalWorkflowResult,
 } from '../tool-factory/external-workflow-runtime.mjs';
 import { main as toolWorkflowsMain } from '../scripts/tool-workflows.mjs';
@@ -72,6 +73,11 @@ test('external workflow runner stages input, passes approved scope, and returns 
       bridgePath: fake.bridge,
       timeoutMs: 10_000,
     },
+    ruleVerifier: async () => ({
+      ok: true,
+      ruleVersion: 'test-rule-v1',
+      rulesSha256: 'a'.repeat(64),
+    }),
     id: () => `run-0000000${++nextId}`,
     clock: () => new Date('2026-12-30T08:00:00.000Z'),
   });
@@ -82,6 +88,7 @@ test('external workflow runner stages input, passes approved scope, and returns 
   assert.equal(result.summary.options.shop_code, 'CNSGCBCPLLCV');
   assert.equal(result.summary.staged_relative, 'input/listing.xlsx');
   assert.equal(result.summary.proxy_disabled, true);
+  assert.equal(result.ruleVersion, 'test-rule-v1');
   assert.match(result.inputSha256, /^[0-9a-f]{64}$/);
   assert.equal(fs.existsSync(result.resultPath), true);
 });
@@ -99,6 +106,11 @@ test('external workflow runner rejects sensitive output fields', async (t) => {
         bridgePath: fake.bridge,
         timeoutMs: 10_000,
       },
+      ruleVerifier: async () => ({
+        ok: true,
+        ruleVersion: 'test-rule-v1',
+        rulesSha256: 'a'.repeat(64),
+      }),
       id: () => 'run-forbidden-001',
       clock: () => new Date('2026-12-30T08:00:00.000Z'),
     }),
@@ -119,6 +131,11 @@ test('external workflow runner fails closed on bridge failure and bad extensions
         bridgePath: fake.bridge,
         timeoutMs: 10_000,
       },
+      ruleVerifier: async () => ({
+        ok: true,
+        ruleVersion: 'test-rule-v1',
+        rulesSha256: 'a'.repeat(64),
+      }),
       id: () => 'run-failing-001',
       clock: () => new Date('2026-12-30T08:00:00.000Z'),
     }),
@@ -175,6 +192,41 @@ test('bundled migration samples are rejected as business requirement inputs', ()
         'D:\\codex\\projects\\tiktok-shop-workflow-imports',
     }),
     path.resolve('D:\\codex\\uploads\\requirement.xlsx'),
+  );
+});
+
+test('legacy rule lock accepts exact source and rejects silent change', async (t) => {
+  const fake = fixture(t);
+  const ruleFile = path.join(fake.packageRoot, 'rules.py');
+  fs.writeFileSync(ruleFile, 'RULE = 1\n');
+  const bytes = fs.statSync(ruleFile).size;
+  const sha256 = (await import('node:crypto'))
+    .createHash('sha256')
+    .update(fs.readFileSync(ruleFile))
+    .digest('hex');
+  const manifestPath = path.join(fake.root, 'rules.json');
+  fs.writeFileSync(manifestPath, JSON.stringify({
+    schema_version: 'legacy-workflow-rule-lock.v1',
+    workflows: {
+      auto_listing: {
+        rule_version: 'test-rule-v1',
+        files: [{ path: 'rules.py', bytes, sha256 }],
+      },
+    },
+  }));
+  const verified = await verifyLegacyWorkflowRules('auto_listing', {
+    packageRoot: fake.packageRoot,
+    manifestPath,
+  });
+  assert.equal(verified.ok, true);
+  assert.equal(verified.ruleVersion, 'test-rule-v1');
+  fs.writeFileSync(ruleFile, 'RULE = 2\n');
+  await assert.rejects(
+    () => verifyLegacyWorkflowRules('auto_listing', {
+      packageRoot: fake.packageRoot,
+      manifestPath,
+    }),
+    (error) => error?.code === 'LEGACY_WORKFLOW_RULES_CHANGED',
   );
 });
 
