@@ -90,12 +90,8 @@ test('multistore daily brief separates regions and never reports pending stores 
   assert.match(markdown, /SGD 1,234\.50/u);
   assert.match(markdown, /\+23\.4%/u);
   assert.match(markdown, /成交趋势：/u);
-  assert.match(markdown, /<details>/u);
-  assert.match(
-    markdown,
-    /<summary><strong>Beauty with you<\/strong>｜SG｜CNSGCBCPLLCV｜支付 GMV \+23\.4%｜点击展开分析<\/summary>/u,
-  );
-  assert.equal((markdown.match(/<details>/gu) ?? []).length, 1);
+  assert.match(markdown, /### Beauty with you｜SG｜`CNSGCBCPLLCV`/u);
+  assert.doesNotMatch(markdown, /<details>|<summary>|点击展开分析/u);
   assert.match(markdown, /峰值与连续性：峰值日 2026-12-25/u);
   assert.match(markdown, /有 5 天零支付/u);
   assert.match(markdown, /订单状态：近 7 天 待发货 2/u);
