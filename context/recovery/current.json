@@ -2,41 +2,41 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
   "status": "engineering-verified",
-  "objective": "Operate all ready listing and TAP tools across their fully authorized and runtime-ready required stores.",
-  "phase": "fifteen-required-stores-ready-boostware-selections-audited",
+  "objective": "Operate fully ready listing and TAP workflows across all required stores with audited runtime profiles, batch intake and repaired database migrations.",
+  "phase": "all-required-stores-ready-migrations-repaired",
   "completed": [
     "All nine workflow tools are ready and both one-minute workers are registry-gated",
-    "All 15 stores required by current tools are authorized",
-    "All 15 required stores now have complete currency and warehouse runtime profiles",
-    "Global Edit Lab selected official Boostware SG candidate 7327903513727305474",
-    "JOYRUQO selected official BOOSTWARE SG candidate 7610979290595755796",
-    "Polaris Jewelry selected official BOOSTWARE SG candidate 7613962177678231303",
-    "Each selection is temporary and recorded in append-only warehouse selection audit with operator, reason and candidate snapshot hash",
-    "Warehouse override provenance is preserved by subsequent authorization registry upserts",
-    "TAP intake, exact plan queueing and TAP worker execution are connected",
-    "No real business input table has been submitted"
+    "All 15 required stores are authorized and have complete currency and warehouse runtime profiles",
+    "Global Edit Lab, JOYRUQO and Polaris Jewelry use explicit audited Boostware SG selections",
+    "All nine tools report 15/15 operational readiness",
+    "TAP intake bridges a real pid file through fixed planning, authorized-store filtering and idempotent queue submission",
+    "Temporary TAP intake preview produced one exact request and zero external writes; preview artifacts were removed",
+    "Full postgres:migrate now succeeds after skipping exact recorded historical file versions",
+    "Migration 065 archived 10 item and 4 balance older exact duplicates without deletion",
+    "All four WMS hash unique indexes now exist and active duplicate count is zero",
+    "No real listing or TAP business requirement table has been submitted"
   ],
   "pending": [
-    "Receive and process a real TAP pid file or listing requirement table",
-    "Replace temporary warehouse choices only through a new explicit audited selection"
+    "Receive a real TAP pid file or listing requirement table for business execution",
+    "Replace a temporary warehouse choice only through a new explicit audited selection"
   ],
   "verification": [
-    "verify:release passed: 773 tests, 772 passed, one skipped, zero failed",
-    "listing readiness reports authorizationComplete true, operationalReady true, readyStores 15 and pendingStores 0",
-    "all nine tools report 15/15 ready stores",
-    "three warehouse selection audit events exist and profiles show official_boostware provenance",
-    "external writes remain zero"
+    "verify:release passed: 775 tests, 774 passed, one skipped, zero failed",
+    "full postgres:migrate completed successfully with 065 applied and 027 skipped as already recorded",
+    "WMS active duplicates are zero and all four hash indexes are present",
+    "all nine tools report 15/15 ready stores and authorizationComplete true",
+    "external business writes remain zero"
   ],
   "agent_status": [
     "Listing and TAP workers remain ready and registry-gated",
     "No business request table has been submitted",
-    "All required-store blockers are cleared"
+    "Configuration and migration blockers are cleared"
   ],
   "blockers": [
     "No real TAP pid file or listing requirement table has been submitted"
   ],
-  "next_action": "Keep workers running, remove the need for further configuration work, and process a real requirement table through exact plans when supplied.",
-  "updated_at": "2026-12-31T06:38:50.631Z",
-  "latest_commit": "4a1f563b88790b1dcd349425c1e8558976d795b7",
-  "integrity_sha256": "2a702d4d73f05db1ac4f30eb14a54130fa3d9e442386286b6a2adf4209d85f57"
+  "next_action": "Wait for real business input, then create exact plans through the governed intake and let the ready workers execute them.",
+  "updated_at": "2026-12-31T06:43:51.401Z",
+  "latest_commit": "60734b688a4ea6e0939321fce4e3306cd6188c38",
+  "integrity_sha256": "87328ebb88f2fc3752c5c41c300aa83923c6c3abba435232bc28776375034e2d"
 }
