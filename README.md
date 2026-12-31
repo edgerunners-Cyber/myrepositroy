@@ -81,6 +81,8 @@ npm run postgres:migrate
   本品事实重写、单人审批和仅文本字段 LISTING 局部更新。
 - SG 全量链接优化可用官方市场热销榜按一级类目构建同类爆款蓝图，再由
   DeepSeek 和事实规则生成候选；SG 不支持 `search_terms`，只更新标题和描述。
+- 每次新优化轮次传入新的 `--round-id`，系统会重新读取官方热销榜；同一轮内
+  同店同类目的蓝图冻结，旧轮实验与测量不得混算。
 - Agent：4 个只读提案 Agent + 16 个确定性 Capability Agent、22 个固定
   capability；功能 Agent 只能执行登记 capability 和固定 handler，无自由选工具、
   审批、外写或凭据权。

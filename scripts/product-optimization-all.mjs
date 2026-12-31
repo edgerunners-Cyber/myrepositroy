@@ -29,6 +29,10 @@ import {
   OptimizationReviewService,
 } from '../workflow-platform/optimization-review-service.mjs';
 import {
+  OptimizationExperimentService,
+  validateOptimizationRoundId,
+} from '../workflow-platform/optimization-experiment-service.mjs';
+import {
   createProductOptimizationExecutors,
 } from '../workflow-platform/product-optimization-executor.mjs';
 import {
@@ -51,7 +55,7 @@ const STORES = Object.freeze([
   'SGSGLCFVLL93',
   'SGSGLCJVLL6X',
 ]);
-const BATCH_ID = 'product-optimization-active-four-sg-20261231-v2';
+const LEGACY_ROUND_ID = 'product-optimization-active-four-sg-20261231-v2';
 const OWNER_SUBJECT = 'local-owner-27896';
 const DEEPSEEK_ENDPOINT = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-chat';
@@ -272,6 +276,21 @@ function mergeEvidenceMaps(chunks) {
   return { suggestion, seo, diagnosis };
 }
 
+function listingBodyFromProductDetail(productDetail) {
+  return {
+    save_mode: 'LISTING',
+    ...(productDetail.title
+      ? { title: productDetail.title }
+      : {}),
+    ...(productDetail.description
+      ? { description: productDetail.description }
+      : {}),
+    ...(productDetail.searchTerms?.length
+      ? { search_terms: productDetail.searchTerms }
+      : {}),
+  };
+}
+
 function gmvSignal(range) {
   const values = String(range ?? '').match(/\d+(?:\.\d+)?/gu) ?? [];
   const first = Number(values[0]);
@@ -283,6 +302,7 @@ async function buildBestsellerProfiles({
   storeCode,
   categoryIds,
   ownShopIds,
+  persistProfile = null,
 }) {
   const profiles = new Map();
   const date = new Date(Date.now() - 24 * 60 * 60 * 1000)
@@ -324,15 +344,28 @@ async function buildBestsellerProfiles({
       continue;
     }
     try {
-      profiles.set(
+      const profile = buildExternalProductStyleProfile({
+        references,
+        market: 'SG',
         categoryId,
-        buildExternalProductStyleProfile({
-          references,
-          market: 'SG',
+        signalType: 'tiktok-official-bestselling-7d',
+      });
+      const frozen = persistProfile
+        ? await persistProfile({
           categoryId,
+          profile,
+          referenceDate: bestsellers.date,
+          timeSlot: bestsellers.timeSlot,
+          currency: bestsellers.currency,
           signalType: 'tiktok-official-bestselling-7d',
-        }),
-      );
+        })
+        : {
+          profile,
+          snapshotId: null,
+          duplicate: false,
+          driftDetected: false,
+        };
+      profiles.set(categoryId, frozen);
     } catch {
       profiles.set(categoryId, null);
     }
@@ -640,6 +673,10 @@ async function main() {
   if (execute && !userAuthorized) {
     throw new Error('Execution requires --user-authorized');
   }
+  const roundId = validateOptimizationRoundId(
+    optionValue('round-id', LEGACY_ROUND_ID),
+  );
+  const newRound = roundId !== LEGACY_ROUND_ID;
   const limit = optionValue('limit')
     ? checkedInteger(optionValue('limit'), 'limit', 1, 10_000)
     : null;
@@ -673,24 +710,35 @@ async function main() {
   const ownShopIds = new Set((await pool.query(
     `SELECT shop_id
        FROM workflow_platform.shop_authorization_profile
-      WHERE shop_code = ANY($1::text[])
-        AND credential_status = 'authorized'`,
-    [selectedStores],
+      WHERE credential_status = 'authorized'`,
   )).rows.map((row) => row.shop_id));
-  const acceptedProducts = new Set((await pool.query(
-    `SELECT shop_code || ':' || (plan->'toolPlan'->>'productId') AS key
-       FROM workflow_platform.request
-      WHERE workflow_code = 'product_link_optimization'
+  const protectedProducts = new Set((await pool.query(
+    `SELECT r.shop_code || ':' || (r.plan->'toolPlan'->>'productId') AS key
+       FROM workflow_platform.request r
+       LEFT JOIN workflow_platform.optimization_review review
+         ON review.request_id = r.request_id
+       LEFT JOIN workflow_platform.optimization_experiment experiment
+         ON experiment.request_id = r.request_id
+      WHERE r.workflow_code = 'product_link_optimization'
         AND (
-          state = 'succeeded'
+          starts_with(r.source_ref, $1 || ':')
+          OR r.state IN ('blocked', 'outcome_unknown')
           OR (
-            state = 'outcome_unknown'
-            AND result->>'send_kind' = 'accepted'
-            AND (result->>'send_api_code') = '0'
-            AND result->>'submission_state' = 'accepted'
+            experiment.request_id IS NOT NULL
+            AND NOT (
+              experiment.state = 'closed'
+              AND experiment.outcome IN ('no_effect', 'worse')
+            )
+          )
+          OR (
+            review.state IN ('pending', 'published')
+            AND experiment.request_id IS NULL
           )
         )`,
+    [roundId],
   )).rows.map((row) => row.key));
+  const experiments = new OptimizationExperimentService({ pool });
+  const activeExperimentProducts = await experiments.activeProductKeys();
   let ownerId = null;
   let requests = null;
   let runtime = null;
@@ -716,8 +764,11 @@ async function main() {
   const summary = {
     ok: true,
     mode: execute ? 'execute' : 'dry_run',
-    batchId: BATCH_ID,
+    roundId,
+    newRound,
     stores: [],
+    referenceSnapshotsFrozen: 0,
+    referenceDriftDetected: 0,
     totalActiveProducts: 0,
     readyProducts: 0,
     noSafeCandidate: 0,
@@ -737,7 +788,10 @@ async function main() {
   for (const storeCode of selectedStores) {
     const inventory = await listActiveProducts(pool, storeCode);
     const availableProducts = inventory.products.filter(
-      (item) => !acceptedProducts.has(`${storeCode}:${item.id}`),
+      (item) => (
+        !protectedProducts.has(`${storeCode}:${item.id}`)
+        && !activeExperimentProducts.has(`${storeCode}:${item.id}`)
+      ),
     );
     const products = availableProducts.slice(
       offset,
@@ -765,6 +819,7 @@ async function main() {
     process.stderr.write(
       `${JSON.stringify({ progress: 'store_start', storeCode, active: inventory.products.length, processing: products.length })}\n`,
     );
+    const referenceProfileCache = new Map();
     for (let start = 0; start < products.length; start += 20) {
       const chunk = products.slice(start, start + 20).map((item) => item.id);
       let combined;
@@ -810,13 +865,33 @@ async function main() {
       const categoryIds = [...new Set(evaluated
         .filter((item) => item.ok && item.productDetail.levelOneCategoryId)
         .map((item) => item.productDetail.levelOneCategoryId))];
-      let referenceProfiles;
+      const missingCategoryIds = categoryIds.filter(
+        (categoryId) => !referenceProfileCache.has(categoryId),
+      );
+      let fetchedReferenceProfiles = new Map();
       try {
-        referenceProfiles = await buildBestsellerProfiles({
+        fetchedReferenceProfiles = await buildBestsellerProfiles({
           api,
           storeCode,
-          categoryIds,
+          categoryIds: missingCategoryIds,
           ownShopIds,
+          persistProfile: execute
+            ? async (snapshot) => {
+              const frozen = await experiments.freezeReference({
+                roundId,
+                storeCode,
+                market: 'SG',
+                ...snapshot,
+              });
+              if (!frozen.duplicate) {
+                summary.referenceSnapshotsFrozen += 1;
+              }
+              if (frozen.driftDetected) {
+                summary.referenceDriftDetected += 1;
+              }
+              return frozen;
+            }
+            : null,
         });
       } catch (error) {
         storeSummary.failures.push({
@@ -826,12 +901,26 @@ async function main() {
             .replace(/\s+/gu, ' ')
             .slice(0, 220),
         });
-        referenceProfiles = new Map();
+        fetchedReferenceProfiles = new Map();
       }
+      for (const categoryId of missingCategoryIds) {
+        referenceProfileCache.set(
+          categoryId,
+          fetchedReferenceProfiles.get(categoryId) ?? null,
+        );
+      }
+      const referenceProfiles = new Map(
+        categoryIds.map((categoryId) => [
+          categoryId,
+          referenceProfileCache.get(categoryId) ?? null,
+        ]),
+      );
       for (const item of evaluated) {
-        item.referenceProfile = item.ok
-          ? referenceProfiles.get(item.productDetail.levelOneCategoryId) ?? null
+        const reference = item.ok
+          ? referenceProfiles.get(item.productDetail.levelOneCategoryId)
           : null;
+        item.referenceProfile = reference?.profile ?? null;
+        item.referenceSnapshotId = reference?.snapshotId ?? null;
       }
       const needsModel = evaluated.filter(
         (item) => item.ok && item.referenceProfile,
@@ -907,6 +996,7 @@ async function main() {
         (item) => (
           item.ok
           && item.referenceProfile
+          && (!execute || item.referenceSnapshotId)
           && item.proposal.recommended.readyToPublish
         ),
       );
@@ -914,6 +1004,7 @@ async function main() {
         (item) => (
           !item.ok
           || !item.referenceProfile
+          || (execute && !item.referenceSnapshotId)
           || !item.proposal.recommended.readyToPublish
         ),
       );
@@ -941,7 +1032,9 @@ async function main() {
             ? item.errorCode
             : (!item.referenceProfile
               ? 'NO_EXTERNAL_BESTSELLER_REFERENCE'
-              : 'NO_SAFE_OPTIMIZATION_CANDIDATE'),
+              : (execute && !item.referenceSnapshotId
+                ? 'ROUND_REFERENCE_SNAPSHOT_MISSING'
+                : 'NO_SAFE_OPTIMIZATION_CANDIDATE')),
           changedFields: item.ok
             ? item.proposal.recommended.changedFields
             : [],
@@ -971,7 +1064,7 @@ async function main() {
           storeCode,
         });
         const idempotencyKey = sha256Json({
-          batchId: BATCH_ID,
+          roundId,
           shopCode: storeCode,
           productId: item.productId,
           nodeCode: 'listing.optimization.publish',
@@ -982,11 +1075,11 @@ async function main() {
             node_code: 'listing.optimization.publish',
             source: {
               kind: 'internal_command',
-              source_ref: `${BATCH_ID}:${storeCode}:${item.productId}`,
+              source_ref: `${roundId}:${storeCode}:${item.productId}`,
               row_sha256: proposal.proposalSha256,
-              mapping_version: 'product-optimization-all-v1',
+              mapping_version: 'product-optimization-all-v2',
             },
-            rule_version: 'DEC-0023-v1',
+            rule_version: newRound ? 'DEC-0026-v1' : 'DEC-0023-v1',
             shop_code: storeCode,
             payload: proposal,
             idempotency_key: idempotencyKey,
@@ -1000,6 +1093,29 @@ async function main() {
         } else {
           storeSummary.created += 1;
           summary.created += 1;
+        }
+        let experiment;
+        try {
+          experiment = await experiments.startExperiment({
+            roundId,
+            storeCode,
+            productId: item.productId,
+            requestId: created.requestId,
+            snapshotId: item.referenceSnapshotId,
+            proposalSha256: proposal.proposalSha256,
+            beforeBody: listingBodyFromProductDetail(item.productDetail),
+            proposedBody: plan.toolPlan.body,
+          });
+        } catch (error) {
+          const failure = {
+            stage: 'experiment_binding',
+            productId: item.productId,
+            errorCode: error?.code ?? error?.message
+              ?? 'OPTIMIZATION_EXPERIMENT_BIND_FAILED',
+          };
+          storeSummary.failures.push(failure);
+          summary.failures.push(failure);
+          continue;
         }
         let current = await requests.getRequest(created.requestId);
         if (current.state === 'draft') {
@@ -1017,6 +1133,45 @@ async function main() {
           summary.approvedAndQueued += 1;
           current = await requests.getRequest(created.requestId);
         }
+        const settleExperiment = async (requestState, result) => {
+          try {
+            if (requestState === 'blocked') {
+              await experiments.markBlocked({
+                experimentId: experiment.experimentId,
+              });
+            } else if (requestState === 'succeeded') {
+              if (
+                result?.publication_state === 'published'
+                && result?.platform_review_pending !== true
+              ) {
+                await experiments.markMonitoring({
+                  experimentId: experiment.experimentId,
+                });
+              } else {
+                await experiments.markSubmitted({
+                  experimentId: experiment.experimentId,
+                });
+              }
+            } else if (
+              requestState === 'outcome_unknown'
+              && result?.send_kind === 'accepted'
+              && result?.submission_state === 'accepted'
+            ) {
+              await experiments.markSubmitted({
+                experimentId: experiment.experimentId,
+              });
+            }
+          } catch (error) {
+            const failure = {
+              stage: 'experiment_state',
+              productId: item.productId,
+              errorCode: error?.code ?? error?.message
+                ?? 'OPTIMIZATION_EXPERIMENT_STATE_FAILED',
+            };
+            storeSummary.failures.push(failure);
+            summary.failures.push(failure);
+          }
+        };
         if (current.state === 'queued') {
           await sleep(260);
           const executed = await runtime.executeNext({
@@ -1032,6 +1187,7 @@ async function main() {
           }
           const terminal = await requests.getRequest(executed.requestId);
           if (executed.state === 'succeeded') {
+            await settleExperiment('succeeded', terminal.result);
             storeSummary.succeeded += 1;
             summary.succeeded += 1;
             summary.externalWrites += 1;
@@ -1040,13 +1196,16 @@ async function main() {
               summary.pendingReview += 1;
             }
           } else if (executed.state === 'blocked') {
+            await settleExperiment('blocked', terminal.result);
             storeSummary.blocked += 1;
             summary.blocked += 1;
           } else {
+            await settleExperiment('outcome_unknown', terminal.result);
             storeSummary.outcomeUnknown += 1;
             summary.outcomeUnknown += 1;
           }
         } else if (current.state === 'succeeded') {
+          await settleExperiment('succeeded', current.result);
           storeSummary.succeeded += 1;
           summary.succeeded += 1;
           if (current.result?.platform_review_pending === true) {
@@ -1054,9 +1213,11 @@ async function main() {
             summary.pendingReview += 1;
           }
         } else if (current.state === 'blocked') {
+          await settleExperiment('blocked', current.result);
           storeSummary.blocked += 1;
           summary.blocked += 1;
         } else if (current.state === 'outcome_unknown') {
+          await settleExperiment('outcome_unknown', current.result);
           storeSummary.outcomeUnknown += 1;
           summary.outcomeUnknown += 1;
         }

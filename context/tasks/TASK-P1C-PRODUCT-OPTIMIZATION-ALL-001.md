@@ -7,6 +7,7 @@ priority: P1C-engineering
 decision_files:
   - context/decisions/DEC-0023-product-link-optimization-tool.md
   - context/decisions/DEC-0025-official-market-bestseller-optimization.md
+  - context/decisions/DEC-0026-round-fresh-optimization-blueprints.md
 ---
 
 # 范围
@@ -30,6 +31,10 @@ decision_files:
 - 652 个商品被平台受理并进入只读审核跟踪。
 - 1 个商品被平台硬阻断：`1731447933702997136`，现有万色东莞仓不支持该品类
   CN→SG，不自动修改库存/仓库。
+- 每轮使用独立 `round_id`；同轮首次取得的官方榜单蓝图冻结，恢复执行不改图。
+- 新轮重新读取官方榜单，并通过不可变快照、商品实验和追加式测量表隔离历史数据。
+- 活跃实验、审核中商品、旧轮阻断/结果未知请求受到保护，不能在新轮自动重复写入。
+- 只有实验关闭且结果为 `no_effect` 或 `worse` 的商品进入下一轮候选。
 
 # 审核状态
 
@@ -41,3 +46,5 @@ decision_files:
 - 保持审核 Worker 运行，直到652条全部进入 `published` 或 `rejected/expired`。
 - 真正生效时间以官方页面值与新文案完全一致为准，7天效果监测从该时间开始。
 - 独立决定是否更改仓库后处理被阻断的1个商品，不能混入文案优化。
+- 为已发布商品建立 D0 基线和 D+7/D+14/D+21/D+30 测量，再决定保持、继续观察
+  或无效果重优化。
