@@ -20,6 +20,28 @@ const COLLECTORS = Object.freeze({
   'finance-details': 'scripts/collect-finance-details.mjs',
   'after-sales': 'scripts/collect-after-sales.mjs',
 });
+const COLLECTOR_STEP_NAMES = Object.freeze(Object.keys(COLLECTORS));
+
+function parseStepNames(raw) {
+  const names = String(raw ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  if (names.length === 0) {
+    throw new Error('--steps must contain at least one collector step');
+  }
+  const seen = new Set();
+  for (const name of names) {
+    if (!Object.hasOwn(COLLECTORS, name)) {
+      throw new Error(`Unsupported collector step: ${name}`);
+    }
+    if (seen.has(name)) {
+      throw new Error(`Duplicate collector step: ${name}`);
+    }
+    seen.add(name);
+  }
+  return names;
+}
 
 function requiredPositiveInteger(name, raw, maximum) {
   if (!/^\d+$/.test(String(raw ?? ''))) {
@@ -66,6 +88,7 @@ export function parseAllShopCollectionOptions(argv = []) {
     'concurrency',
     'orders-mode',
     'lookback-minutes',
+    'steps',
     'shop-id',
     'output',
     'step-timeout-minutes',
@@ -95,6 +118,9 @@ export function parseAllShopCollectionOptions(argv = []) {
         43_200,
       )
       : 1_440,
+    steps: values.has('steps')
+      ? parseStepNames(values.get('steps'))
+      : [...COLLECTOR_STEP_NAMES],
     shopId,
     output: values.get('output') ?? null,
     stepTimeoutMinutes: values.has('step-timeout-minutes')
@@ -143,6 +169,7 @@ export function buildCollectorSteps(
     ordersMode = 'auto',
     lookbackMinutes = 1_440,
     hasSuccessfulOrderCollection = false,
+    steps = COLLECTOR_STEP_NAMES,
   } = {},
 ) {
   if (!profile || !SHOP_ID.test(String(profile.shopId ?? ''))) {
@@ -153,6 +180,15 @@ export function buildCollectorSteps(
     ordersMode,
     hasSuccessfulOrderCollection,
   });
+  const selectedSteps = new Set(steps);
+  if (selectedSteps.size === 0) {
+    throw new Error('collector step selection must not be empty');
+  }
+  for (const name of selectedSteps) {
+    if (!Object.hasOwn(COLLECTORS, name)) {
+      throw new Error(`Unsupported collector step: ${name}`);
+    }
+  }
   return [
     {
       name: 'products',
@@ -186,7 +222,7 @@ export function buildCollectorSteps(
       script: COLLECTORS['after-sales'],
       args: [shopArgument],
     },
-  ];
+  ].filter((step) => selectedSteps.has(step.name));
 }
 
 function appendBounded(current, chunk) {
@@ -460,6 +496,7 @@ export async function runAllShopCollection(
       ordersMode: options.ordersMode,
       lookbackMinutes: options.lookbackMinutes,
       hasSuccessfulOrderCollection: successfulHistory.get(shop.shopId) === true,
+      steps: options.steps,
     }),
   ]));
   const results = new Array(shops.length);

@@ -132,6 +132,8 @@
     "shops:listing-readiness": "node scripts/listing-runtime-readiness.mjs",
     "shops:select-warehouse": "node scripts/select-shop-warehouse.mjs",
     "shops:collect:all": "node scripts/collect-all-shops.mjs",
+    "shops:collect:core": "node scripts/collect-all-shops.mjs --steps=orders,finance,finance-details,after-sales --orders-mode=auto",
+    "shops:collect:products": "node scripts/collect-all-shops.mjs --steps=products",
     "product-optimization": "node scripts/product-optimization.mjs",
     "product-optimization:all": "node scripts/product-optimization-all.mjs",
     "product-optimization:monitor": "node scripts/product-optimization-monitor.mjs",

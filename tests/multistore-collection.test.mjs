@@ -23,6 +23,13 @@ test('all-shop options default to bounded parallel full content sync', () => {
     concurrency: 3,
     ordersMode: 'auto',
     lookbackMinutes: 1_440,
+    steps: [
+      'products',
+      'orders',
+      'finance',
+      'finance-details',
+      'after-sales',
+    ],
     shopId: null,
     output: null,
     stepTimeoutMinutes: 120,
@@ -32,6 +39,7 @@ test('all-shop options default to bounded parallel full content sync', () => {
       '--concurrency=4',
       '--orders-mode', 'incremental',
       '--lookback-minutes=90',
+      '--steps=orders,finance',
       `--shop-id=${SHOP_ID}`,
       '--output=reports/custom-collection.json',
       '--step-timeout-minutes=30',
@@ -40,6 +48,7 @@ test('all-shop options default to bounded parallel full content sync', () => {
       concurrency: 4,
       ordersMode: 'incremental',
       lookbackMinutes: 90,
+      steps: ['orders', 'finance'],
       shopId: SHOP_ID,
       output: 'reports/custom-collection.json',
       stepTimeoutMinutes: 30,
@@ -60,6 +69,18 @@ test('all-shop options default to bounded parallel full content sync', () => {
   assert.throws(
     () => parseAllShopCollectionOptions(['--unknown=1']),
     /Unsupported option/u,
+  );
+  assert.throws(
+    () => parseAllShopCollectionOptions(['--steps=,']),
+    /at least one collector step/u,
+  );
+  assert.throws(
+    () => parseAllShopCollectionOptions(['--steps=orders,unknown']),
+    /Unsupported collector step: unknown/u,
+  );
+  assert.throws(
+    () => parseAllShopCollectionOptions(['--steps=orders,orders']),
+    /Duplicate collector step: orders/u,
   );
 });
 
@@ -111,6 +132,18 @@ test('collector plan isolates shop and picks baseline for a new store', () => {
     '--incremental',
     '--lookback-minutes=120',
   ]);
+
+  assert.deepEqual(
+    buildCollectorSteps(
+      { shopId: SHOP_ID },
+      {
+        ordersMode: 'incremental',
+        hasSuccessfulOrderCollection: true,
+        steps: ['finance', 'orders'],
+      },
+    ).map((step) => step.name),
+    ['orders', 'finance'],
+  );
 });
 
 test('report path is constrained to reports and produces JSON and Markdown siblings', () => {

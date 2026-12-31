@@ -31,7 +31,8 @@ $scripts = @(
     'scheduling-runtime-worker.mjs',
     'operator-api.mjs',
     'export-parquet.mjs',
-    'publish-system-update.mjs'
+    'publish-system-update.mjs',
+    'collect-all-shops.mjs'
 )
 foreach ($script in $scripts) {
     $scriptPath = Join-Path $projectRoot "scripts\$script"
@@ -199,6 +200,26 @@ $specifications = @(
         Description = 'Build one region-grouped daily brief covering every authorized store while distinguishing collected data from pending collection.'
     },
     [pscustomobject]@{
+        Name = 'TikTokShopMultiStoreCore30m'
+        Script = 'scripts\collect-all-shops.mjs'
+        Arguments = '--steps=orders,finance,finance-details,after-sales --orders-mode=auto --concurrency=3'
+        Trigger = New-ScheduledTaskTrigger `
+            -Once `
+            -At $maintenanceStart `
+            -RepetitionInterval (New-TimeSpan -Minutes 30) `
+            -ErrorAction Stop
+        Limit = New-TimeSpan -Minutes 25
+        Description = 'Refresh orders, finance, finance details and after-sales for every authorized ready store every 30 minutes with isolated store credentials.'
+    },
+    [pscustomobject]@{
+        Name = 'TikTokShopMultiStoreProductsDaily'
+        Script = 'scripts\collect-all-shops.mjs'
+        Arguments = '--steps=products --concurrency=3'
+        Trigger = New-ScheduledTaskTrigger -Daily -At $now.Date.AddHours(5).AddMinutes(45) -ErrorAction Stop
+        Limit = New-TimeSpan -Hours 2
+        Description = 'Refresh the complete product, SKU and inventory snapshot for every authorized ready store before the daily brief.'
+    },
+    [pscustomobject]@{
         Name = 'TikTokControlPlaneOperatorApi'
         Script = 'scripts\operator-api.mjs'
         Arguments = '--port=3210'
@@ -277,6 +298,8 @@ $continuouslyEnabledTaskNames = @(
     'TikTokTapLinkWorker1m',
     'TikTokListingWorkflowWorker1m',
     'TikTokMultiStoreDailyBriefDaily',
+    'TikTokShopMultiStoreCore30m',
+    'TikTokShopMultiStoreProductsDaily',
     'TikTokSchedulingRuntime1m',
     'TikTokSystemAutoPublish15m'
 )
@@ -291,7 +314,7 @@ foreach ($enabledTaskName in $continuouslyEnabledTaskNames) {
     }
 }
 
-$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokTapLinkWorker1m','TikTokListingWorkflowWorker1m','TikTokMultiStoreDailyBriefDaily','TikTokSchedulingRuntime1m','TikTokProductOptimizationMonitorDaily','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
+$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokTapLinkWorker1m','TikTokListingWorkflowWorker1m','TikTokMultiStoreDailyBriefDaily','TikTokShopMultiStoreCore30m','TikTokShopMultiStoreProductsDaily','TikTokSchedulingRuntime1m','TikTokProductOptimizationMonitorDaily','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
 
 $operatorTask = Get-ScheduledTask -TaskName 'TikTokControlPlaneOperatorApi' -ErrorAction Stop
 if ($operatorTask.State -ne 'Running') {
