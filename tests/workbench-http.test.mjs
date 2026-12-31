@@ -590,6 +590,19 @@ test('feature center and review modification routes merge workflow and Ads capab
         externalWrites: 0,
       };
     },
+    async approveAndDeployPlan(input) {
+      adsCalls.push({ type: 'deploy', input });
+      return {
+        planId: input.planId,
+        approvalId: 'approval-ad-001',
+        targetPlanId: input.planId,
+        execution: { state: 'verified', externalWriteAttempted: true },
+        monitor: { state: 'succeeded', businessDate: '2026-12-31' },
+        automation: { monitorEnabled: true, reviewDays: 7 },
+        externalWriteAttempted: true,
+        externalWrites: 1,
+      };
+    },
     async revisePlan(input) {
       adsCalls.push({ type: 'revise', input });
       return {
@@ -617,10 +630,10 @@ test('feature center and review modification routes merge workflow and Ads capab
     const featureResponse = await fetch(`${fixture.origin}/api/features`);
     const featurePayload = await featureResponse.json();
     assert.equal(featureResponse.status, 200);
-    assert.ok(featurePayload.features.length >= 70);
+    assert.equal(featurePayload.features.length, 9);
     assert.equal(
       featurePayload.features.filter((item) => item.domain === 'ads').length,
-      24,
+      3,
     );
 
     const approvals = await (await fetch(`${fixture.origin}/api/approvals`)).json();
@@ -655,15 +668,23 @@ test('feature center and review modification routes merge workflow and Ads capab
     assert.equal((await prepared.json()).result.planId, 'ad-plan-002');
 
     const approved = await fetch(
-      `${fixture.origin}/api/ads/plans/ad-plan-001/approve`,
+      `${fixture.origin}/api/ads/plans/ad-plan-001/approve-and-deploy`,
       {
         method: 'POST',
         headers: { Origin: fixture.origin, 'Content-Type': 'application/json' },
-        body: '{}',
+        body: JSON.stringify({
+          approvalNote: '每日监控并在达到阈值时生成止损建议',
+          instructions: {
+            monitorEnabled: true,
+            monitorHourSgt: 7,
+            reviewDays: 7,
+            stopOnCashCap: true,
+          },
+        }),
       },
     );
     assert.equal(approved.status, 200);
-    assert.equal((await approved.json()).result.executionState, 'approval_only_not_executed');
+    assert.equal((await approved.json()).result.execution.state, 'verified');
 
     const revised = await fetch(
       `${fixture.origin}/api/ads/plans/ad-plan-001/revise`,
@@ -689,6 +710,7 @@ test('feature center and review modification routes merge workflow and Ads capab
     );
     assert.equal(rejected.status, 200);
     assert.equal(adsCalls.length, 4);
+    assert.equal(adsCalls.find((item) => item.type === 'deploy').input.instructions.reviewDays, 7);
   } finally {
     await fixture.close();
   }

@@ -113,6 +113,8 @@
     "ads:verify:recovery": "node scripts/verify-tiktok-ads-official-recovery.mjs --run",
     "ads:verify:recovery:plan": "node scripts/verify-tiktok-ads-official-recovery.mjs",
     "ads:workflow": "node scripts/tiktok-ads-workflow.mjs",
+    "ads:automation:run": "node scripts/run-ads-plan-automation.mjs",
+    "ads:automation:register": "pwsh -NoLogo -NoProfile -NonInteractive -File scripts/register-ads-automation-task.ps1",
     "ads:monitor-cycle": "node scripts/tiktok-ads-workflow.mjs monitor-cycle",
     "ads:workflow:postgres-smoke": "node scripts/smoke-tiktok-ads-workflow-postgres.mjs",
     "test:ads": "node --test tests/tiktok-ads-official-run.test.mjs tests/tiktok-ads-cursor.test.mjs",

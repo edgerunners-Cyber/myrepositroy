@@ -1,7 +1,7 @@
 import { WORKFLOW_NODE_CATALOG } from '../workflow-platform/catalog.mjs';
 import {
   DOMAIN_LABELS,
-  listFeatureCatalog,
+  listBusinessFeatureCatalog,
 } from './tool-catalog.mjs';
 
 const UUID =
@@ -447,7 +447,7 @@ export class WorkbenchFeatureService {
   constructor({
     pool,
     clock = () => new Date(),
-    staticFeatures = listFeatureCatalog(),
+    staticFeatures = listBusinessFeatureCatalog(),
     workflowNodes = WORKFLOW_NODE_CATALOG.nodes,
   }) {
     if (!pool || typeof pool.query !== 'function') {
@@ -538,14 +538,9 @@ export class WorkbenchFeatureService {
       sortOrder: 1000 + index,
       ...(item.domain === 'ads' ? { runtime: { ...adsRuntime } } : {}),
     }));
-    const registryFeatures = registryResult.rows.map(registryFeature);
-    const workflowFeatures = Object.entries(this.workflowNodes)
-      .map(([nodeCode, node], index) => workflowFeature(nodeCode, node, index));
-    const features = [
-      ...staticFeatures,
-      ...registryFeatures,
-      ...workflowFeatures,
-    ].sort((left, right) => {
+    const technicalToolCount = registryResult.rows.length;
+    const technicalWorkflowNodeCount = Object.keys(this.workflowNodes).length;
+    const features = [...staticFeatures].sort((left, right) => {
       const leftDomain = DOMAIN_ORDER[left.domain] ?? 999;
       const rightDomain = DOMAIN_ORDER[right.domain] ?? 999;
       if (leftDomain !== rightDomain) return leftDomain - rightDomain;
@@ -569,11 +564,13 @@ export class WorkbenchFeatureService {
         toolRegistry: {
           available: registryResult.available,
           errorCode: registryResult.errorCode,
-          readyEnabledCount: registryFeatures.length,
+          readyEnabledCount: technicalToolCount,
+          visibleAsSeparateFeature: false,
         },
         workflowCatalog: {
           available: true,
-          nodeCount: workflowFeatures.length,
+          nodeCount: technicalWorkflowNodeCount,
+          visibleAsSeparateFeature: false,
         },
         adsRuntime: {
           available: adsRuntime.available,

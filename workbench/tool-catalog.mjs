@@ -595,6 +595,155 @@ const FEATURES = Object.freeze([
   }),
 ]);
 
+const BUSINESS_FEATURES = Object.freeze([
+  feature({
+    code: 'ads.new_campaign',
+    name: '新广告投放',
+    domain: 'ads',
+    category: '广告投放',
+    entryMode: 'plan',
+    access: 'write',
+    requiresApproval: true,
+    workbenchActionable: true,
+    approvalContinuation: 'approve_execute_monitor',
+    description: '填写店铺广告需求，一键生成精确计划；审批时可补充预算、ROAS、监控周期和后续指令，同意后直接投放并自动监控。',
+    parameters: Object.freeze([
+      parameter('campaignName', 'Campaign 名称', 'text', true),
+      parameter('productId', '商品组 ID', 'text', true),
+      parameter('budget', '日预算（USD）', 'number', true, { minimum: 0 }),
+      parameter('plannedDays', '计划天数', 'integer', true, { minimum: 1 }),
+      parameter('cashCapMinor', '累计现金上限（USD分）', 'integer', true, { minimum: 1 }),
+      parameter('roasBid', '目标 ROAS', 'number', true, { minimum: 0 }),
+      parameter('scheduleStartTime', '开始时间 UTC，可留空自动生成', 'text', false),
+      parameter('scheduleEndTime', '结束时间 UTC，可留空按天数生成', 'text', false),
+    ]),
+  }),
+  feature({
+    code: 'ads.adjust_campaign',
+    name: '在投广告调整',
+    domain: 'ads',
+    category: '广告投放',
+    entryMode: 'plan',
+    access: 'write',
+    requiresApproval: true,
+    workbenchActionable: true,
+    approvalContinuation: 'approve_execute_monitor',
+    description: '对在投 Campaign 调整预算/ROAS，或创建、修改 Creative Boost / Max Delivery；审批后执行并纳入监控。',
+    parameters: Object.freeze([
+      parameter('action', '调整类型', 'select', true, {
+        options: Object.freeze([
+          ['campaign_update', '调整 Campaign 预算 / ROAS'],
+          ['boost_create', '创建 Creative Boost'],
+          ['boost_update', '调整 Creative Boost'],
+          ['max_create', '创建 Max Delivery'],
+          ['max_update', '调整 Max Delivery'],
+        ]),
+      }),
+      parameter('campaignId', 'Campaign ID', 'text', true),
+      parameter('budget', '预算/新预算（USD）', 'number', false, { minimum: 0 }),
+      parameter('roasBid', '目标 ROAS', 'number', false, { minimum: 0 }),
+      parameter('expectedCurrentBudget', '当前日预算（USD）', 'number', false, { minimum: 0 }),
+      parameter('cashCapMinor', '累计现金上限（USD分）', 'integer', true, { minimum: 1 }),
+      parameter('plannedDays', '计划天数', 'integer', false, { minimum: 1 }),
+      parameter('spuId', 'SPU ID', 'text', false),
+      parameter('itemId', '商品 Item ID', 'text', false),
+      parameter('sessionId', 'Session ID', 'text', false),
+      parameter('scheduleType', '排期类型', 'text', false),
+      parameter('scheduleStartTime', '开始时间 UTC', 'text', false),
+      parameter('scheduleEndTime', '结束时间 UTC', 'text', false),
+    ]),
+  }),
+  feature({
+    code: 'ads.stop_campaign',
+    name: '广告止损',
+    domain: 'ads',
+    category: '广告投放',
+    entryMode: 'plan',
+    access: 'write',
+    requiresApproval: true,
+    riskLevel: 'controlled_write',
+    workbenchActionable: true,
+    approvalContinuation: 'approve_execute_monitor',
+    description: '对 Campaign 停投，或停止 Creative Boost / Max Delivery；审批后直接执行并继续监控后续数据。',
+    parameters: Object.freeze([
+      parameter('action', '止损范围', 'select', true, {
+        options: Object.freeze([
+          ['campaign_stop', '停止整个 Campaign'],
+          ['boost_stop', '停止 Creative Boost'],
+          ['max_stop', '停止 Max Delivery'],
+        ]),
+      }),
+      parameter('campaignId', 'Campaign ID', 'text', true),
+      parameter('sessionId', 'Session ID（停止 Boost/Max 时必填）', 'text', false),
+      parameter('cashCapMinor', '累计现金上限（USD分）', 'integer', true, { minimum: 1 }),
+    ]),
+  }),
+  feature({
+    code: 'tap_link_export',
+    name: 'TAP 佣金链接',
+    domain: 'tap',
+    category: '店铺增长',
+    entryMode: 'upload',
+    access: 'write',
+    uploadEnabled: true,
+    description: '上传店铺需求表，统一解析、校验、生成 TAP 精确计划并进入现有队列。',
+    accepts: Object.freeze(['.csv', '.xlsx', '.xlsm', '.json']),
+    fields: Object.freeze([
+      parameter('rate', '佣金率（基点，100 = 1%）', 'number', true, {
+        minimum: 100,
+        maximum: 10_000,
+        defaultValue: 1000,
+      }),
+    ]),
+  }),
+  feature({
+    code: 'listing.optimization.workflow',
+    name: '商品链接优化与监测',
+    domain: 'listing',
+    category: '商品运营',
+    entryMode: 'approval',
+    access: 'write',
+    requiresApproval: true,
+    description: '按官方建议和外部同类爆款结构生成标题、描述优化，批准后发布，并按 7 天窗口持续监测。',
+  }),
+  feature({
+    code: 'daily_brief_multistore',
+    name: '多店经营日报',
+    domain: 'reporting',
+    category: '经营报告',
+    entryMode: 'report',
+    access: 'read',
+    description: '每天生成覆盖全部授权店铺的 Word 和 PDF 日报，自动包含关键结论、店铺对比和逐店分析。',
+  }),
+  feature({
+    code: 'shop.data.sync',
+    name: '全店数据同步',
+    domain: 'data',
+    category: '数据同步',
+    entryMode: 'status',
+    access: 'read',
+    description: '自动同步全部店铺的商品、订单、财务、财务明细和售后，并维护固定频率。',
+  }),
+  feature({
+    code: 'wms.inventory.reconciliation',
+    name: '库存与仓库对账',
+    domain: 'wms',
+    category: '仓储库存',
+    entryMode: 'readonly',
+    access: 'read',
+    description: '查看多服务商库存、映射、差异和异常，不把成本或利润写成已知。',
+  }),
+  feature({
+    code: 'system.maintenance',
+    name: '系统维护与备份',
+    domain: 'maintenance',
+    category: '系统维护',
+    entryMode: 'status',
+    access: 'read',
+    description: '查看版本、迁移、控制面、采集、备份和数据发布状态；升级由唯一控制机执行。',
+  }),
+]);
+
 export const DOMAIN_LABELS = Object.freeze({
   ads: '广告投放',
   tap: '店铺增长',
@@ -621,6 +770,10 @@ function cloneFeature(item) {
 
 export function listFeatureCatalog() {
   return FEATURES.map(cloneFeature);
+}
+
+export function listBusinessFeatureCatalog() {
+  return BUSINESS_FEATURES.map(cloneFeature);
 }
 
 export function listToolCatalog() {

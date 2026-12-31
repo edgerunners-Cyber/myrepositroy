@@ -242,7 +242,7 @@ function renderApprovals() {
     const approve = el('button', {
       className: 'button primary small',
       type: 'button',
-      text: item.domain === 'ads' ? '批准计划' : '同意并排队',
+      text: item.domain === 'ads' ? '审批并投放' : '同意并排队',
       'data-approval-action': 'approve',
       'data-approval-domain': item.domain ?? 'workflow',
       'data-request-id': item.requestId,
@@ -250,7 +250,7 @@ function renderApprovals() {
     const revise = el('button', {
       className: 'button ghost small',
       type: 'button',
-      text: item.domain === 'ads' ? '修改并重提' : '要求修改',
+      text: item.domain === 'ads' ? '调整后投放' : '要求修改',
       'data-approval-action': 'revise',
       'data-approval-domain': item.domain ?? 'workflow',
       'data-request-id': item.requestId,
@@ -393,17 +393,9 @@ function renderToolGuide(tool) {
 }
 
 const ADS_PLAN_FEATURE_CODES = new Set([
-  'ads.campaign.create.plan',
-  'ads.campaign.update_budget_roas.plan',
-  'ads.campaign.stop.plan',
-  'ads.campaign.enable.plan',
-  'ads.campaign.delete.plan',
-  'ads.creative_boost.create.plan',
-  'ads.creative_boost.update.plan',
-  'ads.creative_boost.stop.plan',
-  'ads.max_delivery.create.plan',
-  'ads.max_delivery.update.plan',
-  'ads.max_delivery.stop.plan',
+  'ads.new_campaign',
+  'ads.adjust_campaign',
+  'ads.stop_campaign',
 ]);
 
 function renderAdsOverview() {
@@ -526,6 +518,19 @@ function renderFeatures() {
 function renderPlanBuilderFields(feature) {
   $('#plan-builder-title').textContent = feature.name;
   $('#plan-builder-fields').replaceChildren(...(feature.parameters ?? []).map((parameter) => {
+    if (parameter.type === 'select') {
+      const select = el('select', {
+        id: `plan-field-${parameter.name}`,
+        name: parameter.name,
+        required: parameter.required === true,
+      });
+      select.replaceChildren(...(parameter.options ?? []).map(([value, label]) =>
+        el('option', { value, text: label })));
+      return el('label', {}, [
+        el('span', { text: `${parameter.label}${parameter.required ? ' *' : ''}` }),
+        select,
+      ]);
+    }
     const inputType = ['number', 'integer'].includes(parameter.type)
       ? 'number'
       : parameter.type === 'date'
@@ -847,22 +852,6 @@ async function rejectWorkflowRequest(requestId, button) {
   }
 }
 
-async function approveAdsPlan(planId, button) {
-  if (!window.confirm(`确认批准广告精确计划 ${planId}？批准不等于执行。`)) return;
-  button.disabled = true;
-  try {
-    const payload = await api(`/api/ads/plans/${encodeURIComponent(planId)}/approve`, {
-      method: 'POST',
-      body: { expiresInHours: 24 },
-    });
-    showToast(`已批准，现金上限 ${payload.result.approvedCapMinor / 100} USD；尚未执行。`);
-    await refreshAfterApproval();
-  } catch (error) {
-    showToast(`广告计划批准失败：${error.message}`, 'error');
-    button.disabled = false;
-  }
-}
-
 function parseOptionalNumberPrompt(label) {
   const raw = window.prompt(`${label}（留空不改）`, '');
   if (raw === null) return { cancelled: true };
@@ -873,6 +862,80 @@ function parseOptionalNumberPrompt(label) {
     return { cancelled: true };
   }
   return { value };
+}
+
+function collectAdsAutomationInstructions() {
+  const note = window.prompt('审批备注 / 后续操作细节（可留空）', '');
+  if (note === null) return null;
+  const monitorEnabled = window.confirm('投放后启用自动监控和日报？取消则只投放不自动监控。');
+  const hourRaw = window.prompt('每日监控小时（新加坡时间 0-23，默认 7）', '7');
+  if (hourRaw === null) return null;
+  const monitorHourSgt = hourRaw.trim() === '' ? 7 : Number(hourRaw);
+  if (!Number.isInteger(monitorHourSgt) || monitorHourSgt < 0 || monitorHourSgt > 23) {
+    showToast('监控小时必须是 0-23 的整数。', 'error');
+    return null;
+  }
+  const daysRaw = window.prompt('复盘周期天数（1-90，默认 7）', '7');
+  if (daysRaw === null) return null;
+  const reviewDays = daysRaw.trim() === '' ? 7 : Number(daysRaw);
+  if (!Number.isInteger(reviewDays) || reviewDays < 1 || reviewDays > 90) {
+    showToast('复盘天数必须是 1-90 的整数。', 'error');
+    return null;
+  }
+  const stopOnCashCap = window.confirm('达到现金上限或风控阈值时，自动生成止损建议计划？');
+  const stopOnZeroDelivery = window.confirm('投放后持续无交付时，自动生成止损建议计划？');
+  return {
+    approvalNote: note.trim(),
+    instructions: {
+      monitorEnabled,
+      monitorHourSgt,
+      reviewDays,
+      stopOnCashCap,
+      stopOnZeroDelivery,
+      notes: note.trim(),
+    },
+  };
+}
+
+async function deployAdsPlan(planId, changes, automation, button) {
+  button.disabled = true;
+  try {
+    const payload = await api(
+      `/api/ads/plans/${encodeURIComponent(planId)}/approve-and-deploy`,
+      {
+        method: 'POST',
+        body: {
+          changes,
+          approvalNote: automation.approvalNote,
+          instructions: automation.instructions,
+          expiresInHours: 24,
+        },
+      },
+    );
+    const result = payload.result;
+    const executionState = result.execution?.state ?? 'unknown';
+    const monitorState = result.monitor?.state ?? 'unknown';
+    if (executionState === 'verified' && monitorState === 'succeeded') {
+      showToast('审批通过并已投放，自动监控已启动。');
+    } else if (executionState === 'verified') {
+      showToast(`已投放并核验；自动监控状态：${monitorState}。`, monitorState === 'failed' ? 'error' : 'info');
+    } else if (executionState === 'unknown') {
+      showToast('广告执行结果未知，系统不会自动重试，请等待官方回读确认。', 'error');
+    } else {
+      showToast(`审批已记录，执行状态：${executionState}${result.execution?.failureCode ? ` (${result.execution.failureCode})` : ''}`, 'error');
+    }
+    await refreshAfterApproval();
+  } catch (error) {
+    showToast(`审批投放失败：${error.message}`, 'error');
+    button.disabled = false;
+  }
+}
+
+async function approveAdsPlan(planId, button) {
+  if (!window.confirm(`确认审批并立即投放广告计划 ${planId}？该操作会按精确计划执行一次外部广告写入，结果未知时不会重试。`)) return;
+  const automation = collectAdsAutomationInstructions();
+  if (!automation) return;
+  await deployAdsPlan(planId, {}, automation, button);
 }
 
 async function reviseAdsPlan(planId, button) {
@@ -893,20 +956,19 @@ async function reviseAdsPlan(planId, button) {
   if (Object.keys(parameters).length) changes.parameters = parameters;
   if (cashCap.value !== undefined) changes.cash_cap_minor = Math.trunc(cashCap.value);
   if (plannedDays.value !== undefined) changes.planned_days = Math.trunc(plannedDays.value);
-  button.disabled = true;
-  try {
-    const payload = await api(`/api/ads/plans/${encodeURIComponent(planId)}/revise`, {
-      method: 'POST',
-      body: { comment: comment.trim(), changes },
-    });
-    showToast(payload.result.replacementPlanId
-      ? `已退回修改并生成新计划 ${payload.result.replacementPlanId}。`
-      : '已退回修改并记录审批要求。');
-    await refreshAfterApproval();
-  } catch (error) {
-    showToast(`广告计划修改失败：${error.message}`, 'error');
-    button.disabled = false;
+  if (!Object.keys(changes).length) {
+    showToast('至少填写一个预算、ROAS、现金上限或计划天数调整。', 'error');
+    return;
   }
+  if (!window.confirm('确认按调整后的新精确计划立即审批并投放？原计划会自动阻断并保留审计。')) return;
+  const automation = collectAdsAutomationInstructions();
+  if (!automation) return;
+  await deployAdsPlan(
+    planId,
+    changes,
+    { ...automation, approvalNote: `${comment.trim()}${automation.approvalNote ? `；${automation.approvalNote}` : ''}` },
+    button,
+  );
 }
 
 async function rejectAdsPlan(planId, button) {

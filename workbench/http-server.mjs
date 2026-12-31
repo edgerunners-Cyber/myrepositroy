@@ -1010,6 +1010,38 @@ export function createWorkbenchHttpServer({
       sendJson(response, 200, { ok: true, result });
       return;
     }
+    const adsDeployMatch =
+      /^\/api\/ads\/plans\/([^/]+)\/approve-and-deploy$/u.exec(pathname);
+    if (method === 'POST' && adsDeployMatch) {
+      if (!ads) throw new Error('Workflow Ads service is not configured');
+      if (typeof ads.approveAndDeployPlan !== 'function') {
+        throw new Error('Workflow Ads service does not support direct deployment');
+      }
+      const body = await readJson(request);
+      const planId = decodeURIComponent(adsDeployMatch[1]);
+      const result = await ads.approveAndDeployPlan({
+        member,
+        planId,
+        changes: body.changes ?? {},
+        instructions: body.instructions ?? {},
+        approvalNote: body.approvalNote ?? '',
+        expiresInHours: body.expiresInHours ?? 24,
+      });
+      await auth.appendAudit({
+        actorMemberId: member.memberId,
+        action: 'WORKBENCH_ADS_PLAN_APPROVED_AND_DEPLOYED',
+        targetType: 'ads_plan',
+        targetId: planId,
+        metadata: {
+          target_plan_id: result.targetPlanId,
+          execution_state: result.execution?.state ?? null,
+          monitor_state: result.monitor?.state ?? null,
+          external_write_attempted: result.externalWriteAttempted === true,
+        },
+      });
+      sendJson(response, 200, { ok: true, result });
+      return;
+    }
     const adsReviseMatch =
       /^\/api\/ads\/plans\/([^/]+)\/revise$/u.exec(pathname);
     if (method === 'POST' && adsReviseMatch) {

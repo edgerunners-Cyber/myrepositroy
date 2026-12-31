@@ -7,7 +7,7 @@ import {
 } from '../workbench/feature-service.mjs';
 import {
   DOMAIN_LABELS,
-  listFeatureCatalog,
+  listBusinessFeatureCatalog,
   listToolCatalog,
 } from '../workbench/tool-catalog.mjs';
 
@@ -94,92 +94,50 @@ test('upload tool catalog keeps only upload-capable tools and listing is gated',
   assert.deepEqual(tools[1].accepts, ['.zip']);
 });
 
-test('feature catalog includes complete Ads lifecycle with safety metadata', async () => {
+test('feature catalog exposes consolidated Ads business workflows, not internal primitives', async () => {
   const catalog = await service().listFeatures({ member: MEMBER });
   const byCode = new Map(catalog.features.map((item) => [item.code, item]));
-  const expectedAdsCodes = [
-    'ads.account.eligibility',
-    'ads.official.sync',
-    'ads.campaign.monitor',
-    'ads.daily_report',
-    'ads.weekly_report',
-    'ads.cash_evidence.import',
-    'ads.plan.status',
-    'ads.plan.preview',
-    'ads.plan.readback',
-    'ads.plan.approval',
-    'ads.plan.execute',
-    'ads.campaign.create.plan',
-    'ads.campaign.update_budget_roas.plan',
-    'ads.campaign.stop.plan',
-    'ads.campaign.enable.plan',
-    'ads.campaign.delete.plan',
-    'ads.creative_boost.create.plan',
-    'ads.creative_boost.update.plan',
-    'ads.creative_boost.stop.plan',
-    'ads.max_delivery.create.plan',
-    'ads.max_delivery.update.plan',
-    'ads.max_delivery.stop.plan',
-    'ads.control.request.create',
-    'ads.control.review',
-  ];
-  for (const code of expectedAdsCodes) {
-    assert.ok(byCode.has(code), `Ads feature missing: ${code}`);
-  }
-  const deletePlan = byCode.get('ads.campaign.delete.plan');
-  assert.equal(deletePlan.requiresApproval, true);
-  assert.equal(deletePlan.irreversible, true);
-  assert.equal(deletePlan.riskLevel, 'irreversible');
-  assert.equal(byCode.get('ads.plan.execute').workbenchActionable, false);
-  assert.equal(byCode.get('ads.account.eligibility').access, 'read');
-  assert.equal(byCode.get('ads.campaign.monitor').requiresApproval, false);
+  assert.deepEqual(
+    catalog.features.filter((item) => item.domain === 'ads').map((item) => item.code),
+    ['ads.new_campaign', 'ads.adjust_campaign', 'ads.stop_campaign'],
+  );
+  assert.equal(byCode.get('ads.new_campaign').approvalContinuation, 'approve_execute_monitor');
+  assert.equal(byCode.get('ads.adjust_campaign').requiresApproval, true);
+  assert.equal(byCode.get('ads.stop_campaign').requiresApproval, true);
+  assert.equal(byCode.has('ads.campaign.create.plan'), false);
+  assert.equal(byCode.has('ads.plan.approval'), false);
 });
 
-test('service merges ready registry tools, workflow nodes and Ads runtime only', async () => {
+test('service keeps technical registry and workflow nodes behind business features', async () => {
   const catalog = await service().listFeatures({ member: MEMBER });
   const byCode = new Map(catalog.features.map((item) => [item.code, item]));
 
-  const productCreate = byCode.get('tiktok.product.create');
-  assert.ok(productCreate);
-  assert.equal(productCreate.source, 'tool_registry');
-  assert.equal(productCreate.access, 'write');
-  assert.equal(productCreate.requiresApproval, true);
-  assert.equal(byCode.has('tiktok.customer_service.reply'), false);
-
-  const publishOptimization = byCode.get('listing.optimization.publish');
-  assert.ok(publishOptimization);
-  assert.equal(publishOptimization.kind, 'workflow_node');
-  assert.equal(publishOptimization.entryMode, 'approval');
-  assert.equal(publishOptimization.requiresApproval, true);
-
-  const approval = byCode.get('ads.plan.approval');
-  assert.equal(approval.runtime.available, true);
-  assert.equal(approval.runtime.draftPlans, 2);
-  assert.equal(approval.runtime.approvalRecords, 4);
-  assert.equal(
-    approval.runtime.latestMonitorAt,
-    '2026-12-31T07:10:00.000Z',
-  );
+  assert.equal(byCode.has('tiktok.product.create'), false);
+  assert.equal(byCode.has('listing.optimization.publish'), false);
+  assert.equal(byCode.has('ads.campaign.create.plan'), false);
+  assert.equal(byCode.get('ads.new_campaign').runtime.draftPlans, 2);
   assert.equal(catalog.adsRuntime.draftPlans, 2);
   assert.equal(catalog.sources.toolRegistry.readyEnabledCount, 1);
+  assert.equal(catalog.sources.toolRegistry.visibleAsSeparateFeature, false);
   assert.ok(catalog.sources.workflowCatalog.nodeCount > 20);
+  assert.equal(catalog.sources.workflowCatalog.visibleAsSeparateFeature, false);
 });
 
 test('catalog stats and DTO fields cover every domain for all active members', async () => {
   const catalog = await service().listFeatures({ member: MEMBER });
   assert.equal(catalog.member.memberId, MEMBER_ID);
   assert.equal(catalog.generatedAt, '2026-12-31T08:00:00.000Z');
-  assert.ok(catalog.stats.total > 70);
-  assert.ok(catalog.stats.enabled > 60);
-  assert.equal(catalog.stats.validationOnly, 1);
-  assert.ok(catalog.stats.planned >= 1);
-  assert.ok(catalog.stats.requiresApproval > 10);
+  assert.equal(catalog.stats.total, 9);
+  assert.equal(catalog.stats.enabled, 9);
+  assert.equal(catalog.stats.validationOnly, 0);
+  assert.equal(catalog.stats.planned, 0);
+  assert.equal(catalog.stats.requiresApproval, 4);
   for (const domain of Object.keys(DOMAIN_LABELS)) {
     assert.ok(catalog.stats.byDomain[domain], `missing stats for ${domain}`);
   }
-  assert.ok(catalog.stats.byDomain.ads.total >= 24);
+  assert.equal(catalog.stats.byDomain.ads.total, 3);
   assert.ok(catalog.stats.byAccess.write > 0);
-  assert.ok(catalog.stats.byAccess.local > 0);
+  assert.ok(catalog.stats.byAccess.read > 0);
   for (const item of catalog.features) {
     for (const field of [
       'code',
@@ -212,9 +170,7 @@ test('feature queries degrade safely and inactive members are rejected', async (
   assert.equal(degraded.sources.toolRegistry.available, false);
   assert.equal(degraded.adsRuntime.available, false);
   assert.ok(degraded.features.some((item) => item.code === 'tap_link_export'));
-  assert.ok(degraded.features.some(
-    (item) => item.code === 'listing.optimization.publish',
-  ));
+  assert.ok(degraded.features.some((item) => item.code === 'ads.new_campaign'));
 
   await assert.rejects(
     () => service().listFeatures({
@@ -227,11 +183,11 @@ test('feature queries degrade safely and inactive members are rejected', async (
 });
 
 test('returned static catalog objects cannot mutate future responses', () => {
-  const first = listFeatureCatalog();
+  const first = listBusinessFeatureCatalog();
   const tap = first.find((item) => item.code === 'tap_link_export');
   tap.accepts.push('.exe');
   tap.fields[0].label = 'tampered';
-  const second = listFeatureCatalog();
+  const second = listBusinessFeatureCatalog();
   const freshTap = second.find((item) => item.code === 'tap_link_export');
   assert.deepEqual(freshTap.accepts, ['.csv', '.xlsx', '.xlsm', '.json']);
   assert.match(freshTap.fields[0].label, /佣金率/u);

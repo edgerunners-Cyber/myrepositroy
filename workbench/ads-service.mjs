@@ -14,6 +14,7 @@ import {
   PostgresAdsWorkflowRepository,
   planFromStoredRecord,
 } from '../lib/tiktok-ads-workflow-store.mjs';
+import { runTikTokAdsWorkflowCli } from '../scripts/tiktok-ads-workflow.mjs';
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -80,6 +81,51 @@ const PLAN_FEATURE_OPERATIONS = Object.freeze({
   'ads.max_delivery.update.plan': 'gmv_max_max_delivery_update',
   'ads.max_delivery.stop.plan': 'gmv_max_max_delivery_delete',
 });
+const SAFE_AUTOMATION_INSTRUCTION_KEYS = new Set([
+  'stopOnCashCap',
+  'stopOnZeroDelivery',
+  'retainBudgetDays',
+  'notes',
+  'reviewCadence',
+  'targetMetric',
+  'targetValue',
+]);
+
+function sgtBusinessDate(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Singapore',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+async function defaultExecuteAdsPlan({
+  planId,
+  approvalId,
+  planSha256,
+}) {
+  return runTikTokAdsWorkflowCli([
+    'execute',
+    `--plan=${planId}`,
+    `--approval=${approvalId}`,
+    `--confirm-plan-sha256=${planSha256}`,
+  ]);
+}
+
+async function defaultMonitorAdsPlan({
+  planId,
+  businessDate,
+  memberId,
+}) {
+  return runTikTokAdsWorkflowCli([
+    'monitor-cycle',
+    `--plan=${planId}`,
+    `--business-date=${businessDate}`,
+    `--created-by=workbench:${memberId}`,
+  ]);
+}
 
 export class WorkbenchAdsError extends Error {
   constructor(code, httpStatus, message = code) {
@@ -176,6 +222,107 @@ function cloneSafe(value) {
     result[key] = cloneSafe(child);
   }
   return result;
+}
+
+function normalizeAutomationInstructions(value) {
+  if (value === undefined || value === null) return {};
+  if (!plainObject(value)) {
+    throw new WorkbenchAdsError(
+      'WORKBENCH_ADS_INSTRUCTIONS_INVALID',
+      400,
+      'Automation instructions must be an object',
+    );
+  }
+  for (const key of Object.keys(value)) {
+    if (!SAFE_AUTOMATION_INSTRUCTION_KEYS.has(key)) {
+      throw new WorkbenchAdsError(
+        'WORKBENCH_ADS_INSTRUCTION_FIELD_FORBIDDEN',
+        400,
+        `Unsupported automation instruction: ${key}`,
+      );
+    }
+  }
+  const normalized = cloneSafe(value);
+  if (
+    normalized.notes !== undefined
+    && (
+      typeof normalized.notes !== 'string'
+      || normalized.notes.length > 2000
+    )
+  ) {
+    throw new WorkbenchAdsError(
+      'WORKBENCH_ADS_INSTRUCTIONS_INVALID',
+      400,
+      'Automation notes must be text up to 2000 characters',
+    );
+  }
+  return normalized;
+}
+
+function normalizeApprovalNote(value) {
+  const note = value === undefined || value === null
+    ? ''
+    : String(value).trim();
+  if (note.length > 2000) {
+    throw new WorkbenchAdsError(
+      'WORKBENCH_ADS_APPROVAL_NOTE_INVALID',
+      400,
+      'Approval note must be at most 2000 characters',
+    );
+  }
+  return note;
+}
+
+function checkedMonitorHour(value) {
+  const hour = value === undefined ? 7 : Number(value);
+  if (!Number.isSafeInteger(hour) || hour < 0 || hour > 23) {
+    throw new WorkbenchAdsError(
+      'WORKBENCH_ADS_MONITOR_HOUR_INVALID',
+      400,
+      'Monitor hour must be an integer from 0 to 23',
+    );
+  }
+  return hour;
+}
+
+function checkedReviewDays(value) {
+  const days = value === undefined ? 7 : Number(value);
+  if (!Number.isSafeInteger(days) || days < 1 || days > 90) {
+    throw new WorkbenchAdsError(
+      'WORKBENCH_ADS_REVIEW_DAYS_INVALID',
+      400,
+      'Review days must be an integer from 1 to 90',
+    );
+  }
+  return days;
+}
+
+function nextSgtMonitorAt(now, hourSgt) {
+  const sgtOffsetMs = 8 * 60 * 60 * 1000;
+  const local = new Date(now.getTime() + sgtOffsetMs);
+  let target = Date.UTC(
+    local.getUTCFullYear(),
+    local.getUTCMonth(),
+    local.getUTCDate(),
+    hourSgt,
+    0,
+    0,
+    0,
+  ) - sgtOffsetMs;
+  if (target <= now.getTime()) target += 86_400_000;
+  return new Date(target);
+}
+
+function safeAutomationErrorCode(error) {
+  const normalized = String(error?.code ?? 'ADS_MONITOR_FAILED')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_.:-]/gu, '_')
+    .replace(/^_+/u, '')
+    .slice(0, 120);
+  return /^[A-Z][A-Z0-9_.:-]{2,119}$/u.test(normalized)
+    ? normalized
+    : 'ADS_MONITOR_FAILED';
 }
 
 export function normalizeAdsPlanChanges(changes) {
@@ -441,6 +588,47 @@ function utcDateTime(value) {
   return new Date(value).toISOString().slice(0, 19).replace('T', ' ');
 }
 
+function resolvePlanFeatureCode(featureCode, values) {
+  if (featureCode === 'ads.new_campaign') {
+    return 'ads.campaign.create.plan';
+  }
+  if (featureCode === 'ads.adjust_campaign') {
+    const mapping = {
+      campaign_update: 'ads.campaign.update_budget_roas.plan',
+      boost_create: 'ads.creative_boost.create.plan',
+      boost_update: 'ads.creative_boost.update.plan',
+      max_create: 'ads.max_delivery.create.plan',
+      max_update: 'ads.max_delivery.update.plan',
+    };
+    const action = requiredText(values, 'action');
+    if (!mapping[action]) {
+      throw new WorkbenchAdsError(
+        'WORKBENCH_ADS_ACTION_INVALID',
+        400,
+        'Unsupported active Ads adjustment action',
+      );
+    }
+    return mapping[action];
+  }
+  if (featureCode === 'ads.stop_campaign') {
+    const mapping = {
+      campaign_stop: 'ads.campaign.stop.plan',
+      boost_stop: 'ads.creative_boost.stop.plan',
+      max_stop: 'ads.max_delivery.stop.plan',
+    };
+    const action = requiredText(values, 'action');
+    if (!mapping[action]) {
+      throw new WorkbenchAdsError(
+        'WORKBENCH_ADS_ACTION_INVALID',
+        400,
+        'Unsupported Ads stop action',
+      );
+    }
+    return mapping[action];
+  }
+  return featureCode;
+}
+
 function planInputFromFeature({
   featureCode,
   values,
@@ -449,7 +637,8 @@ function planInputFromFeature({
   requestId,
   now,
 }) {
-  const operation = PLAN_FEATURE_OPERATIONS[featureCode];
+  const resolvedFeatureCode = resolvePlanFeatureCode(featureCode, values);
+  const operation = PLAN_FEATURE_OPERATIONS[resolvedFeatureCode];
   if (!operation) {
     throw new WorkbenchAdsError(
       'WORKBENCH_ADS_PLAN_FEATURE_INVALID',
@@ -744,6 +933,9 @@ export class WorkbenchAdsService {
     transaction = null,
     clock = () => new Date(),
     id = () => crypto.randomUUID(),
+    executePlan = defaultExecuteAdsPlan,
+    monitorPlan = defaultMonitorAdsPlan,
+    businessDateResolver = sgtBusinessDate,
   } = {}) {
     if (!pool || typeof pool.query !== 'function') {
       throw new Error('Workbench Ads service requires PostgreSQL pool');
@@ -761,6 +953,9 @@ export class WorkbenchAdsService {
     this.transaction = transaction;
     this.clock = clock;
     this.id = id;
+    this.executePlan = executePlan;
+    this.monitorPlan = monitorPlan;
+    this.businessDateResolver = businessDateResolver;
   }
 
   now() {
@@ -897,6 +1092,288 @@ export class WorkbenchAdsService {
     });
   }
 
+  async upsertPlanAutomation({
+    planId,
+    memberId,
+    monitorEnabled,
+    monitorHourSgt,
+    reviewDays,
+    approvalNote,
+    instructions,
+    now,
+    nextMonitorAt,
+  }) {
+    const result = await this.pool.query(
+      `INSERT INTO ad_workflow.plan_automation (
+         plan_id, enabled, monitor_enabled, monitor_hour_sgt,
+         review_days, approval_note, instructions,
+         created_by_member_id, created_at, updated_at,
+         next_monitor_at, failure_count
+       ) VALUES (
+         $1, true, $2, $3, $4, $5, $6::jsonb, $7, $8, $8, $9, 0
+       )
+       ON CONFLICT (plan_id) DO UPDATE SET
+         enabled = true,
+         monitor_enabled = EXCLUDED.monitor_enabled,
+         monitor_hour_sgt = EXCLUDED.monitor_hour_sgt,
+         review_days = EXCLUDED.review_days,
+         approval_note = EXCLUDED.approval_note,
+         instructions = EXCLUDED.instructions,
+         created_by_member_id = EXCLUDED.created_by_member_id,
+         updated_at = EXCLUDED.updated_at,
+         next_monitor_at = EXCLUDED.next_monitor_at,
+         failure_count = 0,
+         last_error_code = NULL
+       RETURNING plan_id`,
+      [
+        planId,
+        monitorEnabled,
+        monitorHourSgt,
+        reviewDays,
+        approvalNote,
+        JSON.stringify(instructions),
+        memberId,
+        now,
+        nextMonitorAt,
+      ],
+    );
+    return result.rows?.[0]?.plan_id ? String(result.rows[0].plan_id) : planId;
+  }
+
+  async markImmediateMonitorResult({
+    planId,
+    businessDate,
+    monitoredAt,
+    nextMonitorAt,
+    errorCode = null,
+  }) {
+    await this.pool.query(
+      `UPDATE ad_workflow.plan_automation
+          SET last_business_date = CASE
+                WHEN $4::text IS NULL THEN $2::date
+                ELSE last_business_date
+              END,
+              last_monitor_at = CASE
+                WHEN $4::text IS NULL THEN $3::timestamptz
+                ELSE last_monitor_at
+              END,
+              next_monitor_at = $5::timestamptz,
+              failure_count = CASE
+                WHEN $4::text IS NULL THEN 0
+                ELSE failure_count + 1
+              END,
+              last_error_code = $4::text,
+              updated_at = $3::timestamptz
+        WHERE plan_id = $1`,
+      [
+        planId,
+        businessDate,
+        monitoredAt,
+        errorCode,
+        nextMonitorAt,
+      ],
+    );
+  }
+
+  async approveAndDeployPlan({
+    member,
+    planId,
+    changes = {},
+    instructions = {},
+    approvalNote = '',
+    expiresInHours = 24,
+  }) {
+    const memberId = checkedMember(member);
+    const originalPlanId = checkedPlanId(planId);
+    const normalizedChanges = normalizeAdsPlanChanges(changes);
+    const rawInstructions = instructions ?? {};
+    if (!plainObject(rawInstructions)) {
+      throw new WorkbenchAdsError(
+        'WORKBENCH_ADS_INSTRUCTIONS_INVALID',
+        400,
+        'Automation instructions must be an object',
+      );
+    }
+    const monitorEnabled = rawInstructions.monitorEnabled !== false;
+    const monitorHourSgt = checkedMonitorHour(
+      rawInstructions.monitorHourSgt,
+    );
+    const reviewDays = checkedReviewDays(rawInstructions.reviewDays);
+    const instructionPayload = normalizeAutomationInstructions(
+      Object.fromEntries(
+        Object.entries(rawInstructions).filter(([key]) =>
+          !['monitorEnabled', 'monitorHourSgt', 'reviewDays'].includes(key)),
+      ),
+    );
+    const note = normalizeApprovalNote(
+      approvalNote || instructionPayload.notes || '',
+    );
+    const now = this.now();
+    const hasChanges = Object.keys(normalizedChanges).length > 0;
+    let revision = null;
+    let targetPlanId = originalPlanId;
+    if (hasChanges) {
+      revision = await this.revisePlan({
+        member,
+        planId: originalPlanId,
+        comment: note || '审批时按要求调整计划',
+        changes: normalizedChanges,
+      });
+      if (!revision.replacementPlanId) {
+        throw new WorkbenchAdsError(
+          'WORKBENCH_ADS_REPLACEMENT_MISSING',
+          409,
+          'Approval changes did not produce a replacement plan',
+        );
+      }
+      targetPlanId = revision.replacementPlanId;
+    }
+    const approval = await this.approvePlan({
+      member,
+      planId: targetPlanId,
+      expiresInHours,
+    });
+    const effectiveMonitorEnabled = monitorEnabled
+      && approval.operation === 'gmv_max_create';
+    const nextMonitorAt = effectiveMonitorEnabled
+      ? nextSgtMonitorAt(now, monitorHourSgt).toISOString()
+      : null;
+    await this.upsertPlanAutomation({
+      planId: targetPlanId,
+      memberId,
+      monitorEnabled: effectiveMonitorEnabled,
+      monitorHourSgt,
+      reviewDays,
+      approvalNote: note,
+      instructions: instructionPayload,
+      now: now.toISOString(),
+      nextMonitorAt,
+    });
+
+    let execution = null;
+    let executionFailureCode = null;
+    try {
+      execution = await this.executePlan({
+        planId: targetPlanId,
+        approvalId: approval.approvalId,
+        planSha256: approval.planSha256,
+        memberId,
+      });
+    } catch (error) {
+      executionFailureCode = safeAutomationErrorCode(error);
+    }
+    const executionState = execution?.state
+      ?? execution?.execution?.state
+      ?? (executionFailureCode ? 'blocked' : 'unknown');
+    const executionId = execution?.execution_id
+      ?? execution?.execution?.execution_id
+      ?? null;
+    const campaignId = execution?.campaign_id
+      ?? execution?.external_campaign_id
+      ?? execution?.execution?.external_campaign_id
+      ?? null;
+    const externalSessionId = execution?.session_id
+      ?? execution?.external_session_id
+      ?? execution?.execution?.external_session_id
+      ?? null;
+    const executionAttempted = executionFailureCode === null
+      && execution?.shouldDispatch !== false;
+    const externalWriteAttempted = executionAttempted
+      && ['dispatched', 'readback_pending', 'verified', 'unknown']
+        .includes(executionState);
+
+    let monitor = {
+      state: monitorEnabled ? 'skipped' : 'disabled',
+      businessDate: null,
+      errorCode: null,
+    };
+    if (executionState === 'verified' && effectiveMonitorEnabled) {
+      const businessDate = this.businessDateResolver(now);
+      try {
+        await this.monitorPlan({
+          planId: targetPlanId,
+          businessDate,
+          memberId,
+          instructions: instructionPayload,
+        });
+        const nextAt = nextSgtMonitorAt(
+          new Date(now.getTime() + 1000),
+          monitorHourSgt,
+        ).toISOString();
+        await this.markImmediateMonitorResult({
+          planId: targetPlanId,
+          businessDate,
+          monitoredAt: now.toISOString(),
+          nextMonitorAt: nextAt,
+          errorCode: null,
+        });
+        monitor = {
+          state: 'succeeded',
+          businessDate,
+          errorCode: null,
+          nextMonitorAt: nextAt,
+        };
+      } catch (error) {
+        const errorCode = safeAutomationErrorCode(error);
+        const retryAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
+        await this.markImmediateMonitorResult({
+          planId: targetPlanId,
+          businessDate,
+          monitoredAt: now.toISOString(),
+          nextMonitorAt: retryAt,
+          errorCode,
+        });
+        monitor = {
+          state: 'failed',
+          businessDate,
+          errorCode,
+          nextMonitorAt: retryAt,
+        };
+      }
+    } else if (executionState === 'verified' && monitorEnabled) {
+      monitor = {
+        state: 'not_applicable',
+        businessDate: null,
+        errorCode: null,
+      };
+    }
+
+    return {
+      domain: 'ads',
+      approvalKind: 'ads_plan',
+      approved: true,
+      approvalId: approval.approvalId,
+      approvedBy: memberId,
+      approvedCapMinor: approval.approvedCapMinor,
+      approvalExpiresAt: approval.expiresAt,
+      originalPlanId,
+      targetPlanId,
+      revised: revision !== null,
+      replacementReason: revision ? 'approval_instructions' : null,
+      planSha256: approval.planSha256,
+      execution: {
+        state: executionState,
+        executionId,
+        campaignId,
+        externalSessionId,
+        failureCode: executionFailureCode,
+        externalWriteAttempted,
+        retryAllowed: false,
+      },
+      monitor,
+      automation: {
+        enabled: true,
+        monitorEnabled: effectiveMonitorEnabled,
+        monitorHourSgt,
+        reviewDays,
+        nextMonitorAt: monitor.nextMonitorAt ?? nextMonitorAt,
+        instructions: instructionPayload,
+      },
+      externalWriteAttempted,
+      externalWrites: externalWriteAttempted ? 1 : 0,
+    };
+  }
+
   async listPlans({ limit = 100 } = {}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) {
       throw new WorkbenchAdsError(
@@ -961,6 +1438,7 @@ export class WorkbenchAdsService {
         approvalKind: 'ads_plan',
         approved: true,
         planId: saved.plan_id,
+        operation: plan.operation,
         planSha256: checked.plan_sha256,
         approvalId: saved.approval_id,
         approvedBy: memberId,

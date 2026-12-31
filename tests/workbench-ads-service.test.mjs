@@ -350,7 +350,7 @@ test('workbench prepares a Campaign create draft without approval or execution',
   const { service, repository } = createService({ plans: [] });
   const result = await service.preparePlan({
     member: MEMBER,
-    featureCode: 'ads.campaign.create.plan',
+    featureCode: 'ads.new_campaign',
     values: {
       budget: 10,
       plannedDays: 5,
@@ -377,8 +377,9 @@ test('workbench prepares budget and ROAS adjustment drafts for approval', async 
   const { service, repository } = createService({ plans: [] });
   const result = await service.preparePlan({
     member: MEMBER,
-    featureCode: 'ads.campaign.update_budget_roas.plan',
+    featureCode: 'ads.adjust_campaign',
     values: {
+      action: 'campaign_update',
       campaignId: 'campaign-001',
       budget: 12,
       roasBid: 2.6,
