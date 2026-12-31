@@ -1,41 +1,44 @@
 {
   "schema_version": 1,
-  "task_id": "TASK-P1C-SHOP-AUTH-INTEGRATION-001",
-  "status": "engineering-verified",
-  "objective": "Keep the unified multi-shop runtime directory healthy and close ordinary collection incidents without external writes.",
-  "phase": "shop-registry-v9-and-ads-mcp-recovery-verified",
+  "task_id": "TASK-P1C-PRODUCT-OPTIMIZATION-ALL-001",
+  "status": "platform-review-in-progress",
+  "objective": "Optimize every active product in the four user-selected SG shops using official market bestseller style blueprints while keeping facts, images and approval boundaries intact.",
+  "phase": "653-products-processed-652-platform-accepted",
   "completed": [
-    "15 official shops and 15 token identities are registered and healthy",
-    "12 runtime profiles are ready and 3 retain explicit official warehouse candidates",
-    "Control-plane health v9 reports shop authorization state and alerts on missing primary, revocation or stale verification",
-    "Daily TikTokShopAuthorizationSyncDaily task is Ready for 03:45 local",
-    "Diagnosed the temporary Ads MCP OAuth metadata transport outage and confirmed DoH/TLS/MCP recovery",
-    "Manually recovered metadata 3/3, entities 3/3 and reports 6/6 with zero failures or warnings and zero external writes",
-    "A1 maintenance closed three Ads run-failure work orders and reduced open work orders to one existing customer-service permission decision",
-    "Control-plane operations resolved two collection-anomaly cases and left only the customer-service permission case",
-    "All 15 shop token identities remained healthy with zero refresh and zero degradation"
+    "Verified official TikTok Shop SG 7D bestselling products API returns up to 100 same-level-category records",
+    "Built official bestseller style blueprints and used DeepSeek for fact-grounded batch copy generation",
+    "Added factual word and number constraints, HTML checks, image preservation and deterministic title normalization fallback",
+    "Confirmed SG does not support search_terms and restricted SG plans to title and description",
+    "Wired accepted write responses without explicit AUDITING to platform review tracking",
+    "Processed all 653 active products across Beauty with you, Joyruqo Store, JOYRUQO and Polaris Jewelry",
+    "652 products were accepted by TikTok Shop and recorded in the optimization review queue",
+    "583 products have already been confirmed published by official product-detail readback",
+    "69 accepted products remain pending platform review with no resend",
+    "One product is hard-blocked because its current warehouse does not support that category from CN to SG"
   ],
   "pending": [
-    "Select warehouses when Global Edit Lab, JOYRUQO or Polaris Jewelry actually needs execution",
-    "Customer-service endpoint permission remains an explicit P2 decision block"
+    "Let the read-only optimization review worker reconcile the remaining 69 pending products",
+    "Do not retry partial_edit for outcome_unknown or accepted-pending products",
+    "If desired, separately decide whether to change warehouse for the one platform-blocked product"
   ],
   "verification": [
-    "Ads MCP probe succeeded with authorized_advertisers 22 and response_parseable true",
-    "Successful recovery runs: metadata 3/3, entities 3/3, reports 6/6 with zero failures",
-    "A1 maintenance succeeded with one remaining P2 work order",
+    "Official SG bestseller API live probe succeeded with 100 external category bestsellers",
     "verify:release passed: 745 tests, 744 passed, 1 PostgreSQL integration skipped, 0 failed",
-    "Pushed commit 138daf4"
+    "Accepted request count is 652 and optimization review count is 652",
+    "Published readback count is 583 and pending count is 69 at checkpoint time",
+    "SG write capability check confirmed search_terms unsupported and fixed",
+    "Warehouse hard block documented from official API rejection"
   ],
   "agent_status": [
-    "Ordinary Ads transport failure recovered and closed automatically through run recovery and operations handling",
-    "Only explicit customer-service permission decision remains open"
+    "Official-source batch generation and controlled execution completed for all requested products",
+    "Review reconciliation remains on the existing control-plane worker and never resends writes"
   ],
   "blockers": [
-    "Customer-service API scope/permission remains unresolved",
-    "Three shop runtime profiles remain candidate-only until warehouse selection"
+    "Product 1731447933702997136 requires a separate warehouse decision",
+    "69 accepted products are awaiting platform audit confirmation at checkpoint time"
   ],
-  "next_action": "Continue monitoring the next scheduled Ads runs for sustained success and proceed with approved workflows when requirement tables arrive.",
-  "updated_at": "2026-12-31T03:07:37.442Z",
-  "latest_commit": "138daf45d231355ae469b9d1dc7654910ebcaed6",
-  "integrity_sha256": "ce1b4372cb9e61d4ee6dc1195d236f17490f09c7829427d9c2f6002a1cfd96ce"
+  "next_action": "Monitor official readback until all 652 accepted products resolve; begin seven-day performance measurement only from each product's confirmed publication time.",
+  "updated_at": "2026-12-31T04:53:57.786Z",
+  "latest_commit": "b87bddc62268c777b1d8b61147bb7e86cc35fffa",
+  "integrity_sha256": "dfaaf4315794775b5563cb5c74d0b0bd043eab1a9e4c1ac50b71145cb48ce87b"
 }
