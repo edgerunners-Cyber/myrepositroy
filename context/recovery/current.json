@@ -1,43 +1,44 @@
 {
   "schema_version": 1,
   "task_id": "TASK-P1C-PRODUCT-OPTIMIZATION-ALL-001",
-  "status": "platform-review-in-progress",
-  "objective": "Optimize every active product in the four user-selected SG shops with round-frozen official bestseller blueprints, isolated experiments and exact readback evidence.",
-  "phase": "round-isolation-complete-platform-review-ongoing",
+  "status": "seven-day-monitoring-active",
+  "objective": "Optimize all active products in four SG shops and evaluate each published result on user-defined seven-day windows before reoptimizing.",
+  "phase": "d0-baseline-complete-waiting-for-d7",
   "completed": [
-    "All 653 active products were processed; 652 were accepted by TikTok Shop and one was hard-blocked by warehouse category policy",
-    "Official readback currently confirms 587 published products and 65 pending platform-review products",
-    "Each new optimization round now fetches a fresh official SG bestseller snapshot",
-    "One round freezes its first blueprint per store and level-one category; resumed work cannot replace it",
-    "Experiments bind round, immutable snapshot, exact before/proposed body and official effective time",
-    "Historical measurements are append-only and isolated per experiment",
-    "Active experiments and legacy pending, published, blocked or outcome-unknown requests are protected from automatic rewrite",
-    "Only closed experiments with no_effect or worse outcomes become eligible for another round"
+    "All 653 active products were processed; 652 were accepted and one remained warehouse-blocked",
+    "Official review state is 587 published and 65 pending",
+    "All 652 review rows were backfilled into isolated monitoring experiments",
+    "All 587 published experiments have complete seven-day pre-publication baselines",
+    "Official product performance metrics are stored per shop and isolated experiment",
+    "Seven-day checkpoint rules cover D7, D14, D21 and D30 with a one-day reporting settle",
+    "Improved results remain on hold through D30; no-effect or worse closes the experiment and triggers a fresh round",
+    "The daily scheduled task runs at 05:30 local time"
   ],
   "pending": [
-    "Let the read-only optimization review worker reconcile the remaining 65 pending products",
-    "Do not retry partial_edit for outcome_unknown or accepted-pending products",
-    "Create D0 baselines and D+7/D+14/D+21/D+30 measurements for published products",
-    "Close verified no-effect experiments before starting a new round with a new round_id",
-    "Separately decide whether to change warehouse for product 1731447933702997136"
+    "Collect D7 measurements when the first checkpoint becomes due at 2027-01-09 05:30 UTC+8",
+    "Continue read-only platform review reconciliation for the 65 pending experiments",
+    "Backfill D0 baselines for products that publish after this run",
+    "Do not rewrite products before their D7 decision",
+    "Separately decide warehouse handling for product 1731447933702997136"
   ],
   "verification": [
-    "verify:release passed: 748 tests, 747 passed, one PostgreSQL integration skipped, zero failed; syntax 407; context startup 16380 bytes",
-    "PostgreSQL migration 009 applied and safely reapplied; reference snapshots reject updates",
-    "Same-round freeze, resumed-run drift protection, cross-round refresh, active-experiment exclusion and post-close next round passed",
-    "Fresh-round live dry-run confirmed the new round path with zero external writes",
-    "Current review ledger: 587 published, 65 pending; request ledger: 648 succeeded, 29 outcome_unknown historical records"
+    "verify:release passed: 752 tests, 751 passed, one PostgreSQL integration skipped, zero failed",
+    "Migrations 010 and 011 applied and safely reapplied",
+    "All 587 current published experiments have complete D0 measurements; 225 absent zero baselines and one unavailable refund guardrail are explicitly flagged",
+    "Official API returned 447 product-performance rows across four stores and seven pages",
+    "Idempotent rerun scheduled zero windows, performed zero reads and zero external writes",
+    "TikTokProductOptimizationMonitorDaily is Ready with next run 2027-01-01 05:30 UTC+8"
   ],
   "agent_status": [
-    "Round snapshot and experiment service is integrated into the product optimization batch runner",
-    "The existing read-only review worker continues reconciliation without resending writes"
+    "Daily deterministic monitoring and automatic no-effect reoptimization are registered",
+    "Existing review worker continues read-only publication reconciliation"
   ],
   "blockers": [
-    "Product 1731447933702997136 requires a separate warehouse decision",
-    "65 accepted products still await platform audit confirmation"
+    "One product still requires a separate warehouse decision",
+    "65 accepted products still await platform publication confirmation"
   ],
-  "next_action": "Reconcile the remaining 65 pending reviews, then create experiment-isolated D0 and seven-day measurements; close verified no-effect rounds before fetching a fresh blueprint in a new round.",
-  "updated_at": "2026-12-31T05:43:58.105Z",
-  "latest_commit": "d7c3d53bc50ede755dd613d4418a552ce95e03ac",
-  "integrity_sha256": "3e891be675b117ba01fbabc01fe98e2b77d5cea1786e22cda1de419dab09ef85"
+  "next_action": "Wait for the scheduled daily monitor to collect D7 at 2027-01-09 05:30 UTC+8; close only complete no-effect or worse experiments, then start a fresh optimization round for those products.",
+  "updated_at": "2026-12-31T05:54:47.257Z",
+  "latest_commit": "d7c953c1d739e0e99f93783d0baee3963e855f9e",
+  "integrity_sha256": "4f9f0cdb27da04fe5b5961c280011481e0e7cdd57ac0aad45b69212eb2098f66"
 }
