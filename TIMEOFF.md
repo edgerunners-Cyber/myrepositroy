@@ -43,9 +43,9 @@
 - 上架 8 个原子、TAP 1 个原子均已 `bound_verified`；上架与 TAP 每分钟 Worker
   已注册。图片 URI 和 TAP 链接都来自官方同步写响应并加密保存；无需求表时执行 0。
   `tap:intake` 已支持 pids 文件到幂等队列的预览/入队。
-  9 个工具已完成显式 review 并提升为 ready。当前需要的 15/15 店铺均已授权；
-  12 ready、3 待人工选仓，仅影响 create/inventory；历史最大范围中其余 11 店为
-  可选未使用店铺。
+  9 个工具已完成显式 review 并提升为 ready。当前需要的 15/15 店铺均已授权且
+  运行档案 ready；Global Edit Lab、JOYRUQO、Polaris Jewelry 已临时选择官方
+  Boostware SG 并留下选择审计；历史最大范围中其余 11 店为可选未使用店铺。
 
 ## 边界
 

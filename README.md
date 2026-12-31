@@ -43,6 +43,7 @@ npm run workflow-platform -- --help
 npm run product-optimization -- --help
 npm run product-optimization:monitor -- --execute
 npm run shops:listing-readiness
+npm run shops:select-warehouse -- --shop-code=<code> --warehouse-name="Boostware SG" --source=official_boostware
 npm run tap:intake -- --input=<pids.json> --rate=2000
 ```
 

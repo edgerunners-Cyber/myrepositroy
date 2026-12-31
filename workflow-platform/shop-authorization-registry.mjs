@@ -8,6 +8,7 @@ import {
 import {
   legacyStoreRuntimeProfile,
 } from '../tool-factory/legacy-store-runtime-profiles.mjs';
+import { sha256Json } from './catalog.mjs';
 
 const PRIMARY_SG_SHOP_ID = '8647084055408379024';
 const SHOP_ID = /^\d{6,30}$/;
@@ -424,4 +425,174 @@ export async function resolveAuthorizedShopProfile(pool, storeCode) {
       shopCipher: legacy.shop_cipher,
     }
     : null;
+}
+
+function normalizedWarehouseName(value) {
+  return String(value ?? '').trim().replace(/\s+/gu, ' ').toLowerCase();
+}
+
+export async function selectShopWarehouseProfile(pool, {
+  shopCode,
+  warehouseId = null,
+  warehouseName = null,
+  selectionSource = 'profile_override',
+  selectedBy,
+  reason,
+  clock = () => new Date(),
+}) {
+  if (typeof shopCode !== 'string' || !SHOP_CODE.test(shopCode)) {
+    throw new Error('Warehouse selection shop code invalid');
+  }
+  if (
+    warehouseId === null
+    && (typeof warehouseName !== 'string' || !warehouseName.trim())
+  ) {
+    throw new Error('Warehouse selection target required');
+  }
+  if (
+    !['official_default', 'official_boostware', 'profile_override'].includes(
+      selectionSource,
+    )
+  ) {
+    throw new Error('Warehouse selection source invalid');
+  }
+  if (
+    typeof selectedBy !== 'string'
+    || !/^[A-Za-z0-9_.:-]{3,120}$/.test(selectedBy)
+    || typeof reason !== 'string'
+    || reason.trim().length < 3
+    || reason.length > 500
+  ) {
+    throw new Error('Warehouse selection authorization invalid');
+  }
+  const now = new Date(clock());
+  if (!Number.isFinite(now.getTime())) {
+    throw new Error('Warehouse selection time invalid');
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const profile = (await client.query(
+      `SELECT shop_id, shop_code, credential_status, currency,
+              warehouse_id, warehouse_selection_source, runtime_profile_status,
+              warehouse_candidates
+         FROM workflow_platform.shop_authorization_profile
+        WHERE shop_code = $1
+        FOR UPDATE`,
+      [shopCode],
+    )).rows[0];
+    if (
+      !profile
+      || profile.credential_status !== 'authorized'
+      || typeof profile.currency !== 'string'
+      || !/^[A-Z]{3}$/.test(profile.currency)
+      || !Array.isArray(profile.warehouse_candidates)
+    ) {
+      throw new Error('Warehouse selection shop profile unavailable');
+    }
+    let selected;
+    if (warehouseId !== null) {
+      selected = profile.warehouse_candidates.find(
+        (candidate) => candidate?.id === String(warehouseId),
+      );
+      if (!selected) throw new Error('Warehouse selection candidate missing');
+    } else {
+      const wanted = normalizedWarehouseName(warehouseName);
+      const matches = profile.warehouse_candidates.filter(
+        (candidate) => normalizedWarehouseName(candidate?.name) === wanted,
+      );
+      if (matches.length !== 1) {
+        throw new Error(
+          matches.length === 0
+            ? 'Warehouse selection candidate missing'
+            : 'Warehouse selection candidate ambiguous',
+        );
+      }
+      [selected] = matches;
+    }
+    if (
+      selected?.status !== 'ENABLED'
+      || typeof selected?.id !== 'string'
+      || !/^\d{1,30}$/.test(selected.id)
+      || typeof selected?.name !== 'string'
+    ) {
+      throw new Error('Warehouse selection candidate invalid');
+    }
+    if (
+      selectionSource === 'official_boostware'
+      && !normalizedWarehouseName(selected.name).includes('boostware')
+    ) {
+      throw new Error('Warehouse boostware selection mismatch');
+    }
+    if (
+      profile.warehouse_id === selected.id
+      && profile.warehouse_selection_source === selectionSource
+      && profile.runtime_profile_status === 'ready'
+    ) {
+      await client.query('COMMIT');
+      return {
+        shopId: profile.shop_id,
+        shopCode,
+        warehouseId: selected.id,
+        warehouseName: selected.name,
+        selectionSource,
+        runtimeProfileStatus: 'ready',
+        duplicate: true,
+        externalWrites: 0,
+      };
+    }
+    const selectionId = crypto.randomUUID();
+    await client.query(
+      `UPDATE workflow_platform.shop_authorization_profile
+          SET warehouse_id = $2,
+              warehouse_selection_source = $3,
+              runtime_profile_status = 'ready'
+        WHERE shop_code = $1`,
+      [shopCode, selected.id, selectionSource],
+    );
+    await client.query(
+      `INSERT INTO workflow_platform.shop_warehouse_selection_event (
+           selection_id, shop_id, shop_code, previous_warehouse_id,
+           selected_warehouse_id, selected_warehouse_name,
+           selection_source, selected_by, reason,
+           candidate_snapshot_sha256, selected_at
+       ) VALUES (
+           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+       )`,
+      [
+        selectionId,
+        profile.shop_id,
+        shopCode,
+        profile.warehouse_id ?? null,
+        selected.id,
+        selected.name,
+        selectionSource,
+        selectedBy,
+        reason.trim(),
+        sha256Json(profile.warehouse_candidates),
+        now,
+      ],
+    );
+    await client.query('COMMIT');
+    return {
+      shopId: profile.shop_id,
+      shopCode,
+      warehouseId: selected.id,
+      warehouseName: selected.name,
+      selectionSource,
+      runtimeProfileStatus: 'ready',
+      duplicate: false,
+      selectionId,
+      externalWrites: 0,
+    };
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // Preserve original warehouse selection failure.
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
 }
