@@ -5,6 +5,7 @@ import {
   buildOptimizationCheckpointWindows,
   evaluateOptimizationPerformance,
   optimizationEvaluationPolicy,
+  shouldEvaluateOptimizationCheckpoint,
   sgtDate,
   summarizeProductPerformance,
 } from '../workflow-platform/optimization-monitor.mjs';
@@ -181,4 +182,18 @@ test('low traffic, refund deterioration and incomplete data do not misclassify',
     'inconclusive',
   );
   assert.equal(optimizationEvaluationPolicy().checkpointDays.at(-1), 30);
+  assert.equal(
+    shouldEvaluateOptimizationCheckpoint(
+      [{ decision: 'improved' }],
+      14,
+    ),
+    false,
+  );
+  assert.equal(
+    shouldEvaluateOptimizationCheckpoint(
+      [{ decision: 'improved' }],
+      30,
+    ),
+    true,
+  );
 });

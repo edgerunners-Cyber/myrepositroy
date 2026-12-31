@@ -383,3 +383,19 @@ export function optimizationEvaluationPolicy() {
     },
   };
 }
+
+export function shouldEvaluateOptimizationCheckpoint(
+  priorDecisions,
+  checkpointDay,
+) {
+  if (!Array.isArray(priorDecisions)) {
+    throw new Error('OPTIMIZATION_MONITOR_DECISIONS_INVALID');
+  }
+  if (!CHECKPOINT_DAYS.includes(checkpointDay)) {
+    throw new Error('OPTIMIZATION_MONITOR_CHECKPOINT_INVALID');
+  }
+  const improved = priorDecisions.some(
+    (decision) => decision?.decision === 'improved',
+  );
+  return !(improved && checkpointDay < 30);
+}

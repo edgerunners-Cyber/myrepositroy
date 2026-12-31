@@ -26,6 +26,7 @@ import {
   buildOptimizationCheckpointWindows,
   evaluateOptimizationPerformance,
   optimizationEvaluationPolicy,
+  shouldEvaluateOptimizationCheckpoint,
   sgtDate,
   summarizeProductPerformance,
   zeroProductPerformanceSummary,
@@ -135,6 +136,31 @@ async function loadLatestMeasurements(pool, experimentIds) {
       qualityFlags: row.quality_flags ?? [],
     },
   ]));
+}
+
+async function loadDecisions(pool, experimentIds) {
+  if (experimentIds.length === 0) return new Map();
+  const rows = (await pool.query(
+    `SELECT decision_id, experiment_id, checkpoint_day,
+            decision, action, created_at
+       FROM workflow_platform.optimization_decision
+      WHERE experiment_id = ANY($1::uuid[])
+      ORDER BY experiment_id, checkpoint_day, decision_id`,
+    [experimentIds],
+  )).rows;
+  const byExperiment = new Map();
+  for (const row of rows) {
+    const list = byExperiment.get(row.experiment_id) ?? [];
+    list.push({
+      decisionId: row.decision_id,
+      checkpointDay: row.checkpoint_day,
+      decision: row.decision,
+      action: row.action,
+      createdAt: new Date(row.created_at).toISOString(),
+    });
+    byExperiment.set(row.experiment_id, list);
+  }
+  return byExperiment;
 }
 
 async function persistPerformanceRows({
@@ -369,6 +395,7 @@ async function main() {
   const experiments = await loadMonitoringExperiments(pool, stores);
   const experimentIds = experiments.map((item) => item.experiment_id);
   let latestMeasurements = await loadLatestMeasurements(pool, experimentIds);
+  const decisionsByExperiment = await loadDecisions(pool, experimentIds);
   const scheduled = new Map();
   for (const experiment of experiments) {
     const windows = buildOptimizationCheckpointWindows(
@@ -538,9 +565,18 @@ async function main() {
     const reoptimizeStores = new Set();
     if (EXECUTE && failures.length === 0) {
       for (const experiment of experiments) {
+        const priorDecisions = decisionsByExperiment.get(
+          experiment.experiment_id,
+        ) ?? [];
         for (const window of experiment.windows
           .filter((item) => item.due && item.checkpointDay >= 7)
           .sort((left, right) => left.checkpointDay - right.checkpointDay)) {
+          if (!shouldEvaluateOptimizationCheckpoint(
+            priorDecisions,
+            window.checkpointDay,
+          )) {
+            continue;
+          }
           const baseline = latestMeasurements.get(
             measurementKey(experiment.experiment_id, 0),
           );
@@ -587,6 +623,17 @@ async function main() {
             reasonCodes: evaluation.reasonCodes,
             duplicate: recordedDecision.duplicate,
           });
+          priorDecisions.push({
+            decisionId: recordedDecision.decisionId,
+            checkpointDay: window.checkpointDay,
+            decision: evaluation.decision,
+            action: evaluation.action,
+            createdAt: now.toISOString(),
+          });
+          decisionsByExperiment.set(
+            experiment.experiment_id,
+            priorDecisions,
+          );
           if (evaluation.action === 'reoptimize') {
             await runner.close({
               experimentId: experiment.experiment_id,
