@@ -81,6 +81,15 @@
   },
   "recent_active": [
     {
+      "id": "EV-ENG-LOAD-EXTREME-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-load-baseline-v1.json",
+      "generated_at": "2026-12-31T01:15:35.615Z",
+      "validation_status": "passed",
+      "summary": "extreme 已测包络通过：2,000 任务、48 Worker 约 529.3 领取/秒、p99 111 ms、0 重复领取；1,000,000 行 WMS 合成页并发 4 完整有序；0 外部写入、临时库已删除"
+    },
+    {
       "id": "EV-SYS-ENG-READINESS-2026-12-30-001",
       "kind": "report",
       "status": "active",
@@ -142,15 +151,6 @@
       "generated_at": "2026-12-30T03:05:19.021Z",
       "validation_status": "passed",
       "summary": "自托管端到端门禁 7/7 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验与备份健康；临时库无残留、外部写 0"
-    },
-    {
-      "id": "EV-WMS-POSTGRES-SMOKE-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/wms-postgres-smoke-v1.json",
-      "generated_at": "2026-12-30T03:04:43.335Z",
-      "validation_status": "passed",
-      "summary": "多服务商 WMS 履约与退货骨架已在 PostgreSQL 单事务通过并回滚；11 个当前视图和 11 个 append-only 触发器已验证，正式库零残留，无真实凭据或外部业务写入"
     }
   ],
   "query": {

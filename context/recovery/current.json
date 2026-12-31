@@ -1,51 +1,49 @@
 {
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
-  "status": "optimization-review-scheduled-preview-generated",
-  "objective": "Operate multi-store listing, TAP and post-listing product-link optimization with official APIs, external style replication, one-person publish approval, scheduled review reconciliation and no unapproved writes.",
-  "phase": "review-worker-scheduled-webhook-37-verified-and-live-before-after-preview-created",
+  "status": "optimization-batch-engineering-verified",
+  "objective": "Keep product-link optimization stable while validating batch usage, bounded concurrency, failure isolation and system engineering load limits without external writes.",
+  "phase": "optimization-batch-tests-standard-and-extreme-load-verified",
   "completed": [
-    "OptimizationReviewWorker runs from the scheduled control-plane worker after credential refresh",
-    "Control-plane live run reported optimizationReview inspected=0 with zero external writes",
-    "Official webhook 37 handler verifies HMAC-SHA256 over raw bytes before parsing",
-    "Webhook notification IDs are recorded idempotently; FAILED marks rejected while APPROVED/PRE_APPROVED only accelerate readback",
-    "Local HTTP webhook receiver preserves raw bytes and returns empty 200/401 responses within contract",
-    "External reference JSON-row importer normalizes 3-50 compliant rows and rejects credentials/PII/ambiguous scope",
-    "Live SG read-only optimization check passed all four read APIs plus product detail with HTTP 200",
-    "A real online product was selected and an optimization proposal was generated without calling Partial Edit",
-    "Proposal current HTML redacts signed URLs while retaining content hash and image count",
-    "Before/after preview and Markdown report were written under D:\\codex\\app-data\\tiktok-shop-platform\\previews",
-    "Real external writes remain zero"
+    "Optimization tool behavior and publication guard remain unchanged",
+    "Official optimization evidence batch splits product_ids into chunks of at most 20 with bounded concurrency",
+    "A 45-product batch produced chunks 20/20/5 and never exceeded configured concurrency",
+    "One failed official-read chunk is isolated while successful chunks and all product identities remain accounted for",
+    "Local proposal batch preserves deterministic input order and rejects duplicate store/product identities",
+    "A 1,000-item proposal batch completed in about 26-28 ms in local tests with bounded concurrency",
+    "Invalid proposal items are isolated without stopping valid items",
+    "Current-host standard load passed: 200 tasks/24 workers, 2149.9 claims/s, p99 21.4 ms, zero duplicate claims",
+    "Current-host extreme load passed: 2000 tasks/48 workers, 529.3 claims/s, p99 111.3 ms, zero duplicate claims",
+    "One-million-row synthetic WMS pagination completed ordered with concurrency 4, zero dropped pages and no external writes",
+    "Extreme engineering evidence index/hash/size were refreshed to the new current-host report",
+    "No product writes or platform partial_edit calls were performed"
   ],
   "pending": [
-    "Obtain explicit exact-action authorization before any real LISTING optimization write",
-    "Expose the verified webhook receiver through an approved production HTTPS reverse proxy and configure TikTok subscription",
-    "Expose optimization proposals and review outcomes in operator UI or Feishu projection",
-    "Configure a production copy generator if richer external-reference-inspired candidates are desired",
+    "Review and authorize any real LISTING optimization write separately",
+    "Expose webhook receiver through an approved HTTPS reverse proxy and configure subscription when publishing is enabled",
+    "Expose proposals/reviews in operator UI or Feishu projection",
     "Production TAP/Feishu credentials, other listing executor gaps, historical SKU conflicts and migration 027 remain"
   ],
   "verification": [
-    "verify:release passed: 712 tests, 711 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 391 files",
-    "product optimization and review suite passed 21/21",
-    "migration 006 applied: product audit webhook ledger and one-pending-review-per-product constraint",
-    "real control-plane worker includes optimizationReview stage and credential watchdog remains healthy",
-    "live read-only check scanned 20 active SG products; official suggestions returned 20 product entries without text, SEO returned none, diagnoses returned entries for 6 products",
-    "selected product 1733045868604064912 has a 63-character title, image-only description with one image and DESCRIPTION_INCLUDE_LESS_THAN_3_IMAGES diagnosis",
-    "proposal after-state has 96-character title, structured factual description and two consistent search terms; publicationPerformed=false",
+    "verify:release passed: 716 tests, 715 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 392 files",
+    "product optimization, batch and review suite passed 25/25",
+    "standard engineering load passed: 200 tasks, 24 workers, 2149.913 claims/s, p99 21.444 ms, duplicate claims 0",
+    "extreme engineering load passed: 2000 tasks, 48 workers, 529.337 claims/s, p99 111.328 ms, duplicate claims 0",
+    "WMS synthetic pagination passed: 1,000,000 rows, 10,000 pages, max active pages 4, dropped pages 0",
+    "engineering-load baseline evidence hash/size were updated and hot evidence index rebuilt",
     "real external writes remain 0"
   ],
   "agent_status": [
-    "parallel subagents returned without producing files; implementation and verification completed on the main path"
+    "batch implementation and verification completed on the main path"
   ],
   "blockers": [
-    "No authorization for a real LISTING text update was given",
+    "Real LISTING publish still requires explicit exact-action authorization",
     "Webhook public routing/subscription is not configured",
-    "Proposal/review operator projection is not yet built",
-    "Production copy generator configuration is optional and not set",
+    "Proposal/review operator projection is not built",
     "Production TAP/Feishu credentials, historical SKU conflicts and migration 027 remain"
   ],
-  "next_action": "Review the product 1733045868604064912 before/after preview, obtain exact-action authorization only if publication is desired, and otherwise continue operator projection plus production webhook routing without writes.",
-  "updated_at": "2026-12-30T10:43:08.061Z",
-  "latest_commit": "e67e6fc23d056b3741263886213fa0250ee1cf33",
-  "integrity_sha256": "fbcbbfcf6d56c872c4eb6fc52ced43d71ee6c1e73acb07a72491d92fce776780"
+  "next_action": "Keep the optimization tool frozen; review batch/load evidence and only resume new functional work after selecting the next direction or providing explicit publish authorization.",
+  "updated_at": "2026-12-31T01:16:53.603Z",
+  "latest_commit": "7d999192d2b3f33a79b2edd6e6480e9c0ac10997",
+  "integrity_sha256": "e5bbb374cfa7c5d4890d30afdb6df983f1559409c93dc2355c219b1f8ed3ca86"
 }
