@@ -2,27 +2,27 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-MULTISTORE-DAILY-BRIEF-001",
   "status": "engineering-verified",
-  "objective": "Produce one concise multistore daily brief with explicit business analysis rather than metric-only tables.",
-  "phase": "multistore-brief-analysis-added-sample-regenerated",
+  "objective": "Produce one concise multistore daily brief with collapsible per-store business analysis.",
+  "phase": "multistore-brief-analysis-folded-sample-verified",
+  "latest_commit": "c21575f968cf083db39aa571905c67be84952643",
   "completed": [
     "One daily report covers all 15 authorized stores and groups them by region",
     "Pending stores remain explicitly pending collection and are never reported as zero sales",
-    "Each collected store now includes business analysis",
-    "Analysis covers GMV/order trend, trend classification, peak day and concentration, zero-payment days, order statuses and fulfillment maturity",
-    "Analysis also covers active-product ratio, data warnings and action recommendations",
+    "Each collected store includes collapsible business analysis using Markdown details and summary",
+    "Collapsed summaries retain store name, region, Shop Code and paid GMV change",
+    "Analysis covers trend, peak concentration, zero-payment days, order statuses, fulfillment maturity, active-product ratio and recommendations",
     "Currencies are not added across stores and missing ad/WMS scope remains explicit",
-    "Sample 2026-12-30 Markdown and JSON reports were regenerated with analysis",
+    "Sample 2026-12-30 Markdown and JSON reports were regenerated",
     "TikTokMultiStoreDailyBriefDaily remains Ready for daily 10:00 generation"
   ],
   "pending": [
     "Enable multi-store order, product, finance and refund collection for the 14 authorized stores currently pending",
-    "Review the analyzed sample with the user"
+    "Review the folded analyzed sample with the user"
   ],
   "verification": [
+    "targeted multistore daily brief test passed",
+    "generated sample has one details block for the single collected store and 14 compact pending rows",
     "verify:release passed: 779 tests, 778 passed, one skipped, zero failed",
-    "renderer test verifies trend, peak concentration, zero-payment days, order statuses and recommendation text",
-    "sample contains 15 stores with one collected and 14 pending",
-    "sample analysis identifies -94.4% GMV change, 5 zero-payment days, fulfillment maturity and 19.5% active-product ratio",
     "external writes are zero"
   ],
   "agent_status": [
@@ -33,8 +33,7 @@
   "blockers": [
     "14 authorized stores still need order/product/finance/refund collection"
   ],
-  "next_action": "Show the analyzed sample, then connect the remaining stores to collectors so their report rows become data-backed.",
-  "updated_at": "2026-12-31T07:28:36.708Z",
-  "latest_commit": "a05b7a3b10f57b02f0aa6494ee59f198920e4aeb",
-  "integrity_sha256": "8d4e2e8e966fb8eb7f2fade1e714415eafbf800d764f4af26c302104fadaf383"
+  "next_action": "Open the folded sample when needed, then connect the remaining stores to collectors.",
+  "updated_at": "2026-12-31T07:32:50.004Z",
+  "integrity_sha256": "f3d93a44e7c52e681eb64088749a79d93826c15bc7f3b65a9e409c3e6cb7b3a7"
 }
