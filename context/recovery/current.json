@@ -2,10 +2,9 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-SHOP-AUTH-INTEGRATION-001",
   "status": "engineering-verified",
-  "objective": "Integrate all authorized TikTok Shop identities into one governed runtime directory, per-shop token resolution and runtime listing profiles.",
-  "phase": "15-shop-registry-runtime-plan-and-credential-routing-verified",
+  "objective": "Integrate all authorized TikTok Shop identities into one governed runtime directory, per-shop token resolution, runtime listing profiles and control-plane health monitoring.",
+  "phase": "registry-runtime-plan-health-and-daily-verification-verified",
   "completed": [
-    "Added immutable shop authorization registry migrations for identity, token reference, scopes, runtime profile and warehouse candidates",
     "Verified and persisted 15 official shops with Shop ID, unique Shop Code, Cipher, scopes and vault references",
     "Kept the original SG shop as primary for existing single-store operating data",
     "Kept 15 token identities healthy with per-shop tokens isolated from regional tokens",
@@ -13,31 +12,33 @@
     "Stored official TikTok enabled sales warehouse candidates for all 15 shops without guessing defaults for 3 pending shops",
     "Wired Control Plane and Agent authorizers to resolve Shop Code into shop-specific token and Cipher",
     "Wired listing planning to consume live ready profiles via PostgreSQL registry",
-    "Verified a real Agent listing plan for Puretune with SGD and warehouse 7369937283767011080, zero blocks and zero external writes",
-    "Verified Global Edit Lab remains blocked with runtime_store_profile_pending until a warehouse is selected"
+    "Added control-plane health v9 with total, authorized, ready, pending, revoked, primary and stale shop profile metrics",
+    "Added critical supervision for missing primary or revoked authorization and high-priority review for profiles stale over 24 hours",
+    "Registered daily Windows task TikTokShopAuthorizationSyncDaily at 03:45"
   ],
   "pending": [
     "Select a warehouse when Global Edit Lab, JOYRUQO or Polaris Jewelry actually needs listing execution",
     "Continue any separately approved real external-write workflow"
   ],
   "verification": [
-    "shops:sync passed: 15 inspected identities, 15 verified profiles, 0 failures, 15 authorized, 12 ready, 3 profile_pending, 0 external writes",
-    "Token watcher inspected 15 identities with 0 refreshed and 0 degraded",
+    "shops:sync passed: 15 verified profiles, 15 authorized, 12 ready, 3 profile_pending, 0 failures, 0 external writes",
+    "control-plane health v9 reported total 15, authorized 15, ready 12, pending profile 3, revoked 0, primary 1, stale24h 0, stuck workers 0",
+    "Real Agent listing plan normalized one Puretune product with SGD, warehouse 7369937283767011080, zero blocks and zero external writes",
+    "Real pending profile plan returned runtime_store_profile_pending",
+    "TikTokShopAuthorizationSyncDaily task state Ready, next run 2027-01-01 03:45 local",
     "verify:release passed: 745 tests, 744 passed, 1 PostgreSQL integration skipped, 0 failed",
-    "Agent capability run 9dca7a88-1460-47f0-a7ce-3080f2128cad succeeded with one attempt and zero external writes",
-    "Real listing plan run 45162b1d-c9b2-4e00-a735-5d048978d4ea normalized one product with SGD, correct warehouse, zero blocks and zero external writes",
-    "Pending profile plan returned runtime_store_profile_pending as designed"
+    "Pushed commits 669b2ea and prior registry integration 9ece297"
   ],
   "agent_status": [
-    "Unified multi-shop authorization and runtime profile integration completed",
+    "Unified multi-shop authorization, runtime profiles, monitoring and scheduled verification completed",
     "Operating analytics remain bound to the original SG shop; multi-shop operations use the shared registry"
   ],
   "blockers": [
     "Global Edit Lab, JOYRUQO and Polaris Jewelry have candidate warehouses only until the user selects one",
     "Real external actions remain approval-bound"
   ],
-  "next_action": "When a requirement table arrives, resolve each Shop Code through the registry, require ready profiles, plan without external writes, and continue the existing approval and single-send tool-factory path.",
-  "updated_at": "2026-12-31T02:46:44.150Z",
-  "latest_commit": "9ece2972004249cc2f00b771a978ffb8a1363982",
-  "integrity_sha256": "9d66a7c29340ee899a18085aa545af2468470cff5cda12fb2ba00d243a684834"
+  "next_action": "Process requirement tables through the registry, require ready profiles, keep pending warehouse stores blocked, and continue the existing approval and single-send tool-factory path.",
+  "updated_at": "2026-12-31T02:50:09.782Z",
+  "latest_commit": "669b2ea1d303ae45d64cc9f8dcaf7ac1cd25914b",
+  "integrity_sha256": "1f620ca39460955a93f4d0b3c677f52e6beb0c5b23506201e096bc69fd1f2121"
 }
