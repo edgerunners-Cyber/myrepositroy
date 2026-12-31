@@ -42,7 +42,7 @@
   D+7 后按 no_effect/worse 关闭实验并自动开启新轮，improved 保留至 D+30。
 - 上架 8 个原子、TAP 1 个原子均已 `bound_verified`；上架与 TAP 每分钟 Worker
   已注册。图片 URI 和 TAP 链接都来自官方同步写响应并加密保存；无需求表时执行 0。
-  全部工具仍为 proposed，先补齐 23 店运行档案和显式 ready 审批。
+  全部工具仍为 proposed。26 店对账为 12 ready、3 待人工选仓、11 未授权。
 
 ## 边界
 

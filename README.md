@@ -42,6 +42,7 @@ npm run scheduling-platform:status
 npm run workflow-platform -- --help
 npm run product-optimization -- --help
 npm run product-optimization:monitor -- --execute
+npm run shops:listing-readiness
 ```
 
 数据库迁移使用隐藏凭据库：
