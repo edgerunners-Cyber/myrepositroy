@@ -66,7 +66,7 @@
     "s5:selection": "node scripts/build-sg-s5-selection.mjs --output=reports/SG-S5-selection-v1.json --quiet",
     "test:ad-pilot": "node --test tests/ad-pilot-gates.test.mjs",
     "test:a1": "node --test tests/a1-collection.test.mjs",
-    "test:wms": "node --test tests/wms-provider-contract.test.mjs tests/wms-pagination.test.mjs tests/wms-detail-refresh-policy.test.mjs tests/wms-mapping-reconciliation.test.mjs tests/wms-sync-backfill.test.mjs tests/wms-webhook.test.mjs tests/wms-maintenance.test.mjs tests/wms-shop-warehouse-scope.test.mjs",
+    "test:wms": "node --test tests/wms-provider-contract.test.mjs tests/wms-pagination.test.mjs tests/wms-detail-refresh-policy.test.mjs tests/wms-mapping-reconciliation.test.mjs tests/wms-sync-backfill.test.mjs tests/wms-webhook.test.mjs tests/wms-maintenance.test.mjs tests/wms-shop-warehouse-scope.test.mjs tests/wms-hash-index-repair.test.mjs",
     "wms:providers:validate": "node scripts/validate-wms-providers.mjs",
     "wms:providers:register": "node scripts/register-wms-providers.mjs",
     "wms:smoke": "node scripts/smoke-wms-postgres.mjs",

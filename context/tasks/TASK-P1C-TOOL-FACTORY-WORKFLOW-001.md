@@ -87,9 +87,10 @@ decision_files:
 - TAP 独立 Provider 已解决；不得把店铺 Token 或店铺授权器复用于 TAP。
 - 3 店临时 Boostware SG 选择已完成；后续若更换仓库必须显式改仓并保留新审计。
 
-全量 `postgres:migrate` 当前会在已应用的历史 `027_wms_runtime_support.sql`
-重建唯一索引时，被现有重复记录阻断；本轮未修改或删除这些数据，只单独应用了新增
-`007_workflow_onboarding.sql`。后续需要单独修复迁移器或历史数据，不与本任务混做。
+历史迁移阻塞已修复：迁移器跳过已记录的同名版本；`065` 不删除历史，而是将
+`item_source_record` 10 条、`inventory_balance_observation` 4 条较旧完全重复
+观察标记 `duplicate_archived_at`，随后建立 4 个部分唯一索引。全量
+`postgres:migrate` 已通过，活动重复 0、4 个索引存在。
 
 # 下一步
 

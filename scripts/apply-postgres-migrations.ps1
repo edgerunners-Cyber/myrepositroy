@@ -126,7 +126,23 @@ try {
         throw "No migration matched layer '$filterLayer' and migration '$filterMigration'"
     }
     $applied = @()
+    $skipped = @()
     foreach ($pendingMigration in $migrations) {
+        $fileStem = [IO.Path]::GetFileNameWithoutExtension(
+            $pendingMigration.name
+        )
+        if ($fileStem -match '^[0-9a-z_]+$') {
+            $alreadyApplied = & $psql -X -h 127.0.0.1 -p $Port `
+                -U postgres -d $Database -Atc `
+                "SELECT CASE WHEN to_regclass('meta.schema_migration') IS NULL THEN '0' ELSE COALESCE((SELECT '1' FROM meta.schema_migration WHERE version = '$fileStem' LIMIT 1), '0') END"
+            if ($LASTEXITCODE -ne 0) {
+                throw "applied migration check failed: $($pendingMigration.layer)/$($pendingMigration.name), exit code $LASTEXITCODE"
+            }
+            if (($alreadyApplied | Out-String).Trim() -eq '1') {
+                $skipped += "$($pendingMigration.layer)/$($pendingMigration.name)"
+                continue
+            }
+        }
         & $psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $Port -U postgres -d $Database -f $pendingMigration.full_name
         if ($LASTEXITCODE -ne 0) {
             throw "migration failed: $($pendingMigration.layer)/$($pendingMigration.name), exit code $LASTEXITCODE"
@@ -137,6 +153,7 @@ try {
     [pscustomobject]@{
         database = $Database
         applied = $applied
+        skipped = $skipped
         ok = $true
     } | ConvertTo-Json -Compress
 }
