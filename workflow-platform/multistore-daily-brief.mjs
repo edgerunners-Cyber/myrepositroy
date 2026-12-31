@@ -27,6 +27,14 @@ function tableCell(value) {
   return String(value ?? '—').replace(/\|/gu, '\\|').replace(/\r?\n/gu, ' ');
 }
 
+function htmlEscape(value) {
+  return String(value ?? '')
+    .replace(/&/gu, '&amp;')
+    .replace(/</gu, '&lt;')
+    .replace(/>/gu, '&gt;')
+    .replace(/"/gu, '&quot;');
+}
+
 function shiftDate(dateString, days) {
   return new Date(
     Date.parse(`${dateString}T00:00:00.000Z`) + days * 86_400_000,
@@ -250,7 +258,8 @@ export function renderMultiStoreDailyBrief({
   } else {
     for (const store of available) {
       lines.push(
-        `### ${store.shopName}｜${store.region}｜\`${store.shopCode}\``,
+        '<details>',
+        `<summary><strong>${htmlEscape(store.shopName)}</strong>｜${htmlEscape(store.region)}｜${htmlEscape(store.shopCode)}｜支付 GMV ${formatChange(store.current.paidTotalMinor, store.previous.paidTotalMinor)}｜点击展开分析</summary>`,
         '',
         `- 近 7 天：新建 ${formatNumber(store.current.createdOrders)} 单、支付 ${formatNumber(store.current.paidOrders)} 单、支付 GMV ${formatMoney(store.current.paidTotalMinor, store.currency)}、完成商业订单 ${formatNumber(store.current.completedOrders)} 单。`,
         `- 前 7 天：新建 ${formatNumber(store.previous.createdOrders)} 单、支付 ${formatNumber(store.previous.paidOrders)} 单、支付 GMV ${formatMoney(store.previous.paidTotalMinor, store.currency)}、完成商业订单 ${formatNumber(store.previous.completedOrders)} 单。`,
@@ -261,6 +270,8 @@ export function renderMultiStoreDailyBrief({
         ...(store.alerts?.length
           ? [`- 关键提示：${store.alerts.join('；')}。`]
           : ['- 关键提示：未发现新的数据门禁异常。']),
+        '',
+        '</details>',
         '',
       );
     }
