@@ -2,43 +2,42 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-PRODUCT-OPTIMIZATION-ALL-001",
   "status": "platform-review-in-progress",
-  "objective": "Optimize every active product in the four user-selected SG shops using official market bestseller style blueprints while keeping facts, images and approval boundaries intact.",
-  "phase": "653-products-processed-652-platform-accepted",
+  "objective": "Optimize every active product in the four user-selected SG shops with round-frozen official bestseller blueprints, isolated experiments and exact readback evidence.",
+  "phase": "round-isolation-complete-platform-review-ongoing",
   "completed": [
-    "Verified official TikTok Shop SG 7D bestselling products API returns up to 100 same-level-category records",
-    "Built official bestseller style blueprints and used DeepSeek for fact-grounded batch copy generation",
-    "Added factual word and number constraints, HTML checks, image preservation and deterministic title normalization fallback",
-    "Confirmed SG does not support search_terms and restricted SG plans to title and description",
-    "Wired accepted write responses without explicit AUDITING to platform review tracking",
-    "Processed all 653 active products across Beauty with you, Joyruqo Store, JOYRUQO and Polaris Jewelry",
-    "652 products were accepted by TikTok Shop and recorded in the optimization review queue",
-    "583 products have already been confirmed published by official product-detail readback",
-    "69 accepted products remain pending platform review with no resend",
-    "One product is hard-blocked because its current warehouse does not support that category from CN to SG"
+    "All 653 active products were processed; 652 were accepted by TikTok Shop and one was hard-blocked by warehouse category policy",
+    "Official readback currently confirms 587 published products and 65 pending platform-review products",
+    "Each new optimization round now fetches a fresh official SG bestseller snapshot",
+    "One round freezes its first blueprint per store and level-one category; resumed work cannot replace it",
+    "Experiments bind round, immutable snapshot, exact before/proposed body and official effective time",
+    "Historical measurements are append-only and isolated per experiment",
+    "Active experiments and legacy pending, published, blocked or outcome-unknown requests are protected from automatic rewrite",
+    "Only closed experiments with no_effect or worse outcomes become eligible for another round"
   ],
   "pending": [
-    "Let the read-only optimization review worker reconcile the remaining 69 pending products",
+    "Let the read-only optimization review worker reconcile the remaining 65 pending products",
     "Do not retry partial_edit for outcome_unknown or accepted-pending products",
-    "If desired, separately decide whether to change warehouse for the one platform-blocked product"
+    "Create D0 baselines and D+7/D+14/D+21/D+30 measurements for published products",
+    "Close verified no-effect experiments before starting a new round with a new round_id",
+    "Separately decide whether to change warehouse for product 1731447933702997136"
   ],
   "verification": [
-    "Official SG bestseller API live probe succeeded with 100 external category bestsellers",
-    "verify:release passed: 745 tests, 744 passed, 1 PostgreSQL integration skipped, 0 failed",
-    "Accepted request count is 652 and optimization review count is 652",
-    "Published readback count is 583 and pending count is 69 at checkpoint time",
-    "SG write capability check confirmed search_terms unsupported and fixed",
-    "Warehouse hard block documented from official API rejection"
+    "verify:release passed: 748 tests, 747 passed, one PostgreSQL integration skipped, zero failed; syntax 407; context startup 16380 bytes",
+    "PostgreSQL migration 009 applied and safely reapplied; reference snapshots reject updates",
+    "Same-round freeze, resumed-run drift protection, cross-round refresh, active-experiment exclusion and post-close next round passed",
+    "Fresh-round live dry-run confirmed the new round path with zero external writes",
+    "Current review ledger: 587 published, 65 pending; request ledger: 648 succeeded, 29 outcome_unknown historical records"
   ],
   "agent_status": [
-    "Official-source batch generation and controlled execution completed for all requested products",
-    "Review reconciliation remains on the existing control-plane worker and never resends writes"
+    "Round snapshot and experiment service is integrated into the product optimization batch runner",
+    "The existing read-only review worker continues reconciliation without resending writes"
   ],
   "blockers": [
     "Product 1731447933702997136 requires a separate warehouse decision",
-    "69 accepted products are awaiting platform audit confirmation at checkpoint time"
+    "65 accepted products still await platform audit confirmation"
   ],
-  "next_action": "Monitor official readback until all 652 accepted products resolve; begin seven-day performance measurement only from each product's confirmed publication time.",
-  "updated_at": "2026-12-31T04:53:57.786Z",
-  "latest_commit": "b87bddc62268c777b1d8b61147bb7e86cc35fffa",
-  "integrity_sha256": "dfaaf4315794775b5563cb5c74d0b0bd043eab1a9e4c1ac50b71145cb48ce87b"
+  "next_action": "Reconcile the remaining 65 pending reviews, then create experiment-isolated D0 and seven-day measurements; close verified no-effect rounds before fetching a fresh blueprint in a new round.",
+  "updated_at": "2026-12-31T05:43:58.105Z",
+  "latest_commit": "d7c3d53bc50ede755dd613d4418a552ce95e03ac",
+  "integrity_sha256": "3e891be675b117ba01fbabc01fe98e2b77d5cea1786e22cda1de419dab09ef85"
 }
