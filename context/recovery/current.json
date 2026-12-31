@@ -2,43 +2,40 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
   "status": "engineering-verified",
-  "objective": "Operate listing and TAP workflows from real requirement files through exact plans, registry-gated workers and audited outputs.",
-  "phase": "listing-and-tap-intake-verified-all-configuration-ready",
+  "objective": "Keep listing and TAP intake operational with approved fulfillment defaults and verified public API boundaries.",
+  "phase": "listing-defaults-and-monthly-presale-api-boundary-verified",
   "completed": [
-    "All nine workflow tools are ready and both one-minute workers are registry-gated",
-    "All 15 required stores are authorized and runtime-ready",
-    "TAP intake bridges pid files through fixed planning and idempotent queueing",
-    "Listing intake prepare validates Excel, extracted images and a separate copy/category manifest",
-    "Listing batch manifests are encrypted and image upload requests are queued only in execute mode",
-    "Listing intake resume requires every image upload to succeed before decrypting official URIs",
-    "Resume runs the fixed payload bridge, freezes globally unique SKU plans and queues draft creation",
-    "Missing copy, missing image, failed image upload, payload block or SKU conflict fails closed without draft queueing",
-    "Temporary real Excel, image and copy manifest preview produced one product and one image plan with zero blocked and zero external writes",
-    "Temporary preview files and workflow-run directories were removed",
-    "Full postgres:migrate succeeds and active WMS hash duplicates remain zero"
+    "All nine workflow tools are ready and both workers are registry-gated across 15 runtime-ready required stores",
+    "Listing intake prepare/resume and TAP intake are connected to exact plan queues",
+    "All products created through the listing workflow default blank inventory to quantity 5 while preserving explicit values including zero",
+    "All products created through the listing workflow write PRE_ORDER with handling_duration_days 30 on every SKU",
+    "The invalid legacy top-level pre_sale field is removed and SKU pre_sale shape is validated before send",
+    "Official public API review found no standalone shop-level monthly presale renewal endpoint",
+    "Partial Edit exposes SKU pre_sale but official errors state online presale information cannot be freely modified and regular/presale product types cannot always be converted",
+    "Monthly presale renewal remains fail-closed and manual pending SG-specific official verification",
+    "Explicit SKU pre_sale plans remain structurally supported with one pre-sale type per product"
   ],
   "pending": [
-    "Receive a real listing Excel plus copy/category manifest or a real TAP pid file",
-    "Replace temporary Boostware warehouse selections only through a new audited selection"
+    "Obtain an officially verified SG shop presale renewal endpoint or Seller Center operational workflow",
+    "Receive a real listing requirement plus copy/category manifest or a real TAP pid file"
   ],
   "verification": [
-    "verify:release passed: 777 tests, 776 passed, one skipped, zero failed",
-    "listing intake preview produced one product, one image upload plan, zero blocked and zero external writes",
-    "listing readiness remains authorizationComplete true and operationalReady true for all 15 stores",
-    "tool-workflows verify reports zero unsafe ready atoms and zero write violations",
-    "full database migrate passes with all four WMS hash indexes present"
+    "verify:release passed: 778 tests, 777 passed, one skipped, zero failed",
+    "listing payload tests confirm blank stock becomes 5, explicit zero remains zero, and every SKU receives PRE_ORDER 30 days",
+    "adapter tests validate SKU pre_sale shape and reject invalid or mixed product presale types",
+    "knowledge KB-LOCAL-003 records official document IDs and monthly renewal limitations"
   ],
   "agent_status": [
-    "Listing and TAP intake, planning, queueing and worker execution are connected",
+    "Listing and TAP workers remain ready",
     "No real business requirement file has been submitted",
-    "Workers do not execute proposed or disabled tools"
+    "No online presale renewal operation is automated without a verified API"
   ],
   "blockers": [
-    "No real listing Excel with copy/category manifest has been submitted",
-    "No real TAP pid file has been submitted"
+    "No official public shop-level presale renewal API was found",
+    "No real listing or TAP requirement file has been submitted"
   ],
-  "next_action": "When real files arrive, run listing:intake prepare/resume or tap:intake execute and let the ready workers process exact plans.",
-  "updated_at": "2026-12-31T06:48:32.743Z",
-  "latest_commit": "b715137f48917ce4f4406f3f97508aa50d86f6c5",
-  "integrity_sha256": "3e613394e646f2d2b852b8ec01029891b99e20adae2d73d9bd3a321752533366"
+  "next_action": "Use the verified listing defaults for real intake work; continue manual Seller Center presale renewal until an SG-specific official API or approved operating procedure is verified.",
+  "updated_at": "2026-12-31T06:54:05.028Z",
+  "latest_commit": "ca236de0c1cf72229b6dd4ec6f8c6b5a35ecfe0a",
+  "integrity_sha256": "81a3953cc77383d779ddac23186ae01c76f87b106ac67950d5927d8b50f8fd95"
 }
