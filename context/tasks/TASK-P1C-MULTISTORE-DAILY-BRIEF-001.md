@@ -25,10 +25,12 @@ priority: P1C-reporting
 - 有数据店铺增加经营分析：成交趋势、峰值日与集中度、零支付天数、
   订单状态、完成时滞、活跃商品占比和行动建议。
 - 每家已采集店铺使用三级标题直接展开完整分析，按店铺连续向下阅读。
+- 每次日报自动产出可直接查看、编辑和转发的 Word `.docx` 与 PDF `.pdf`；
+  Markdown 和 JSON 保留为内部源文件与数据文件。
 - 不跨币种直接相加；广告与 WMS 缺失按缺失处理。
 - `TikTokMultiStoreDailyBriefDaily` 每天 10:00 Ready。
-- 已生成样报：
-  `reports/multistore-daily-brief-2026-12-30.md` 和同名 JSON。
+- 已生成 2026-12-31 四件套：
+  `reports/multistore-daily-brief-2026-12-31.{docx,pdf,md,json}`。
 
 # 当前数据覆盖
 

@@ -49,7 +49,13 @@ npm run daily-brief:multistore -- --business-date=2026-12-30
 
 输出：
 
+- `reports/multistore-daily-brief-<business-date>.docx`：可直接打开、编辑和转发的
+  Word 日报。
+- `reports/multistore-daily-brief-<business-date>.pdf`：版式固定的 PDF 日报，
+  适合手机查看和直接转发。
 - `reports/multistore-daily-brief-<business-date>.md`
 - `reports/multistore-daily-brief-<business-date>.json`
 
-计划任务 `TikTokMultiStoreDailyBriefDaily` 每天 10:00 生成。
+命令每次都会同时生成 Markdown、JSON、Word 和 PDF 四个文件；Word 或 PDF 生成
+失败时命令失败，不静默交付半套文件。计划任务 `TikTokMultiStoreDailyBriefDaily`
+每天 10:00 自动生成同样的四件套。
