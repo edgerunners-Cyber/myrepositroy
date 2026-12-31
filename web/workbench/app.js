@@ -2,6 +2,9 @@ const state = {
   csrfToken: null,
   member: null,
   inviteToken: null,
+  authMode: 'password',
+  tools: [],
+  selectedTool: null,
   overview: null,
   approvals: [],
   tasks: [],
@@ -129,15 +132,23 @@ function enterInvite(token) {
   $('#invite-view').hidden = false;
 }
 
-function enterApp(member, csrfToken) {
+function enterApp(member, csrfToken, authMode = 'password') {
   state.member = member;
   state.csrfToken = csrfToken;
+  state.authMode = authMode;
   $('#login-view').hidden = true;
   $('#invite-view').hidden = true;
   $('#app-view').hidden = false;
   $('#member-name').textContent = text(member.displayName);
   $('#member-role').textContent = member.role === 'owner' ? '系统维护员' : '成员';
+  const localTest = authMode === 'local_test';
+  $('#environment-label').textContent = localTest
+    ? '本机测试模式 · 免登录 · 仅 127.0.0.1'
+    : '统一任务入口';
+  $('#logout-button').hidden = localTest;
+  $('#create-invite-button').hidden = localTest;
   $('#admin-nav').hidden = member.role !== 'owner';
+  loadTools();
   switchView('overview');
 }
 
@@ -297,16 +308,90 @@ async function loadReports() {
   }
 }
 
-function setUploadGuide(workflowCode) {
-  const listing = workflowCode === 'auto_listing';
-  $('#tap-options').hidden = listing;
-  $('#tap-guide').hidden = listing;
-  $('#listing-guide').hidden = !listing;
-  $('#file-label').textContent = listing
-    ? '上架规则包（ZIP：Excel + 文案清单）'
-    : 'TAP 需求表（CSV / XLSX / JSON）';
-  $('#upload-file').accept = listing ? '.zip' : '.csv,.xlsx,.xlsm,.json';
+function renderToolFields(tool) {
+  const target = $('#tool-fields');
+  target.replaceChildren(...(tool?.fields ?? []).map((field) => {
+    const input = el('input', {
+      id: `tool-field-${field.name}`,
+      name: field.name,
+      type: field.type ?? 'text',
+      required: field.required === true,
+      value: field.defaultValue ?? '',
+    });
+    if (Number.isFinite(field.minimum)) input.min = String(field.minimum);
+    if (Number.isFinite(field.maximum)) input.max = String(field.maximum);
+    return el('label', {}, [
+      el('span', { text: field.label }),
+      input,
+    ]);
+  }));
+}
+
+function renderToolGuide(tool) {
+  const target = $('#tool-guide');
+  if (!tool) {
+    target.replaceChildren(el('p', { text: '暂无可用工具。' }));
+    return;
+  }
+  const children = [
+    el('h4', { text: tool.name }),
+    el('p', { text: tool.description }),
+  ];
+  if (tool.code === 'tap_link_export') {
+    children.push(
+      el('ul', {}, [
+        el('li', {}, ['必需：', el('code', { text: 'Shop Code' }), ' 或 ', el('code', { text: 'shop_code' })]),
+        el('li', {}, ['必需：', el('code', { text: 'Product ID' }), ' 或 ', el('code', { text: 'product_id' })]),
+        el('li', {}, ['可选：', el('code', { text: 'Campaign ID' }), ' 或 ', el('code', { text: 'campaign_id' })]),
+      ]),
+      el('p', { text: '规则继续由原 TAP 工作流生成精确计划，工作台只负责上传、校验、归属和排队。' }),
+    );
+  } else if (tool.code === 'auto_listing') {
+    children.push(
+      el('p', { text: '规则包使用 ZIP，包含原上架 Excel 与文案清单 JSON。当前第一阶段只做安全校验。' }),
+      el('p', { text: '原规则、图片处理和上架字段不会被工作台改写；规则执行链接入前会明确阻断。' }),
+    );
+  } else {
+    children.push(el('p', { text: `支持文件：${(tool.accepts ?? []).join('、') || '—'}` }));
+  }
+  target.replaceChildren(...children);
+}
+
+function setUploadGuide(workflowCode = null) {
+  const tool = state.tools.find((item) => item.code === workflowCode)
+    ?? state.tools[0]
+    ?? null;
+  state.selectedTool = tool;
+  if (!tool) return;
+  $('#workflow-code').value = tool.code;
+  const statusLabel = tool.status === 'enabled'
+    ? ''
+    : tool.status === 'validation_only'
+      ? '（校验接入中）'
+      : '（开发中）';
+  const currentOption = [...$('#workflow-code').options]
+    .find((option) => option.value === tool.code);
+  if (currentOption) currentOption.textContent = `${tool.name}${statusLabel}`;
+  renderToolFields(tool);
+  renderToolGuide(tool);
+  $('#file-label').textContent = `${tool.name}（${(tool.accepts ?? []).join(' / ')}）`;
+  $('#upload-file').accept = (tool.accepts ?? []).join(',');
   $('#upload-file').value = '';
+}
+
+async function loadTools() {
+  try {
+    const payload = await api('/api/tools');
+    state.tools = payload.tools ?? [];
+    const select = $('#workflow-code');
+    select.replaceChildren(...state.tools.map((tool) => el('option', {
+      value: tool.code,
+      text: tool.name,
+    })));
+    setUploadGuide(state.tools[0]?.code ?? null);
+  } catch (error) {
+    showToast(`工具目录加载失败：${error.message}`, 'error');
+  }
 }
 
 function renderUploadResult(result, failed = false) {
@@ -362,11 +447,15 @@ async function submitUpload(event) {
     return;
   }
   const form = new FormData();
-  const workflowCode = $('#workflow-code').value;
+  const tool = state.selectedTool;
+  const workflowCode = tool?.code ?? $('#workflow-code').value;
   form.append('workflowCode', workflowCode);
   form.append('execute', $('#execute-now').checked ? 'true' : 'false');
-  if (workflowCode === 'tap_link_export') {
-    form.append('rate', $('#commission-rate').value);
+  for (const field of tool?.fields ?? []) {
+    const input = $(`#tool-field-${field.name}`);
+    if (input && String(input.value).trim() !== '') {
+      form.append(field.name, String(input.value).trim());
+    }
   }
   form.append('file', file, file.name);
   button.disabled = true;
@@ -576,7 +665,6 @@ async function boot() {
     const button = event.target.closest('[data-approve]');
     if (button) approveRequest(button.dataset.approve, button);
   });
-  setUploadGuide($('#workflow-code').value);
   const inviteToken = new URLSearchParams(window.location.search).get('token');
   if (window.location.pathname === '/invite' && inviteToken) {
     enterInvite(inviteToken);
@@ -584,7 +672,9 @@ async function boot() {
   }
   try {
     const session = await api('/api/session');
-    if (session.authenticated) enterApp(session.member, session.csrfToken);
+    if (session.authenticated) {
+      enterApp(session.member, session.csrfToken, session.mode ?? 'password');
+    }
     else enterLogin();
   } catch {
     enterLogin();

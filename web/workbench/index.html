@@ -152,16 +152,10 @@
                   <span>选择工具</span>
                   <select id="workflow-code" name="workflowCode">
                     <option value="tap_link_export">TAP 佣金链接生成</option>
-                    <option value="auto_listing">商品自动上架（规则包）</option>
                   </select>
                 </label>
 
-                <div id="tap-options">
-                  <label>
-                    <span>佣金率（基点，100 = 1%）</span>
-                    <input id="commission-rate" name="rate" type="number" min="100" max="10000" step="1" value="1000">
-                  </label>
-                </div>
+                <div id="tool-fields" class="stack"></div>
 
                 <label>
                   <span id="file-label">TAP 需求表（CSV / XLSX / JSON）</span>
@@ -180,21 +174,7 @@
 
             <article class="panel guide-panel">
               <h3>表格要求</h3>
-              <div id="tap-guide" class="guide-block">
-                <h4>TAP 佣金链接</h4>
-                <p>CSV、XLSX 或 JSON 至少包含以下列：</p>
-                <ul>
-                  <li><code>Shop Code</code> 或 <code>shop_code</code></li>
-                  <li><code>Product ID</code> 或 <code>product_id</code></li>
-                  <li>可选：<code>Campaign ID</code> 或 <code>campaign_id</code></li>
-                </ul>
-                <p>规则继续由原 TAP 工作流生成精确计划，工作台只负责上传、校验、归属和排队。</p>
-              </div>
-              <div id="listing-guide" class="guide-block" hidden>
-                <h4>商品自动上架</h4>
-                <p>规则包使用 ZIP，包含原上架 Excel 与文案清单 JSON。上传后先安全校验，再进入现有上架规则链。</p>
-                <p>原规则、图片处理和上架字段不会被工作台改写。</p>
-              </div>
+              <div id="tool-guide" class="guide-block"></div>
             </article>
           </div>
         </section>

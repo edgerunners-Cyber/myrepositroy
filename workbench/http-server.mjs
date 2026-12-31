@@ -17,6 +17,7 @@ import {
   WorkbenchUploadValidationError,
   WORKBENCH_UPLOAD_LIMITS,
 } from './upload-service.mjs';
+import { listToolCatalog } from './tool-catalog.mjs';
 import { WorkflowRequestService } from '../workflow-platform/service.mjs';
 
 const CSRF_COOKIE_NAME = 'tiktok_workbench_csrf';
@@ -394,6 +395,8 @@ export function createWorkbenchHttpServer({
   allowedHosts = [],
   secureCookies = null,
   trustProxy = false,
+  testMode = false,
+  testMember = null,
 } = {}) {
   if (!auth || typeof auth.login !== 'function') {
     throw new Error('Workbench HTTP server requires authentication service');
@@ -419,6 +422,20 @@ export function createWorkbenchHttpServer({
   const loopbackBind = isLoopbackHostname(
     hostWithoutPort(bindHost),
   );
+  if (testMode) {
+    if (
+      loopbackBind !== true
+      || normalizedOrigin !== null
+      || [...allowedHostSet].some(
+        (host) => !isLoopbackHostname(hostWithoutPort(host)),
+      )
+    ) {
+      throw new Error(
+        'Workbench local test mode requires a loopback-only bind without a public origin',
+      );
+    }
+    checkedMember(testMember);
+  }
   const useSecureCookies = secureCookies === null
     ? normalizedOrigin?.startsWith('https://') === true
     : secureCookies === true;
@@ -476,6 +493,15 @@ export function createWorkbenchHttpServer({
   }
 
   async function resolveSession(request, { touch = true } = {}) {
+    if (testMode) {
+      return {
+        sessionId: 'local-test-session',
+        member: checkedMember(testMember),
+        sessionToken: null,
+        csrfToken: null,
+        cookies: new Map(),
+      };
+    }
     const cookies = parseCookies(request.headers.cookie);
     const sessionToken = cookies.get(SESSION_COOKIE_NAME);
     if (!sessionToken) {
@@ -497,6 +523,7 @@ export function createWorkbenchHttpServer({
 
   function requireMutationSecurity(request, session) {
     validateOrigin(request);
+    if (testMode) return;
     const csrfToken = String(request.headers['x-csrf-token'] ?? '');
     auth.verifyCsrf(session, csrfToken);
   }
@@ -533,6 +560,16 @@ export function createWorkbenchHttpServer({
 
     if (method === 'POST' && pathname === '/api/session/login') {
       validateOrigin(request);
+      if (testMode) {
+        sendJson(response, 200, {
+          ok: true,
+          mode: 'local_test',
+          member: publicMember(testMember),
+          csrfToken: null,
+          expiresAt: null,
+        });
+        return;
+      }
       const body = await readJson(request);
       const session = await auth.login({
         loginName: body.loginName,
@@ -553,6 +590,13 @@ export function createWorkbenchHttpServer({
     const inviteMatch = /^\/api\/invites\/([^/]+)\/accept$/u.exec(pathname);
     if (method === 'POST' && inviteMatch) {
       validateOrigin(request);
+      if (testMode) {
+        throw new WorkbenchHttpError(
+          'WORKBENCH_AUTH_DISABLED',
+          403,
+          'Login and invitation flows are disabled in local test mode',
+        );
+      }
       const body = await readJson(request);
       const member = await auth.acceptInvite({
         inviteToken: decodeURIComponent(inviteMatch[1]),
@@ -567,6 +611,17 @@ export function createWorkbenchHttpServer({
 
     if (method === 'GET' && pathname === '/api/session') {
       const session = await resolveSession(request, { touch: false });
+      if (testMode) {
+        sendJson(response, 200, {
+          ok: true,
+          authenticated: true,
+          mode: 'local_test',
+          member: publicMember(session.member),
+          csrfToken: null,
+          expiresAt: null,
+        });
+        return;
+      }
       if (!session.csrfToken) {
         throw new WorkbenchAuthError(
           'WORKBENCH_SESSION_INVALID',
@@ -588,6 +643,10 @@ export function createWorkbenchHttpServer({
     if (method === 'POST' && pathname === '/api/session/logout') {
       const session = await resolveSession(request);
       requireMutationSecurity(request, session);
+      if (testMode) {
+        sendJson(response, 200, { ok: true, mode: 'local_test' });
+        return;
+      }
       await auth.revokeSession({
         sessionToken: session.sessionToken,
         actorMemberId: session.member.memberId,
@@ -602,6 +661,13 @@ export function createWorkbenchHttpServer({
     const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
     if (mutating) requireMutationSecurity(request, session);
 
+    if (method === 'GET' && pathname === '/api/tools') {
+      sendJson(response, 200, {
+        ok: true,
+        tools: listToolCatalog(),
+      });
+      return;
+    }
     if (method === 'GET' && pathname === '/api/overview') {
       const [overview, approvals] = await Promise.all([
         read.getOverview(member),
@@ -745,6 +811,13 @@ export function createWorkbenchHttpServer({
       return;
     }
     if (method === 'POST' && pathname === '/api/admin/invites') {
+      if (testMode) {
+        throw new WorkbenchHttpError(
+          'WORKBENCH_AUTH_DISABLED',
+          403,
+          'Invitation flows are disabled in local test mode',
+        );
+      }
       const body = await readJson(request);
       const invite = await auth.createInvite({
         actorMemberId: member.memberId,

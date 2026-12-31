@@ -30,7 +30,7 @@ function cookiePairs(response) {
   return values.map((value) => value.split(';')[0]).join('; ');
 }
 
-async function startFixture() {
+async function startFixture(serverOptions = {}) {
   const calls = [];
   const reportRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'workbench-http-'));
   const reportFile = path.join(
@@ -227,6 +227,7 @@ async function startFixture() {
     projectRoot: path.resolve('.'),
     reportsRoot: reportRoot,
     bindHost: '127.0.0.1',
+    ...serverOptions,
   });
   await new Promise((resolve) => context.server.listen(0, '127.0.0.1', resolve));
   const address = context.server.address();
@@ -304,6 +305,76 @@ test('login issues session cookies and restores CSRF after reload', async () => 
   } finally {
     await fixture.close();
   }
+});
+
+test('local test mode enters as owner without cookies and exposes tool catalog', async () => {
+  const fixture = await startFixture({
+    testMode: true,
+    testMember: MEMBER,
+  });
+  try {
+    const session = await fetch(`${fixture.origin}/api/session`);
+    assert.equal(session.status, 200);
+    const sessionPayload = await session.json();
+    assert.equal(sessionPayload.mode, 'local_test');
+    assert.equal(sessionPayload.member.role, 'owner');
+    assert.equal(sessionPayload.csrfToken, null);
+
+    const overview = await fetch(`${fixture.origin}/api/overview`);
+    assert.equal(overview.status, 200);
+    assert.equal((await overview.json()).overview.counts.authorizedStores, 15);
+
+    const tools = await fetch(`${fixture.origin}/api/tools`);
+    assert.equal(tools.status, 200);
+    assert.deepEqual(
+      (await tools.json()).tools.map((tool) => tool.code),
+      ['tap_link_export', 'auto_listing'],
+    );
+
+    const approved = await fetch(
+      `${fixture.origin}/api/approvals/${REQUEST_ID}/approve`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: fixture.origin,
+          'Content-Type': 'application/json',
+        },
+        body: '{}',
+      },
+    );
+    assert.equal(approved.status, 200);
+
+    const invite = await fetch(`${fixture.origin}/api/admin/invites`, {
+      method: 'POST',
+      headers: {
+        Origin: fixture.origin,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        loginName: 'test.member',
+        displayName: 'Test Member',
+      }),
+    });
+    assert.equal(invite.status, 403);
+    assert.equal((await invite.json()).code, 'WORKBENCH_AUTH_DISABLED');
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('local test mode refuses non-loopback binding', () => {
+  assert.throws(
+    () => createWorkbenchHttpServer({
+      auth: { login() {} },
+      read: { getOverview() {} },
+      upload: { upload() {} },
+      testMode: true,
+      testMember: MEMBER,
+      bindHost: '0.0.0.0',
+      pool: { query() {} },
+    }),
+    /loopback-only bind/u,
+  );
 });
 
 test('mutation requires same origin and per-session CSRF before approval', async () => {

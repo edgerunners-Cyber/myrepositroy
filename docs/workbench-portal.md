@@ -23,6 +23,9 @@
 
 ## 身份与安全
 
+- 本机测试模式：`npm run workbench:start` 自动使用第一个 active owner，不显示登录、
+  密码、退出和邀请操作；仍强制 loopback 绑定和同源 Origin，禁止配置公开 Origin。
+- 安全模式：`npm run workbench:start:secure` 启用下述登录、会话和 CSRF 流程。
 - 密码使用 Node 内建 `scrypt`，数据库中只存哈希、盐和参数。
 - 会话 Token、CSRF Token 和邀请 Token 在数据库中只存 SHA-256。
 - 会话 Cookie：`HttpOnly`、`SameSite=Strict`，HTTPS 入口下增加 `Secure`。
@@ -58,6 +61,7 @@ POST /api/approvals/:requestId/approve
 GET  /api/tasks
 POST /api/uploads
 GET  /api/uploads/:batchId
+GET  /api/tools
 GET  /api/reports
 GET  /api/reports/files/:fileName
 GET  /api/admin/maintenance
@@ -68,7 +72,16 @@ POST /api/invites/:token/accept
 
 ## 运行
 
-首次在本机激活管理员：
+本机免登录测试：
+
+```powershell
+npm run workbench:start
+```
+
+浏览器打开 `http://127.0.0.1:3211`，直接以当前 active owner 身份进入。此模式只允许
+本机回环地址，不显示登录、密码和邀请操作，适合界面与上传功能测试。
+
+正式启用登录密码前，首次在本机激活管理员：
 
 ```powershell
 npm run workbench:bootstrap-owner
@@ -76,13 +89,31 @@ npm run workbench:bootstrap-owner
 
 脚本使用隐藏输入读取密码，不再把密码放进命令行参数。
 
-本地启动：
+安全模式启动：
 
 ```powershell
-npm run workbench:start
+npm run workbench:start:secure
 ```
 
 默认只绑定 `127.0.0.1:3211`。这是应用层默认安全边界，不等于最终部署方案。
+
+## 后续新增功能
+
+工具入口由 [`workbench/tool-catalog.mjs`](../workbench/tool-catalog.mjs) 驱动，
+`GET /api/tools` 返回工具名称、类别、状态、可接受文件和后端适配器。当前页面会按
+目录动态生成工具选择、文件限制、参数字段和说明，不需要为每个工具重复写导航或
+表单代码。
+
+新增一个工具时：
+
+1. 在 `tool-catalog.mjs` 登记工具编码、文件类型、字段和状态。
+2. 在 `workbench/upload-service.mjs` 注册该工具对应的适配器，负责验证、预演和
+   创建现有标准请求。
+3. 如果工具有独立结果页，再增加白名单 DTO；不要把原始 payload、plan 或 result
+   直接返回浏览器。
+
+审批页不需要为每个工具单独开发。新工具只要创建
+`workflow_platform.request`，关键节点和异常就会出现同一个待审批队列中。
 
 部署方案确定后可通过环境变量接入：
 

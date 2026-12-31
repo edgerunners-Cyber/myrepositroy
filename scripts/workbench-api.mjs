@@ -25,6 +25,10 @@ function parsePort(args = [], environment = process.env) {
       // Host is parsed separately below.
     } else if (argument === '--host') {
       index += 1;
+    } else if (argument.startsWith('--auth-mode=')) {
+      // Authentication mode is parsed separately below.
+    } else if (argument === '--auth-mode') {
+      index += 1;
     } else {
       throw new Error(`Unknown workbench API argument: ${argument}`);
     }
@@ -34,6 +38,27 @@ function parsePort(args = [], environment = process.env) {
     throw new Error('Workbench port must be an integer from 1 to 65535');
   }
   return port;
+}
+
+function parseAuthMode(args = [], environment = process.env) {
+  let raw = environment.WORKBENCH_AUTH_MODE ?? 'password';
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if (argument === '--auth-mode') {
+      if (index + 1 >= args.length) {
+        throw new Error('--auth-mode requires a value');
+      }
+      raw = args[index + 1];
+      index += 1;
+    } else if (argument.startsWith('--auth-mode=')) {
+      raw = argument.slice('--auth-mode='.length);
+    }
+  }
+  const mode = String(raw).trim().toLowerCase();
+  if (!['local-test', 'password'].includes(mode)) {
+    throw new Error('Workbench auth mode must be local-test or password');
+  }
+  return mode;
 }
 
 function parseHost(args = [], environment = process.env) {
@@ -66,17 +91,47 @@ function parseList(value) {
     .filter(Boolean);
 }
 
-export function createWorkbenchApplication({
+export async function createWorkbenchApplication({
   pool,
   environment = process.env,
   bindHost = environment.WORKBENCH_HOST ?? '127.0.0.1',
+  authMode = environment.WORKBENCH_AUTH_MODE ?? 'password',
 } = {}) {
   const publicOrigin = environment.WORKBENCH_PUBLIC_ORIGIN ?? null;
   const allowedHosts = parseList(environment.WORKBENCH_ALLOWED_HOSTS);
-  if (!isLoopback(bindHost) && !publicOrigin && allowedHosts.length === 0) {
+  if (authMode === 'local-test' && !isLoopback(bindHost)) {
+    throw new Error('Workbench local test mode must bind to a loopback address');
+  }
+  if (
+    authMode === 'password'
+    && !isLoopback(bindHost)
+    && !publicOrigin
+    && allowedHosts.length === 0
+  ) {
     throw new Error(
       'Non-loopback workbench bind requires WORKBENCH_PUBLIC_ORIGIN or WORKBENCH_ALLOWED_HOSTS',
     );
+  }
+  let testMember = null;
+  if (authMode === 'local-test') {
+    const owner = (await pool.query(
+      `SELECT member_id::text, display_name, member_role, active
+         FROM workflow_platform.member
+        WHERE member_role = 'owner' AND active = true
+        ORDER BY created_at, member_id
+        LIMIT 1`,
+    )).rows?.[0];
+    if (!owner) {
+      throw new Error('Workbench local test mode requires an active owner member');
+    }
+    testMember = {
+      memberId: owner.member_id,
+      loginName: 'local-test',
+      displayName: owner.display_name,
+      memberRole: owner.member_role,
+      active: true,
+      mustChangePassword: false,
+    };
   }
   const auth = new WorkbenchAuthService({ pool });
   const read = new WorkbenchReadService({ pool });
@@ -102,6 +157,8 @@ export function createWorkbenchApplication({
             ? false
             : null,
       trustProxy: environment.WORKBENCH_TRUST_PROXY === 'true',
+      testMode: authMode === 'local-test',
+      testMember,
     }),
     auth,
     read,
@@ -136,10 +193,12 @@ async function closeServer(server) {
 export async function main(argv = process.argv.slice(2)) {
   const port = parsePort(argv);
   const host = parseHost(argv);
+  const authMode = parseAuthMode(argv);
   const pool = getPool();
-  const application = createWorkbenchApplication({
+  const application = await createWorkbenchApplication({
     pool,
     bindHost: host,
+    authMode,
   });
   let shuttingDown = false;
   const shutdown = async (signal) => {
@@ -165,7 +224,7 @@ export async function main(argv = process.argv.slice(2)) {
     : port;
   const displayHost = host.includes(':') ? `[${host}]` : host;
   process.stdout.write(
-    `Workbench API listening on http://${displayHost}:${actualPort}\n`,
+    `Workbench API listening on http://${displayHost}:${actualPort} (${authMode})\n`,
   );
 }
 
@@ -180,4 +239,4 @@ if (isMain) {
   });
 }
 
-export { parseHost, parsePort };
+export { parseAuthMode, parseHost, parsePort };
