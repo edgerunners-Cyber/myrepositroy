@@ -1,49 +1,44 @@
 {
   "schema_version": 1,
-  "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
-  "status": "optimization-batch-engineering-verified",
-  "objective": "Keep product-link optimization stable while validating batch usage, bounded concurrency, failure isolation and system engineering load limits without external writes.",
-  "phase": "optimization-batch-tests-standard-and-extreme-load-verified",
+  "task_id": "TASK-P1D-AGENT-PLATFORM-001",
+  "status": "engineering-verified",
+  "objective": "Make the Agent platform executable, supervised, repair-capable and stable under bounded leases, timeouts, recovery and soak testing.",
+  "phase": "orchestration-module-maintenance-and-10-minute-soak-verified",
   "completed": [
-    "Optimization tool behavior and publication guard remain unchanged",
-    "Official optimization evidence batch splits product_ids into chunks of at most 20 with bounded concurrency",
-    "A 45-product batch produced chunks 20/20/5 and never exceeded configured concurrency",
-    "One failed official-read chunk is isolated while successful chunks and all product identities remain accounted for",
-    "Local proposal batch preserves deterministic input order and rejects duplicate store/product identities",
-    "A 1,000-item proposal batch completed in about 26-28 ms in local tests with bounded concurrency",
-    "Invalid proposal items are isolated without stopping valid items",
-    "Current-host standard load passed: 200 tasks/24 workers, 2149.9 claims/s, p99 21.4 ms, zero duplicate claims",
-    "Current-host extreme load passed: 2000 tasks/48 workers, 529.3 claims/s, p99 111.3 ms, zero duplicate claims",
-    "One-million-row synthetic WMS pagination completed ordered with concurrency 4, zero dropped pages and no external writes",
-    "Extreme engineering evidence index/hash/size were refreshed to the new current-host report",
-    "No product writes or platform partial_edit calls were performed"
+    "Added deterministic capability execution with fixed catalog and handler bindings, single attempt and zero external writes",
+    "Added sg-chief-orchestrator for control-plane supervision and cross-module escalation",
+    "Added 11 bounded module supervisor agents triggered only by anomaly signals",
+    "Added sg-maintenance-agent for one registered ordinary internal repair with postcondition verification",
+    "Added capability-run lease tokens, heartbeats, 300-second handler timeout, expired-run recovery and late-completion rejection",
+    "Added control-plane orphan run recovery and verified three historical records were marked interrupted without retry",
+    "Added Agent capability health to control-plane v8 and observability catalog 2026-12-31.1",
+    "Added isolated Agent soak tooling and completed a 10-minute PostgreSQL soak",
+    "Updated store authorization to save shop-specific tokens without overwriting the existing regional token",
+    "Restored the original SG regional token and verified it still reaches Beauty with you; new Joyruqo Store token is tracked separately"
   ],
   "pending": [
-    "Review and authorize any real LISTING optimization write separately",
-    "Expose webhook receiver through an approved HTTPS reverse proxy and configure subscription when publishing is enabled",
-    "Expose proposals/reviews in operator UI or Feishu projection",
-    "Production TAP/Feishu credentials, other listing executor gaps, historical SKU conflicts and migration 027 remain"
+    "Use the stored Joyruqo Store token only when a workflow explicitly targets shop 8647047710132045762",
+    "Continue real external-write approval rollout, image upload, TAP official readback and Feishu configuration"
   ],
   "verification": [
-    "verify:release passed: 716 tests, 715 passed, 1 PostgreSQL integration skipped, 0 failed; syntax 392 files",
-    "product optimization, batch and review suite passed 25/25",
-    "standard engineering load passed: 200 tasks, 24 workers, 2149.913 claims/s, p99 21.444 ms, duplicate claims 0",
-    "extreme engineering load passed: 2000 tasks, 48 workers, 529.337 claims/s, p99 111.328 ms, duplicate claims 0",
-    "WMS synthetic pagination passed: 1,000,000 rows, 10,000 pages, max active pages 4, dropped pages 0",
-    "engineering-load baseline evidence hash/size were updated and hot evidence index rebuilt",
-    "real external writes remain 0"
+    "verify:release passed: 740 tests, 739 passed, 1 PostgreSQL integration skipped, 0 failed",
+    "10-minute isolated PostgreSQL soak: 5492 cycles, 21968 normal runs, 0 normal failures, 0 running residue, 0 external writes",
+    "Soak p95 9.321 ms, peak RSS 116.2 MB, one expired lease recovered, late completion rejected, attempt count remained 1",
+    "Temporary Agent soak databases remaining after cleanup: 0",
+    "Agent verify passed with active catalog 2026-12-31.4, 20 agents, 22 capabilities and zero external-write runs",
+    "Real control-plane run succeeded with runJournalRecovery stage; three historical orphan runs were recovered and stuckWorkerRuns is 0",
+    "Regional SG token and shop-specific SG token both validated as healthy; token watcher inspected 3 credentials with 0 degraded"
   ],
   "agent_status": [
-    "batch implementation and verification completed on the main path"
+    "All requested orchestration, module ownership, maintenance and stability work completed and verified",
+    "No automatic external retry, approval or credential access was granted to functional agents"
   ],
   "blockers": [
-    "Real LISTING publish still requires explicit exact-action authorization",
-    "Webhook public routing/subscription is not configured",
-    "Proposal/review operator projection is not built",
-    "Production TAP/Feishu credentials, historical SKU conflicts and migration 027 remain"
+    "Real external actions remain separately approval-bound",
+    "Historical migration 027 duplicate-data conflict remains outside this task"
   ],
-  "next_action": "Keep the optimization tool frozen; review batch/load evidence and only resume new functional work after selecting the next direction or providing explicit publish authorization.",
-  "updated_at": "2026-12-31T01:16:53.603Z",
-  "latest_commit": "7d999192d2b3f33a79b2edd6e6480e9c0ac10997",
-  "integrity_sha256": "e5bbb374cfa7c5d4890d30afdb6df983f1559409c93dc2355c219b1f8ed3ca86"
+  "next_action": "Continue the next approved system-engineering slice; keep functional agents behind fixed capabilities, leases and postcondition checks.",
+  "updated_at": "2026-12-31T01:57:28.889Z",
+  "latest_commit": "801b540a7ba8406d8b7dded2e1560f8c303a7567",
+  "integrity_sha256": "b4020b74fe296d70288dd14820f307517f1b8f3eebdb1e6f777f0924b3c68d85"
 }
