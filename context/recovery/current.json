@@ -1,45 +1,43 @@
 {
   "schema_version": 1,
-  "task_id": "TASK-P1C-MULTISTORE-DAILY-BRIEF-001",
+  "task_id": "TASK-P1C-WORKBENCH-PORTAL-001",
   "status": "engineering-verified",
-  "objective": "Sync all authorized stores continuously and produce readable Word and PDF daily brief files.",
-  "phase": "multistore-readable-daily-files-verified",
-  "latest_commit": "213c63f5963219ed32a1bdad8ddd7feba5bfbef4",
+  "objective": "Build a deployment-independent multiuser workbench for login, uploads, approvals, daily files and maintenance visibility.",
+  "phase": "workbench-portal-phase-1-verified",
+  "latest_commit": "fbc2312269349380f71f0de5dbe058b886c9a13d",
   "completed": [
-    "All 15 authorized ready stores now have collected business data; pending collection is zero",
-    "First full collection completed 15/15 stores and 75/75 collector steps with zero failures",
-    "Current snapshot contains 89,950 orders, 5,756 products, 29,809 finance rows and 587 refunds",
-    "Each collected store includes directly visible business analysis under a level-three heading",
-    "Analysis covers trend, peak concentration, zero-payment days, order statuses, fulfillment maturity, active-product ratio and recommendations",
-    "Currencies are not added across stores and missing ad/WMS scope remains explicit",
-    "The 2026-12-31 daily brief contains all 15 collected stores as ordinary inline store sections",
-    "Each daily brief build automatically generates Markdown, JSON, styled Word DOCX and fixed-layout PDF files",
-    "DOCX and PDF generation fails closed when either readable file cannot be produced",
-    "TikTokShopMultiStoreCore30m refreshes core content every 30 minutes",
-    "TikTokShopMultiStoreProductsDaily refreshes products, SKUs and inventory at 05:45",
-    "Legacy single-store order, product, after-sales and order-update tasks are Disabled",
-    "TikTokMultiStoreDailyBriefDaily remains Ready for daily 10:00 generation"
+    "Applied workbench portal migration with credentials, sessions, invites, uploads and append-only audit",
+    "Built login, logout, one-time invites, lockout, session revocation and per-session CSRF",
+    "Built overview, approvals, tasks, Word/PDF reports and owner-only maintenance pages",
+    "Reused workflow request service so any active member can approve key nodes and exceptions in one step",
+    "TAP CSV/XLSX/XLSM/JSON uploads now validate, preview or create standard queued workflow requests",
+    "Identical upload bytes use batch-unique encrypted envelopes and failed preview cleanup is idempotent",
+    "Portal defaults to loopback boundary until deployment target is chosen",
+    "Daily brief continues to output Word and PDF automatically"
   ],
   "pending": [
-    "Monitor the first scheduled core run at 17:00 and product run at 2027-01-01 05:45"
+    "Connect listing ZIP packages to listing.plan, image upload, resume and draft request chain",
+    "Choose deployment target and configure HTTPS/reverse proxy, host allowlist and member access boundary",
+    "Implement control-machine-only release workflow with backup, migration, restart, health check and rollback",
+    "Monitor first scheduled multistore core run at 17:00"
   ],
   "verification": [
-    "real collection report: 15/15 stores succeeded, 75/75 steps succeeded, 0 failed",
-    "current data query: every authorized ready store has orders, products, finance and refund coverage",
-    "2026-12-31 brief: 15 available stores, 0 pending collection, 15 inline analysis headings and no details or summary tags",
-    "2026-12-31 DOCX and PDF generated; PDF has 9 A4 landscape pages, 15 store sections and 2 native tables",
-    "Every final PDF page was rendered to PNG and visually inspected with no clipping, overlap or missing Chinese glyphs",
-    "scheduled task readback: core and products tasks Ready, four legacy single-store tasks Disabled",
-    "verify:release passed: 797 tests, 796 passed, one skipped, zero failed",
+    "real workbench migration applied and verified",
+    "real portal composition: health 200, shell 200, anonymous session 401",
+    "real read snapshot: 15 shops, 15 collected, 677 workflow tasks and populated Word/PDF report catalog",
+    "real TAP dry-run: one valid row accepted, one plan candidate, zero external writes; repeated identical file also succeeded",
+    "observed write-path defects fixed: nonterminal updated_at and duplicate encrypted storage path regression tests added",
+    "workbench targeted tests: 31 passed",
+    "verify:release passed: 828 tests, 827 passed, one skipped, zero failed",
     "external writes are zero"
   ],
   "agent_status": [
-    "All-store collectors resolve region and token source per authorized ready profile",
-    "Core and product schedules are active; the daily brief schedule outputs Word and PDF automatically",
-    "All 15 stores have current collected business data"
+    "Workbench portal phase 1 is implemented and running behind a loopback-only default",
+    "Authentication, workbench read model, TAP uploads and maintenance view are verified",
+    "Listing package execution and deployment-bound upgrade executor remain intentionally gated"
   ],
   "blockers": [],
-  "next_action": "Open the 2026-12-31 Word or PDF brief and monitor the first scheduled refresh.",
-  "updated_at": "2026-12-31T08:16:14.234Z",
-  "integrity_sha256": "920fe12984fd77e883ff47144534ae7e985cb7c10c83a6749fb64b01b213edc6"
+  "next_action": "Activate the owner login, decide the external access boundary, then connect listing package intake and controlled release execution.",
+  "updated_at": "2026-12-31T08:41:38.823Z",
+  "integrity_sha256": "dbc0dc97d29f6ac20a72a563152e4e16c021c91be30a4e7a6b28a752b534baa6"
 }
