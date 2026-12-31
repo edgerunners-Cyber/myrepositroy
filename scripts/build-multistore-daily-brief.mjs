@@ -9,6 +9,9 @@ import {
 import {
   renderMultiStoreDailyBrief,
 } from '../workflow-platform/multistore-daily-brief.mjs';
+import {
+  exportMultistoreDailyFiles,
+} from './export-multistore-daily-files.mjs';
 
 const ARGUMENTS = process.argv.slice(2);
 const TIMEZONE = 'Asia/Singapore';
@@ -316,6 +319,7 @@ async function main() {
     }, null, 2)}\n`,
     'utf8',
   );
+  const readableFiles = exportMultistoreDailyFiles(markdownPath);
   process.stdout.write(`${JSON.stringify({
     ok: true,
     businessDate,
@@ -328,6 +332,8 @@ async function main() {
     ).length,
     markdownPath,
     dataPath,
+    docxPath: readableFiles.docxPath,
+    pdfPath: readableFiles.pdfPath,
     externalWrites: 0,
   })}\n`);
 }
