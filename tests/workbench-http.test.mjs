@@ -211,6 +211,24 @@ async function startFixture(serverOptions = {}) {
         state: 'queued',
       };
     },
+    async requestChanges(input) {
+      calls.push({ type: 'workflowRequestChanges', input });
+      return {
+        requestId: input.requestId,
+        state: 'blocked',
+        decision: 'changes_requested',
+        externalWrites: 0,
+      };
+    },
+    async rejectRequest(input) {
+      calls.push({ type: 'workflowReject', input });
+      return {
+        requestId: input.requestId,
+        state: 'blocked',
+        decision: 'rejected',
+        externalWrites: 0,
+      };
+    },
   };
   const pool = {
     async query(sql) {
@@ -515,6 +533,162 @@ test('invite acceptance is public but still protected by same-origin validation'
     assert.equal(accepted.status, 200);
     assert.equal((await accepted.json()).member.role, 'member');
     assert.ok(fixture.calls.some((call) => call.type === 'acceptInvite'));
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('feature center and review modification routes merge workflow and Ads capabilities', async () => {
+  const adsCalls = [];
+  const adsService = {
+    async listPendingReviews() {
+      return [{
+        planId: 'ad-plan-001',
+        operation: 'gmv_max_update',
+        actionLabel: '调整预算或目标 ROAS',
+        riskKind: 'controlled_write',
+        shopId: '8647084055408379024',
+        createdBy: MEMBER.memberId,
+        createdAt: '2026-12-31T08:00:00.000Z',
+        planSha256: 'b'.repeat(64),
+        cashCapMinor: 5000,
+        currency: 'USD',
+        plannedDays: 0,
+        parameters: { budget: 12, roas_bid: 2.5 },
+      }];
+    },
+    async listPlans() {
+      return [];
+    },
+    async overview() {
+      return {
+        counts: { totalPlans: 1, draftPlans: 1, approvedPlans: 0, verifiedPlans: 0 },
+        externalWrites: 0,
+      };
+    },
+    async preparePlan(input) {
+      adsCalls.push({ type: 'prepare', input });
+      return {
+        planId: 'ad-plan-002',
+        operation: 'gmv_max_create',
+        actionLabel: '创建 GMV Max Campaign',
+        currency: 'USD',
+        cashCapMinor: 5000,
+        plannedDays: 5,
+        state: 'draft',
+        externalWrites: 0,
+      };
+    },
+    async approvePlan(input) {
+      adsCalls.push({ type: 'approve', input });
+      return {
+        planId: input.planId,
+        approvalId: 'approval-ad-001',
+        approvedCapMinor: 5000,
+        planSha256: 'b'.repeat(64),
+        executionState: 'approval_only_not_executed',
+        externalWrites: 0,
+      };
+    },
+    async revisePlan(input) {
+      adsCalls.push({ type: 'revise', input });
+      return {
+        planId: input.planId,
+        decision: 'changes_requested',
+        replacementPlanId: 'ad-plan-003',
+        externalWrites: 0,
+      };
+    },
+    async rejectPlan(input) {
+      adsCalls.push({ type: 'reject', input });
+      return {
+        planId: input.planId,
+        decision: 'rejected',
+        externalWrites: 0,
+      };
+    },
+  };
+  const fixture = await startFixture({
+    testMode: true,
+    testMember: MEMBER,
+    adsService,
+  });
+  try {
+    const featureResponse = await fetch(`${fixture.origin}/api/features`);
+    const featurePayload = await featureResponse.json();
+    assert.equal(featureResponse.status, 200);
+    assert.ok(featurePayload.features.length >= 70);
+    assert.equal(
+      featurePayload.features.filter((item) => item.domain === 'ads').length,
+      24,
+    );
+
+    const approvals = await (await fetch(`${fixture.origin}/api/approvals`)).json();
+    assert.ok(approvals.approvals.some((item) =>
+      item.domain === 'ads' && item.planId === 'ad-plan-001'));
+    assert.ok(approvals.approvals.some((item) =>
+      item.domain === 'workflow' && item.requestId === REQUEST_ID));
+
+    const workflowChanges = await fetch(
+      `${fixture.origin}/api/approvals/${REQUEST_ID}/request-changes`,
+      {
+        method: 'POST',
+        headers: { Origin: fixture.origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          comment: '请把佣金率改成 12%',
+          requestedChanges: { rate: 1200 },
+        }),
+      },
+    );
+    assert.equal(workflowChanges.status, 200);
+    assert.equal((await workflowChanges.json()).result.decision, 'changes_requested');
+
+    const prepared = await fetch(`${fixture.origin}/api/ads/plans`, {
+      method: 'POST',
+      headers: { Origin: fixture.origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        featureCode: 'ads.campaign.create.plan',
+        values: { budget: 10, plannedDays: 5, cashCapMinor: 5000 },
+      }),
+    });
+    assert.equal(prepared.status, 200);
+    assert.equal((await prepared.json()).result.planId, 'ad-plan-002');
+
+    const approved = await fetch(
+      `${fixture.origin}/api/ads/plans/ad-plan-001/approve`,
+      {
+        method: 'POST',
+        headers: { Origin: fixture.origin, 'Content-Type': 'application/json' },
+        body: '{}',
+      },
+    );
+    assert.equal(approved.status, 200);
+    assert.equal((await approved.json()).result.executionState, 'approval_only_not_executed');
+
+    const revised = await fetch(
+      `${fixture.origin}/api/ads/plans/ad-plan-001/revise`,
+      {
+        method: 'POST',
+        headers: { Origin: fixture.origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          comment: '预算改到 12 USD',
+          changes: { parameters: { budget: 12 } },
+        }),
+      },
+    );
+    assert.equal(revised.status, 200);
+    assert.equal((await revised.json()).result.replacementPlanId, 'ad-plan-003');
+
+    const rejected = await fetch(
+      `${fixture.origin}/api/ads/plans/ad-plan-001/reject`,
+      {
+        method: 'POST',
+        headers: { Origin: fixture.origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ comment: '暂不执行' }),
+      },
+    );
+    assert.equal(rejected.status, 200);
+    assert.equal(adsCalls.length, 4);
   } finally {
     await fixture.close();
   }

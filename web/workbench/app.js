@@ -9,6 +9,12 @@ const state = {
   approvals: [],
   tasks: [],
   reports: [],
+  features: [],
+  featureStats: null,
+  featureFilter: 'all',
+  adsOverview: null,
+  planFeature: null,
+  revisionOfRequestId: null,
   currentView: 'overview',
 };
 
@@ -109,6 +115,7 @@ function switchView(name) {
     view.classList.toggle('active', view.id === `view-${name}`);
   });
   if (name === 'overview') loadOverview();
+  if (name === 'features') loadFeatures();
   if (name === 'approvals') loadApprovals();
   if (name === 'tasks') loadTasks();
   if (name === 'reports') loadReports();
@@ -232,20 +239,38 @@ async function loadOverview() {
 function renderApprovals() {
   const body = $('#approval-body');
   body.replaceChildren(...state.approvals.map((item) => {
-    const button = el('button', {
+    const approve = el('button', {
       className: 'button primary small',
       type: 'button',
-      text: '批准并排队',
-      'data-approve': item.requestId,
+      text: item.domain === 'ads' ? '批准计划' : '同意并排队',
+      'data-approval-action': 'approve',
+      'data-approval-domain': item.domain ?? 'workflow',
+      'data-request-id': item.requestId,
+    });
+    const revise = el('button', {
+      className: 'button ghost small',
+      type: 'button',
+      text: item.domain === 'ads' ? '修改并重提' : '要求修改',
+      'data-approval-action': 'revise',
+      'data-approval-domain': item.domain ?? 'workflow',
+      'data-request-id': item.requestId,
+    });
+    const reject = el('button', {
+      className: 'button danger small',
+      type: 'button',
+      text: '拒绝',
+      'data-approval-action': 'reject',
+      'data-approval-domain': item.domain ?? 'workflow',
+      'data-request-id': item.requestId,
     });
     return el('tr', {}, [
-      el('td', { text: text(item.workflowCode) }),
-      el('td', { text: text(item.nodeCode) }),
-      el('td', { text: text(item.shopCode) }),
-      el('td', { text: text(item.riskKind) }),
+      el('td', { text: item.domain === 'ads' ? '广告计划' : '工作流' }),
+      el('td', { text: text(item.actionLabel ?? item.workflowCode) }),
+      el('td', { text: `${text(item.nodeCode)} · ${text(item.shopCode)}` }),
+      el('td', { className: item.riskKind === 'irreversible' ? 'state failed' : '', text: text(item.riskKind) }),
       el('td', { text: text(item.requestedByName) }),
       el('td', { text: formatTime(item.createdAt) }),
-      el('td', {}, button),
+      el('td', {}, el('div', { className: 'file-actions' }, [approve, revise, reject])),
     ]);
   }));
   $('#approval-empty').hidden = state.approvals.length > 0;
@@ -263,15 +288,25 @@ async function loadApprovals() {
 
 function renderTasks() {
   const body = $('#task-body');
-  body.replaceChildren(...state.tasks.map((item) => el('tr', {}, [
-    el('td', { text: text(item.workflowCode) }),
-    el('td', { text: text(item.nodeCode) }),
-    el('td', { text: text(item.shopCode) }),
-    el('td', { className: `state ${statusClass(item.state)}`, text: text(item.state) }),
-    el('td', { text: text(item.requestedByName) }),
-    el('td', { text: formatTime(item.updatedAt) }),
-    el('td', { text: text(item.errorCode ?? item.state, '—') }),
-  ])));
+  body.replaceChildren(...state.tasks.map((item) => {
+    const resultCell = item.errorCode === 'WORKFLOW_CHANGES_REQUESTED'
+      ? el('button', {
+        className: 'button primary small',
+        type: 'button',
+        text: '按意见修订',
+        'data-revise-request': item.requestId,
+      })
+      : el('span', { text: text(item.errorCode ?? item.state, '—') });
+    return el('tr', {}, [
+      el('td', { text: item.domain === 'ads' ? '广告' : text(item.workflowCode) }),
+      el('td', { text: text(item.actionLabel ?? item.nodeCode) }),
+      el('td', { text: text(item.shopCode) }),
+      el('td', { className: `state ${statusClass(item.state)}`, text: text(item.state) }),
+      el('td', { text: text(item.requestedByName) }),
+      el('td', { text: formatTime(item.updatedAt) }),
+      el('td', {}, resultCell),
+    ]);
+  }));
   $('#task-empty').hidden = state.tasks.length > 0;
 }
 
@@ -355,6 +390,244 @@ function renderToolGuide(tool) {
     children.push(el('p', { text: `支持文件：${(tool.accepts ?? []).join('、') || '—'}` }));
   }
   target.replaceChildren(...children);
+}
+
+const ADS_PLAN_FEATURE_CODES = new Set([
+  'ads.campaign.create.plan',
+  'ads.campaign.update_budget_roas.plan',
+  'ads.campaign.stop.plan',
+  'ads.campaign.enable.plan',
+  'ads.campaign.delete.plan',
+  'ads.creative_boost.create.plan',
+  'ads.creative_boost.update.plan',
+  'ads.creative_boost.stop.plan',
+  'ads.max_delivery.create.plan',
+  'ads.max_delivery.update.plan',
+  'ads.max_delivery.stop.plan',
+]);
+
+function renderAdsOverview() {
+  const ads = state.adsOverview ?? {};
+  const counts = ads.counts ?? {};
+  $('#ads-overview-grid').replaceChildren(
+    metric('广告计划', counts.totalPlans ?? 0, '精确计划与审批分离'),
+    metric('待审批草稿', counts.draftPlans ?? 0, '进入统一审批页'),
+    metric('已批准', counts.approvedPlans ?? 0, '不等于已执行'),
+    metric('已核验', counts.verifiedPlans ?? 0, ads.latestMonitor?.businessDate ? `最近监控 ${ads.latestMonitor.businessDate}` : '等待监控数据'),
+  );
+}
+
+function featureTag(label, tone = '') {
+  return el('span', { className: `feature-tag ${tone}`, text: label });
+}
+
+function featureAccessLabel(feature) {
+  if (feature.status === 'planned') return '开发中';
+  if (feature.status === 'validation_only') return '仅校验';
+  if (feature.irreversible || feature.riskLevel === 'irreversible') return '不可逆受控写';
+  if (feature.requiresApproval) return '审批后受控执行';
+  if (feature.access === 'write') return '流程内写入';
+  if (feature.access === 'local') return '本地内部处理';
+  return '只读';
+}
+
+function renderFeatureFilters() {
+  const stats = state.featureStats?.byDomain ?? {};
+  const entries = [['all', { label: '全部', total: state.features.length }], ...Object.entries(stats)];
+  $('#feature-filters').replaceChildren(...entries.filter(([, value]) => value.total > 0).map(([key, value]) => el('button', {
+    className: `filter-button${state.featureFilter === key ? ' active' : ''}`,
+    type: 'button',
+    text: `${value.label} ${value.total}`,
+    'data-feature-filter': key,
+  })));
+}
+
+function openFeature(feature) {
+  if (feature.entryMode === 'upload' && feature.uploadEnabled) {
+    switchView('upload');
+    if (state.tools.some((tool) => tool.code === feature.code)) {
+      setUploadGuide(feature.code);
+    }
+    return;
+  }
+  if (feature.entryMode === 'report') {
+    switchView('reports');
+    return;
+  }
+  if (feature.entryMode === 'approval') {
+    switchView('approvals');
+    return;
+  }
+  if (ADS_PLAN_FEATURE_CODES.has(feature.code)) {
+    openPlanBuilder(feature);
+  }
+}
+
+function featureAction(feature) {
+  if (feature.status === 'planned') return null;
+  if (feature.entryMode === 'upload' && feature.uploadEnabled) return '去上传';
+  if (feature.entryMode === 'report') return '查看日报';
+  if (feature.entryMode === 'approval') return '查看审批';
+  if (ADS_PLAN_FEATURE_CODES.has(feature.code)) return '创建计划';
+  return null;
+}
+
+function renderFeatures() {
+  const features = state.features.filter((feature) =>
+    state.featureFilter === 'all' || feature.domain === state.featureFilter);
+  const summary = state.featureStats?.total
+    ? `共 ${state.featureStats.total} 项 · 可用 ${state.featureStats.byStatus?.enabled?.total ?? state.featureStats.byStatus?.enabled ?? 0}`
+    : `${state.features.length} 项`;
+  $('#feature-summary').textContent = summary;
+  renderFeatureFilters();
+  const grid = $('#feature-grid');
+  if (!features.length) {
+    grid.replaceChildren(el('p', { className: 'empty', text: '该目录下暂无功能。' }));
+    return;
+  }
+  grid.replaceChildren(...features.map((feature) => {
+    const actionLabel = featureAction(feature);
+    const statusTone = feature.status === 'enabled' ? 'good' : 'warn';
+    const riskTone = feature.irreversible || feature.riskLevel === 'irreversible'
+      ? 'danger'
+      : feature.requiresApproval
+        ? 'warn'
+        : '';
+    const paramNames = (feature.parameters ?? []).map((parameter) => parameter.label);
+    return el('article', {
+      className: `feature-card${feature.status === 'planned' ? ' disabled' : ''}`,
+    }, [
+      el('div', { className: 'feature-card-top' }, [
+        el('h4', { text: feature.name }),
+        el('span', { className: `pill ${statusTone}`, text: feature.status === 'enabled' ? '可用' : feature.status === 'validation_only' ? '校验中' : '规划中' }),
+      ]),
+      el('div', { className: 'feature-meta' }, [
+        featureTag(feature.category),
+        featureTag(featureAccessLabel(feature), riskTone),
+        ...(feature.source === 'workflow_catalog' ? [featureTag('规则节点')] : []),
+        ...(feature.source === 'tool_registry' ? [featureTag('工具工厂')] : []),
+      ]),
+      el('p', { text: feature.description }),
+      paramNames.length
+        ? el('div', { className: 'feature-params', text: `参数：${paramNames.slice(0, 5).join('、')}${paramNames.length > 5 ? '…' : ''}` })
+        : null,
+      actionLabel
+        ? el('div', { className: 'feature-actions' }, el('button', {
+          className: 'button primary small',
+          type: 'button',
+          text: actionLabel,
+          'data-feature-code': feature.code,
+        }))
+        : null,
+    ]);
+  }));
+}
+
+function renderPlanBuilderFields(feature) {
+  $('#plan-builder-title').textContent = feature.name;
+  $('#plan-builder-fields').replaceChildren(...(feature.parameters ?? []).map((parameter) => {
+    const inputType = ['number', 'integer'].includes(parameter.type)
+      ? 'number'
+      : parameter.type === 'date'
+        ? 'date'
+        : 'text';
+    const input = el('input', {
+      id: `plan-field-${parameter.name}`,
+      name: parameter.name,
+      type: inputType,
+      required: parameter.required === true,
+      value: parameter.defaultValue ?? '',
+    });
+    if (inputType === 'number') {
+      input.step = parameter.type === 'integer' ? '1' : 'any';
+      if (Number.isFinite(parameter.minimum)) input.min = String(parameter.minimum);
+      if (Number.isFinite(parameter.maximum)) input.max = String(parameter.maximum);
+    }
+    return el('label', {}, [
+      el('span', { text: `${parameter.label}${parameter.required ? ' *' : ''}` }),
+      input,
+    ]);
+  }));
+}
+
+function openPlanBuilder(feature) {
+  state.planFeature = feature;
+  const panel = $('#plan-builder-panel');
+  panel.hidden = false;
+  $('#plan-builder-result').hidden = true;
+  renderPlanBuilderFields(feature);
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function closePlanBuilder() {
+  state.planFeature = null;
+  $('#plan-builder-panel').hidden = true;
+  $('#plan-builder-result').hidden = true;
+}
+
+async function submitPlanBuilder(event) {
+  event.preventDefault();
+  const feature = state.planFeature;
+  if (!feature) return;
+  const values = {};
+  for (const parameter of feature.parameters ?? []) {
+    const input = $(`#plan-field-${parameter.name}`);
+    const raw = input?.value?.trim() ?? '';
+    if (!raw) continue;
+    values[parameter.name] = ['number', 'integer'].includes(parameter.type)
+      ? Number(raw)
+      : raw;
+  }
+  const submit = event.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const payload = await api('/api/ads/plans', {
+      method: 'POST',
+      body: {
+        featureCode: feature.code,
+        values,
+      },
+    });
+    const target = $('#plan-builder-result');
+    target.hidden = false;
+    target.className = 'result-box success';
+    target.replaceChildren(
+      el('h4', { text: '精确计划已生成，等待审批' }),
+      el('p', { text: `计划 ID：${payload.result.planId}` }),
+      el('p', { text: `操作：${payload.result.actionLabel}；现金上限 ${payload.result.currency} ${(payload.result.cashCapMinor / 100).toFixed(2)}` }),
+      el('p', { text: '计划已进入统一待审批。批准后仍不会自动执行，广告外部写入为 0。' }),
+    );
+    showToast('广告计划已生成并进入待审批。');
+    await loadFeatures();
+    await loadOverview();
+  } catch (error) {
+    const target = $('#plan-builder-result');
+    target.hidden = false;
+    target.className = 'result-box error';
+    target.replaceChildren(
+      el('h4', { text: '计划未生成' }),
+      el('p', { text: error.message }),
+    );
+    showToast(`计划生成失败：${error.message}`, 'error');
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function loadFeatures() {
+  try {
+    const [featurePayload, adsPayload] = await Promise.all([
+      api('/api/features'),
+      api('/api/ads/overview'),
+    ]);
+    state.features = featurePayload.features ?? [];
+    state.featureStats = featurePayload.stats ?? null;
+    state.adsOverview = adsPayload.overview ?? null;
+    renderAdsOverview();
+    renderFeatures();
+  } catch (error) {
+    showToast(`功能目录加载失败：${error.message}`, 'error');
+  }
 }
 
 function setUploadGuide(workflowCode = null) {
@@ -451,6 +724,9 @@ async function submitUpload(event) {
   const workflowCode = tool?.code ?? $('#workflow-code').value;
   form.append('workflowCode', workflowCode);
   form.append('execute', $('#execute-now').checked ? 'true' : 'false');
+  if (state.revisionOfRequestId) {
+    form.append('predecessorRequestId', state.revisionOfRequestId);
+  }
   for (const field of tool?.fields ?? []) {
     const input = $(`#tool-field-${field.name}`);
     if (input && String(input.value).trim() !== '') {
@@ -464,6 +740,10 @@ async function submitUpload(event) {
     const payload = await api('/api/uploads', { method: 'POST', body: form });
     const blocked = payload.result?.ok === false;
     renderUploadResult(payload.result, blocked);
+    if (!blocked && state.revisionOfRequestId) {
+      state.revisionOfRequestId = null;
+      $('#revision-banner').hidden = true;
+    }
     showToast(
       blocked ? '上传已记录，但存在阻断项。' : '表格已解析并记录上传批次。',
       blocked ? 'error' : 'info',
@@ -478,21 +758,185 @@ async function submitUpload(event) {
   }
 }
 
-async function approveRequest(requestId, button) {
-  if (!window.confirm(`确认批准任务 ${requestId} 并进入执行队列？`)) return;
+function startRevision(requestId) {
+  state.revisionOfRequestId = requestId;
+  $('#revision-text').textContent = `正在修订被退回的任务：${requestId}。新提交会关联原审批意见并重新进入审批。`;
+  $('#revision-banner').hidden = false;
+  switchView('upload');
+  showToast('已进入修订模式，请上传修改后的表格。');
+}
+
+function clearRevision() {
+  state.revisionOfRequestId = null;
+  $('#revision-banner').hidden = true;
+}
+
+async function refreshAfterApproval() {
+  await loadApprovals();
+  await loadOverview();
+  if (state.currentView === 'features') await loadFeatures();
+}
+
+async function approveWorkflowRequest(requestId, button) {
+  if (!window.confirm(`确认批准工作流任务 ${requestId} 并进入执行队列？`)) return;
   button.disabled = true;
   try {
     await api(`/api/approvals/${encodeURIComponent(requestId)}/approve`, {
       method: 'POST',
       body: {},
     });
-    showToast('已批准，任务进入执行队列。');
-    await loadApprovals();
-    await loadOverview();
+    showToast('已同意，任务进入执行队列。');
+    await refreshAfterApproval();
   } catch (error) {
     showToast(`审批失败：${error.message}`, 'error');
     button.disabled = false;
   }
+}
+
+function optionalObjectJson(promptText) {
+  const raw = window.prompt(promptText, '{}');
+  if (raw === null) return null;
+  if (!raw.trim()) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('必须是 JSON 对象');
+    }
+    return parsed;
+  } catch (error) {
+    showToast(`结构化要求无效：${error.message}`, 'error');
+    return null;
+  }
+}
+
+async function requestWorkflowChanges(requestId, button) {
+  const comment = window.prompt('请填写修改要求（必填）');
+  if (!comment || !comment.trim()) return;
+  const requestedChanges = optionalObjectJson(
+    '可选：结构化修改要求 JSON，例如 {"rate": 1200}。留空则只保存文字要求。',
+  );
+  if (requestedChanges === null) return;
+  button.disabled = true;
+  try {
+    await api(`/api/approvals/${encodeURIComponent(requestId)}/request-changes`, {
+      method: 'POST',
+      body: { comment: comment.trim(), requestedChanges },
+    });
+    showToast('已退回修改，原计划已阻断，修改要求已记录。');
+    await refreshAfterApproval();
+  } catch (error) {
+    showToast(`退回修改失败：${error.message}`, 'error');
+    button.disabled = false;
+  }
+}
+
+async function rejectWorkflowRequest(requestId, button) {
+  const comment = window.prompt('请填写拒绝原因（必填）');
+  if (!comment || !comment.trim()) return;
+  button.disabled = true;
+  try {
+    await api(`/api/approvals/${encodeURIComponent(requestId)}/reject`, {
+      method: 'POST',
+      body: { comment: comment.trim(), requestedChanges: {} },
+    });
+    showToast('已拒绝，原任务终止。');
+    await refreshAfterApproval();
+  } catch (error) {
+    showToast(`拒绝失败：${error.message}`, 'error');
+    button.disabled = false;
+  }
+}
+
+async function approveAdsPlan(planId, button) {
+  if (!window.confirm(`确认批准广告精确计划 ${planId}？批准不等于执行。`)) return;
+  button.disabled = true;
+  try {
+    const payload = await api(`/api/ads/plans/${encodeURIComponent(planId)}/approve`, {
+      method: 'POST',
+      body: { expiresInHours: 24 },
+    });
+    showToast(`已批准，现金上限 ${payload.result.approvedCapMinor / 100} USD；尚未执行。`);
+    await refreshAfterApproval();
+  } catch (error) {
+    showToast(`广告计划批准失败：${error.message}`, 'error');
+    button.disabled = false;
+  }
+}
+
+function parseOptionalNumberPrompt(label) {
+  const raw = window.prompt(`${label}（留空不改）`, '');
+  if (raw === null) return { cancelled: true };
+  if (!raw.trim()) return { value: undefined };
+  const value = Number(raw);
+  if (!Number.isFinite(value)) {
+    showToast(`${label} 必须是数字。`, 'error');
+    return { cancelled: true };
+  }
+  return { value };
+}
+
+async function reviseAdsPlan(planId, button) {
+  const comment = window.prompt('请填写审批修改要求（必填）');
+  if (!comment || !comment.trim()) return;
+  const budget = parseOptionalNumberPrompt('新日预算 USD');
+  if (budget.cancelled) return;
+  const roas = parseOptionalNumberPrompt('新目标 ROAS');
+  if (roas.cancelled) return;
+  const cashCap = parseOptionalNumberPrompt('新现金上限 USD分（整数）');
+  if (cashCap.cancelled) return;
+  const plannedDays = parseOptionalNumberPrompt('新计划天数（整数）');
+  if (plannedDays.cancelled) return;
+  const changes = {};
+  const parameters = {};
+  if (budget.value !== undefined) parameters.budget = budget.value;
+  if (roas.value !== undefined) parameters.roas_bid = roas.value;
+  if (Object.keys(parameters).length) changes.parameters = parameters;
+  if (cashCap.value !== undefined) changes.cash_cap_minor = Math.trunc(cashCap.value);
+  if (plannedDays.value !== undefined) changes.planned_days = Math.trunc(plannedDays.value);
+  button.disabled = true;
+  try {
+    const payload = await api(`/api/ads/plans/${encodeURIComponent(planId)}/revise`, {
+      method: 'POST',
+      body: { comment: comment.trim(), changes },
+    });
+    showToast(payload.result.replacementPlanId
+      ? `已退回修改并生成新计划 ${payload.result.replacementPlanId}。`
+      : '已退回修改并记录审批要求。');
+    await refreshAfterApproval();
+  } catch (error) {
+    showToast(`广告计划修改失败：${error.message}`, 'error');
+    button.disabled = false;
+  }
+}
+
+async function rejectAdsPlan(planId, button) {
+  const comment = window.prompt('请填写拒绝广告计划的原因（必填）');
+  if (!comment || !comment.trim()) return;
+  button.disabled = true;
+  try {
+    await api(`/api/ads/plans/${encodeURIComponent(planId)}/reject`, {
+      method: 'POST',
+      body: { comment: comment.trim() },
+    });
+    showToast('广告计划已拒绝，未执行任何外部写入。');
+    await refreshAfterApproval();
+  } catch (error) {
+    showToast(`广告计划拒绝失败：${error.message}`, 'error');
+    button.disabled = false;
+  }
+}
+
+function handleApprovalAction(action, domain, requestId, button) {
+  if (domain === 'ads') {
+    if (action === 'approve') return approveAdsPlan(requestId, button);
+    if (action === 'revise') return reviseAdsPlan(requestId, button);
+    if (action === 'reject') return rejectAdsPlan(requestId, button);
+    return undefined;
+  }
+  if (action === 'approve') return approveWorkflowRequest(requestId, button);
+  if (action === 'revise') return requestWorkflowChanges(requestId, button);
+  if (action === 'reject') return rejectWorkflowRequest(requestId, button);
+  return undefined;
 }
 
 function detailRows(target, entries) {
@@ -656,14 +1100,39 @@ async function boot() {
   $('#logout-button').addEventListener('click', logout);
   $('#refresh-button').addEventListener('click', loadOverview);
   $('#upload-form').addEventListener('submit', submitUpload);
+  $('#plan-builder-form').addEventListener('submit', submitPlanBuilder);
+  $('#plan-builder-close').addEventListener('click', closePlanBuilder);
   $('#workflow-code').addEventListener('change', (event) => setUploadGuide(event.target.value));
   $('#create-invite-button').addEventListener('click', createInvite);
   $$('.nav-item').forEach((button) => button.addEventListener('click', () => switchView(button.dataset.view)));
   $$('[data-jump]').forEach((button) => button.addEventListener('click', () => switchView(button.dataset.jump)));
   $$('[data-refresh]').forEach((button) => button.addEventListener('click', () => switchView(button.dataset.refresh)));
+  $('#feature-filters').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-feature-filter]');
+    if (!button) return;
+    state.featureFilter = button.dataset.featureFilter;
+    renderFeatures();
+  });
+  $('#feature-grid').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-feature-code]');
+    if (!button) return;
+    const feature = state.features.find((item) => item.code === button.dataset.featureCode);
+    if (feature) openFeature(feature);
+  });
+  $('#task-body').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-revise-request]');
+    if (button) startRevision(button.dataset.reviseRequest);
+  });
+  $('#clear-revision').addEventListener('click', clearRevision);
   $('#approval-body').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-approve]');
-    if (button) approveRequest(button.dataset.approve, button);
+    const button = event.target.closest('[data-approval-action]');
+    if (!button) return;
+    handleApprovalAction(
+      button.dataset.approvalAction,
+      button.dataset.approvalDomain,
+      button.dataset.requestId,
+      button,
+    );
   });
   const inviteToken = new URLSearchParams(window.location.search).get('token');
   if (window.location.pathname === '/invite' && inviteToken) {

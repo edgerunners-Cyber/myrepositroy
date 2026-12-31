@@ -1273,7 +1273,12 @@ export class WorkbenchUploadService {
     }));
   }
 
-  async executeTapRows({ rows, requestRows, actorMemberId }) {
+  async executeTapRows({
+    rows,
+    requestRows,
+    actorMemberId,
+    predecessorRequestId = null,
+  }) {
     const createdRequests = [];
     for (const row of rows) {
       if (row.status === 'blocked') continue;
@@ -1289,6 +1294,8 @@ export class WorkbenchUploadService {
           request: item.request,
           actorId: actorMemberId,
           plan: item.plan,
+          predecessorRequestId:
+            createdRequests.length === 0 ? predecessorRequestId : null,
         });
         let state = created.state;
         if (created.duplicate) {
@@ -1371,6 +1378,7 @@ export class WorkbenchUploadService {
     bytes,
     fields = {},
     dryRun = true,
+    predecessorRequestId = null,
   }) {
     const dryRunMode = dryRun === true;
     if (typeof actorMemberId !== 'string' || !UUID.test(actorMemberId)) {
@@ -1390,6 +1398,15 @@ export class WorkbenchUploadService {
       throw new WorkbenchUploadValidationError(
         'Upload fields must be an object',
         'WORKBENCH_UPLOAD_FIELDS_INVALID',
+      );
+    }
+    const predecessor = predecessorRequestId
+      ?? fields.predecessorRequestId
+      ?? null;
+    if (predecessor !== null && !UUID.test(String(predecessor))) {
+      throw new WorkbenchUploadValidationError(
+        'predecessorRequestId must be a UUID',
+        'WORKBENCH_UPLOAD_PREDECESSOR_INVALID',
       );
     }
     const envelope = validateFileEnvelope({
@@ -1463,6 +1480,7 @@ export class WorkbenchUploadService {
       byteSize: envelope.bytes.length,
       fileSha256,
       dryRun: dryRunMode,
+      predecessorRequestId: predecessor,
       externalWrites: 0,
     };
 
@@ -1652,6 +1670,7 @@ export class WorkbenchUploadService {
           rows,
           requestRows,
           actorMemberId,
+          predecessorRequestId: predecessor,
         });
       }
       const summary = this.summarizeRows(rows, prepared, workflowRun);

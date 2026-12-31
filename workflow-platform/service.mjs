@@ -13,6 +13,7 @@ const ACTOR_CODE = /^[A-Z][A-Z0-9_.:-]{2,119}$/;
 const FORBIDDEN_RESULT_KEY =
   /^(?:product_?promotion_?link|promotion_?link|tap_?link|access_?token|refresh_?token|app_?secret|customer_?secret|password|cookie|authorization|credential)$/i;
 const TERMINAL = new Set(['succeeded', 'blocked', 'outcome_unknown']);
+const MAX_REQUESTED_CHANGES_BYTES = 16 * 1024;
 
 function plainObject(value) {
   return value !== null
@@ -30,6 +31,30 @@ function checkedUuid(value, label) {
 function checkedActor(value) {
   if (typeof value !== 'string' || !ACTOR_CODE.test(value)) {
     throw new Error('Workflow actor code invalid');
+  }
+  return value;
+}
+
+function checkedReviewComment(value) {
+  if (
+    typeof value !== 'string'
+    || value.trim().length < 1
+    || value.trim().length > 2000
+    || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value)
+  ) {
+    throw new Error('Workflow approval review comment invalid');
+  }
+  return value.trim();
+}
+
+function checkedRequestedChanges(value) {
+  if (!plainObject(value)) {
+    throw new Error('Workflow requested changes must be an object');
+  }
+  assertNoCredentialFields(value, 'requested_changes');
+  const bytes = Buffer.byteLength(JSON.stringify(value), 'utf8');
+  if (bytes > MAX_REQUESTED_CHANGES_BYTES) {
+    throw new Error('Workflow requested changes are too large');
   }
   return value;
 }
@@ -107,7 +132,12 @@ export class WorkflowRequestService {
     this.leaseSeconds = leaseSeconds;
   }
 
-  async createRequest({ request, actorId, plan = null }) {
+  async createRequest({
+    request,
+    actorId,
+    plan = null,
+    predecessorRequestId = null,
+  }) {
     const normalized = normalizeWorkflowRequest(request);
     const normalizedActorId = checkedUuid(actorId, 'requested_by');
     let planSha256 = null;
@@ -124,6 +154,12 @@ export class WorkflowRequestService {
     }
     const now = new Date(this.clock());
     const requestId = this.id();
+    const predecessorId = predecessorRequestId === null
+      ? null
+      : checkedUuid(predecessorRequestId, 'predecessor_request_id');
+    if (predecessorId !== null && predecessorId === requestId) {
+      throw new Error('Workflow request cannot precede itself');
+    }
     return inTransaction(this.pool, normalizedActorId, async (client) => {
       await requireActiveActor(client, normalizedActorId);
       const existing = (await client.query(
@@ -140,17 +176,36 @@ export class WorkflowRequestService {
           externalWrites: 0,
         };
       }
+      if (predecessorId !== null) {
+        const predecessor = (await client.query(
+          `SELECT state, error_code
+             FROM workflow_platform.request
+            WHERE request_id = $1
+            FOR SHARE`,
+          [predecessorId],
+        )).rows[0];
+        if (
+          !predecessor
+          || predecessor.state !== 'blocked'
+          || predecessor.error_code !== 'WORKFLOW_CHANGES_REQUESTED'
+        ) {
+          throw new Error(
+            'Workflow predecessor must be blocked by requested changes',
+          );
+        }
+      }
       await client.query(
         `INSERT INTO workflow_platform.request (
              request_id, idempotency_key, schema_version, workflow_code,
              node_code, risk_kind, approval_policy, source_kind, source_ref,
              row_sha256, mapping_version, rule_version, shop_code,
              payload, payload_sha256, plan, plan_sha256, state,
-             requested_by, created_at, updated_at
+             requested_by, created_at, updated_at, predecessor_request_id
          )
          VALUES (
              $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-             $13, $14::jsonb, $15, $16::jsonb, $17, 'draft', $18, $19, $19
+             $13, $14::jsonb, $15, $16::jsonb, $17, 'draft',
+             $18, $19, $19, $20
          )`,
         [
           requestId,
@@ -172,8 +227,22 @@ export class WorkflowRequestService {
           planSha256,
           normalizedActorId,
           now,
+          predecessorId,
         ],
       );
+      if (predecessorId !== null) {
+        const linked = await client.query(
+          `UPDATE workflow_platform.approval_review
+              SET replacement_request_id = $2
+            WHERE request_id = $1
+              AND replacement_request_id IS NULL
+            RETURNING review_id`,
+          [predecessorId, requestId],
+        );
+        if (linked.rowCount !== 1) {
+          throw new Error('Workflow predecessor review linkage failed');
+        }
+      }
       return {
         requestId,
         duplicate: false,
@@ -271,6 +340,144 @@ export class WorkflowRequestService {
         state: 'queued',
         approvedBy: approver,
         planSha256: current.plan_sha256,
+        externalWrites: 0,
+      };
+    });
+  }
+
+  async requestChanges({
+    requestId,
+    reviewerId,
+    comment,
+    requestedChanges = {},
+    replacementRequestId = null,
+  }) {
+    return this.recordApprovalReview({
+      requestId,
+      reviewerId,
+      decision: 'changes_requested',
+      comment,
+      requestedChanges,
+      replacementRequestId,
+    });
+  }
+
+  async rejectRequest({
+    requestId,
+    reviewerId,
+    comment,
+    requestedChanges = {},
+  }) {
+    return this.recordApprovalReview({
+      requestId,
+      reviewerId,
+      decision: 'rejected',
+      comment,
+      requestedChanges,
+      replacementRequestId: null,
+    });
+  }
+
+  async recordApprovalReview({
+    requestId,
+    reviewerId,
+    decision,
+    comment,
+    requestedChanges,
+    replacementRequestId,
+  }) {
+    if (!['changes_requested', 'rejected'].includes(decision)) {
+      throw new Error('Workflow approval review decision invalid');
+    }
+    const id = checkedUuid(requestId, 'request_id');
+    const reviewer = checkedUuid(reviewerId, 'reviewer_id');
+    const normalizedComment = checkedReviewComment(comment);
+    const normalizedChanges = checkedRequestedChanges(requestedChanges);
+    const replacementId = replacementRequestId === null
+      ? null
+      : checkedUuid(replacementRequestId, 'replacement_request_id');
+    if (decision === 'rejected' && replacementId !== null) {
+      throw new Error('Rejected workflow request cannot link a replacement');
+    }
+    if (replacementId !== null && replacementId === id) {
+      throw new Error('Workflow replacement request cannot replace itself');
+    }
+    const now = new Date(this.clock());
+    const errorCode = decision === 'changes_requested'
+      ? 'WORKFLOW_CHANGES_REQUESTED'
+      : 'WORKFLOW_APPROVAL_REJECTED';
+    return inTransaction(this.pool, reviewer, async (client) => {
+      await requireActiveActor(client, reviewer);
+      const current = (await client.query(
+        `SELECT state, approval_policy, plan_sha256
+           FROM workflow_platform.request
+          WHERE request_id = $1
+          FOR UPDATE`,
+        [id],
+      )).rows[0];
+      if (!current) throw new Error('Workflow request not found');
+      if (
+        current.state !== 'awaiting_approval'
+        || current.approval_policy !== 'one_active_member'
+        || !current.plan_sha256
+      ) {
+        throw new Error('Workflow request is not awaiting one-person approval');
+      }
+      if (replacementId !== null) {
+        const replacement = (await client.query(
+          `SELECT predecessor_request_id, state
+             FROM workflow_platform.request
+            WHERE request_id = $1
+            FOR SHARE`,
+          [replacementId],
+        )).rows[0];
+        if (
+          !replacement
+          || replacement.predecessor_request_id !== id
+          || replacement.state !== 'draft'
+        ) {
+          throw new Error(
+            'Workflow replacement must be a draft linked to this request',
+          );
+        }
+      }
+      const reviewId = checkedUuid(this.id(), 'review_id');
+      await client.query(
+        `INSERT INTO workflow_platform.approval_review (
+             review_id, request_id, plan_sha256, decision, reviewer_id,
+             comment, requested_changes, replacement_request_id, created_at
+         )
+         VALUES (
+             $1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9
+         )`,
+        [
+          reviewId,
+          id,
+          current.plan_sha256,
+          decision,
+          reviewer,
+          normalizedComment,
+          encodePayload(normalizedChanges),
+          replacementId,
+          now,
+        ],
+      );
+      await client.query(
+        `UPDATE workflow_platform.request
+            SET state = 'blocked',
+                error_code = $2,
+                finished_at = $3,
+                updated_at = $3
+          WHERE request_id = $1`,
+        [id, errorCode, now],
+      );
+      return {
+        reviewId,
+        requestId: id,
+        decision,
+        state: 'blocked',
+        errorCode,
+        replacementRequestId: replacementId,
         externalWrites: 0,
       };
     });

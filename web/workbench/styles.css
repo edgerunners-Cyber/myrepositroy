@@ -223,6 +223,44 @@ code { padding: 1px 5px; border-radius: 5px; background: #edf2f6; font-family: C
 .maintenance-card span { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; word-break: break-word; }
 .invite-box { margin-bottom: 14px; padding: 13px; border: 1px solid #b7dfc3; border-radius: 11px; background: var(--green-soft); font-size: 12px; line-height: 1.55; word-break: break-all; }
 
+.feature-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+.filter-button {
+  min-height: 31px;
+  padding: 0 11px;
+  border: 1px solid #d5e0e8;
+  border-radius: 99px;
+  color: #4c5b68;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.filter-button.active { color: #fff; border-color: var(--blue); background: var(--blue); }
+.feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.feature-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.feature-card.disabled { opacity: 0.68; background: #f8fafb; }
+.feature-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.feature-card h4 { margin: 0; font-size: 14px; line-height: 1.35; }
+.feature-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.feature-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.feature-tag { padding: 3px 7px; border-radius: 6px; background: #eef3f7; color: #536273; font-size: 10px; font-weight: 700; }
+.feature-tag.warn { color: var(--amber); background: var(--amber-soft); }
+.feature-tag.danger { color: var(--red); background: var(--red-soft); }
+.feature-tag.good { color: var(--green); background: var(--green-soft); }
+.feature-params { color: #71808d; font-size: 11px; line-height: 1.45; }
+.feature-actions { margin-top: auto; display: flex; justify-content: flex-end; }
+.plan-form { display: grid; gap: 14px; }
+.plan-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.plan-form-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
 .toast {
   position: fixed;
   right: 22px;
@@ -251,6 +289,7 @@ code { padding: 1px 5px; border-radius: 5px; background: #edf2f6; font-family: C
   .sidebar-note { display: none; }
   .content { padding: 18px; }
   .metric-grid, .report-grid, .maintenance-grid { grid-template-columns: 1fr; }
+  .feature-grid, .plan-fields { grid-template-columns: 1fr; }
   .topbar { padding: 0 14px; }
   .user-copy { display: none; }
 }

@@ -13,11 +13,18 @@
 - 复用 `workflow_platform.member`，新增独立 `workbench` schema。
 - 登录名与密码、一次性成员邀请、HttpOnly 会话 Cookie、每会话 CSRF Token。
 - 任意 active member 可查看工作台、日报、任务和待审批项，并一人批准关键节点。
+- 审批支持同意、要求修改和拒绝。工作流退回后会阻断原请求并关联新修订；
+  广告计划修改会生成新的精确 draft plan，原计划和原哈希保持不变。
+- 功能中心动态展示全部可用能力，当前真实目录为 80 项，含 24 项广告功能、
+  9 项工具工厂 ready 工具和 27 个工作流节点。
 - 上传中心：TAP 支持 CSV、XLSX、XLSM、JSON；输入被规范化为原 TAP 规则桥要求
   的 pids，继续走现有 `tap.plan`、标准请求、审批和 Worker。
 - 上架第一版支持 ZIP 包安全校验；真正创建图片上传和草稿请求的规则链仍需第二阶段
   接入，当前会明确返回 `LISTING_PACKAGE_INTAKE_NOT_ENABLED`，不伪装成功。
 - 日报页面直接下载 Word 和 PDF；原始 Markdown/JSON 不作为成员的主要入口。
+- 广告功能覆盖账户资格、官方同步、Campaign 监控、日报/周报、现金证据、
+  计划状态/预览/回读、创建 Campaign、预算/ROAS、停投/恢复、永久删除、
+  Creative Boost、Max Delivery 和控制建议。
 - `owner` 专属维护页读取 Git 版本、迁移、控制面健康、采集、维护、Parquet 和备份
   状态，不提供任意命令执行。
 
@@ -58,7 +65,16 @@ POST /api/session/logout
 GET  /api/overview
 GET  /api/approvals
 POST /api/approvals/:requestId/approve
+POST /api/approvals/:requestId/request-changes
+POST /api/approvals/:requestId/reject
 GET  /api/tasks
+GET  /api/features
+GET  /api/ads/overview
+GET  /api/ads/plans
+POST /api/ads/plans
+POST /api/ads/plans/:planId/approve
+POST /api/ads/plans/:planId/revise
+POST /api/ads/plans/:planId/reject
 POST /api/uploads
 GET  /api/uploads/:batchId
 GET  /api/tools
@@ -114,6 +130,11 @@ npm run workbench:start:secure
 
 审批页不需要为每个工具单独开发。新工具只要创建
 `workflow_platform.request`，关键节点和异常就会出现同一个待审批队列中。
+
+广告计划走 `ad_workflow.plan`，工作台把 draft 计划统一投影到同一审批页。批准广告
+计划只生成精确审批记录，不执行；实际执行仍由唯一控制机按计划哈希、额度和单次
+发送规则处理。审批人要求修改时，可按受控字段生成新的 draft plan，旧计划及原
+审批意见保留。
 
 部署方案确定后可通过环境变量接入：
 

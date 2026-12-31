@@ -6,6 +6,8 @@ import { WorkflowRequestService } from '../workflow-platform/service.mjs';
 import { WorkbenchAuthService } from '../workbench/auth-service.mjs';
 import { WorkbenchReadService } from '../workbench/read-service.mjs';
 import { WorkbenchUploadService } from '../workbench/upload-service.mjs';
+import { WorkbenchAdsService } from '../workbench/ads-service.mjs';
+import { WorkbenchFeatureService } from '../workbench/feature-service.mjs';
 import {
   WORKBENCH_DEFAULT_PORT,
   createWorkbenchHttpServer,
@@ -136,6 +138,8 @@ export async function createWorkbenchApplication({
   const auth = new WorkbenchAuthService({ pool });
   const read = new WorkbenchReadService({ pool });
   const workflowService = new WorkflowRequestService({ pool });
+  const ads = new WorkbenchAdsService({ pool });
+  const features = new WorkbenchFeatureService({ pool });
   const upload = new WorkbenchUploadService({
     pool,
     workflowRequests: workflowService,
@@ -146,6 +150,8 @@ export async function createWorkbenchApplication({
       read,
       upload,
       workflowService,
+      adsService: ads,
+      featureService: features,
       pool,
       bindHost,
       publicOrigin,
@@ -164,6 +170,8 @@ export async function createWorkbenchApplication({
     read,
     upload,
     workflowService,
+    ads,
+    features,
   };
 }
 

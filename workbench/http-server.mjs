@@ -18,6 +18,8 @@ import {
   WORKBENCH_UPLOAD_LIMITS,
 } from './upload-service.mjs';
 import { listToolCatalog } from './tool-catalog.mjs';
+import { WorkbenchAdsService } from './ads-service.mjs';
+import { WorkbenchFeatureService } from './feature-service.mjs';
 import { WorkflowRequestService } from '../workflow-platform/service.mjs';
 
 const CSRF_COOKIE_NAME = 'tiktok_workbench_csrf';
@@ -308,13 +310,41 @@ function shapedReport(report) {
   };
 }
 
-function shapedOverview(overview, approvals) {
+function shapedOverview(overview, approvals, adsApprovals = []) {
+  const recentApprovals = [
+    ...(approvals?.approvals ?? []).map((item) => ({
+      ...item,
+      domain: 'workflow',
+      approvalKind: 'workflow_request',
+    })),
+    ...adsApprovals.map((item) => ({
+      domain: 'ads',
+      approvalKind: 'ads_plan',
+      requestId: item.planId,
+      planId: item.planId,
+      workflowCode: 'ads_workflow',
+      nodeCode: item.operation,
+      actionLabel: item.actionLabel,
+      riskKind: item.riskKind,
+      shopCode: item.shopId,
+      requestedByName: item.createdBy,
+      createdAt: item.createdAt,
+      state: 'awaiting_approval',
+      planSha256: item.planSha256,
+      cashCapMinor: item.cashCapMinor,
+      currency: item.currency,
+      plannedDays: item.plannedDays,
+      parameters: item.parameters,
+    })),
+  ].sort((left, right) =>
+    String(right.createdAt ?? '').localeCompare(String(left.createdAt ?? '')));
   return {
     generatedAt: overview.generatedAt,
     counts: {
       authorizedStores: overview.counts?.shopCount ?? 0,
       taskCount: overview.counts?.taskCount ?? 0,
-      awaitingApprovals: overview.counts?.awaitingApproval ?? 0,
+      awaitingApprovals:
+        (overview.counts?.awaitingApproval ?? 0) + adsApprovals.length,
       queuedTasks: overview.counts?.queued ?? 0,
       runningTasks: overview.counts?.running ?? 0,
       succeededTasks: overview.counts?.succeeded ?? 0,
@@ -322,7 +352,7 @@ function shapedOverview(overview, approvals) {
       outcomeUnknownTasks: overview.counts?.outcomeUnknown ?? 0,
     },
     stores: overview.shops ?? [],
-    recentApprovals: (approvals?.approvals ?? []).slice(0, 6),
+    recentApprovals: recentApprovals.slice(0, 8),
     latestReport: shapedReport(overview.latestReport),
     recentReports: (overview.reports ?? []).map(shapedReport),
   };
@@ -387,6 +417,8 @@ export function createWorkbenchHttpServer({
   read = null,
   upload = null,
   workflowService = null,
+  adsService = null,
+  featureService = null,
   pool = null,
   projectRoot = defaultProjectRoot,
   reportsRoot = null,
@@ -411,6 +443,9 @@ export function createWorkbenchHttpServer({
   const webRoot = path.join(root, 'web', 'workbench');
   const indexFile = path.join(webRoot, 'index.html');
   const normalizedOrigin = normalizeOrigin(publicOrigin);
+  const ads = adsService ?? (pool ? new WorkbenchAdsService({ pool }) : null);
+  const features = featureService
+    ?? (pool ? new WorkbenchFeatureService({ pool }) : null);
   const allowedHostSet = new Set(
     (Array.isArray(allowedHosts) ? allowedHosts : [])
       .map((value) => String(value).trim().toLowerCase())
@@ -668,21 +703,61 @@ export function createWorkbenchHttpServer({
       });
       return;
     }
+    if (method === 'GET' && pathname === '/api/features') {
+      if (!features) {
+        throw new Error('Workbench feature service is not configured');
+      }
+      sendJson(response, 200, {
+        ok: true,
+        ...(await features.listFeatures({ member })),
+      });
+      return;
+    }
     if (method === 'GET' && pathname === '/api/overview') {
-      const [overview, approvals] = await Promise.all([
+      const [overview, approvals, adsApprovals] = await Promise.all([
         read.getOverview(member),
         read.listApprovals(member),
+        ads ? ads.listPendingReviews() : Promise.resolve([]),
       ]);
       sendJson(response, 200, {
         ok: true,
-        overview: shapedOverview(overview, approvals),
+        overview: shapedOverview(overview, approvals, adsApprovals),
       });
       return;
     }
     if (method === 'GET' && pathname === '/api/approvals') {
+      const workflowApprovals = await read.listApprovals(member);
+      const adsApprovals = ads ? await ads.listPendingReviews() : [];
       sendJson(response, 200, {
         ok: true,
-        ...(await read.listApprovals(member)),
+        generatedAt: workflowApprovals.generatedAt,
+        approvals: [
+          ...(workflowApprovals.approvals ?? []).map((item) => ({
+            ...item,
+            domain: 'workflow',
+            approvalKind: 'workflow_request',
+          })),
+          ...adsApprovals.map((item) => ({
+            domain: 'ads',
+            approvalKind: 'ads_plan',
+            requestId: item.planId,
+            planId: item.planId,
+            workflowCode: 'ads_workflow',
+            nodeCode: item.operation,
+            actionLabel: item.actionLabel,
+            riskKind: item.riskKind,
+            shopCode: item.shopId,
+            requestedByName: item.createdBy,
+            createdAt: item.createdAt,
+            state: 'awaiting_approval',
+            planSha256: item.planSha256,
+            cashCapMinor: item.cashCapMinor,
+            currency: item.currency,
+            plannedDays: item.plannedDays,
+            parameters: item.parameters,
+            executionSeparate: true,
+          })),
+        ],
       });
       return;
     }
@@ -706,13 +781,86 @@ export function createWorkbenchHttpServer({
       sendJson(response, 200, { ok: true, result });
       return;
     }
+    const changesMatch =
+      /^\/api\/approvals\/([^/]+)\/request-changes$/u.exec(pathname);
+    if (method === 'POST' && changesMatch) {
+      if (!workflowService || typeof workflowService.requestChanges !== 'function') {
+        throw new Error('Workflow request service does not support change requests');
+      }
+      const body = await readJson(request);
+      const requestId = decodeURIComponent(changesMatch[1]);
+      const result = await workflowService.requestChanges({
+        requestId,
+        reviewerId: member.memberId,
+        comment: body.comment,
+        requestedChanges: body.requestedChanges ?? {},
+      });
+      await auth.appendAudit({
+        actorMemberId: member.memberId,
+        action: 'WORKBENCH_APPROVAL_CHANGES_REQUESTED',
+        targetType: 'workflow_request',
+        targetId: requestId,
+        metadata: { decision: 'changes_requested' },
+      });
+      sendJson(response, 200, { ok: true, result });
+      return;
+    }
+    const rejectMatch = /^\/api\/approvals\/([^/]+)\/reject$/u.exec(pathname);
+    if (method === 'POST' && rejectMatch) {
+      if (!workflowService || typeof workflowService.rejectRequest !== 'function') {
+        throw new Error('Workflow request service does not support rejection');
+      }
+      const body = await readJson(request);
+      const requestId = decodeURIComponent(rejectMatch[1]);
+      const result = await workflowService.rejectRequest({
+        requestId,
+        reviewerId: member.memberId,
+        comment: body.comment,
+        requestedChanges: body.requestedChanges ?? {},
+      });
+      await auth.appendAudit({
+        actorMemberId: member.memberId,
+        action: 'WORKBENCH_APPROVAL_REJECTED',
+        targetType: 'workflow_request',
+        targetId: requestId,
+        metadata: { decision: 'rejected' },
+      });
+      sendJson(response, 200, { ok: true, result });
+      return;
+    }
     if (method === 'GET' && pathname === '/api/tasks') {
       const limit = url.searchParams.has('limit')
         ? Number(url.searchParams.get('limit'))
         : 100;
+      const workflowTasks = await read.listTasks(member, { limit });
+      const adsPlans = ads ? await ads.listPlans({ limit }) : [];
+      const tasks = [
+        ...adsPlans.map((plan) => ({
+          domain: 'ads',
+          taskId: plan.planId,
+          requestId: plan.planId,
+          workflowCode: 'ads_workflow',
+          nodeCode: plan.operation,
+          actionLabel: plan.actionLabel,
+          riskKind: plan.riskKind,
+          shopCode: plan.shopId,
+          state: plan.review?.decision ?? plan.state,
+          requestedByName: plan.createdBy,
+          createdAt: plan.createdAt,
+          updatedAt: plan.updatedAt,
+          errorCode: plan.review?.decision ?? null,
+          planSha256: plan.planSha256,
+          executionSeparate: true,
+        })),
+        ...(workflowTasks.tasks ?? []),
+      ].sort((left, right) =>
+        String(right.updatedAt ?? right.createdAt ?? '')
+          .localeCompare(String(left.updatedAt ?? left.createdAt ?? '')))
+        .slice(0, Math.max(1, limit));
       sendJson(response, 200, {
         ok: true,
-        ...(await read.listTasks(member, { limit })),
+        generatedAt: workflowTasks.generatedAt,
+        tasks,
       });
       return;
     }
@@ -781,6 +929,10 @@ export function createWorkbenchHttpServer({
         bytes,
         fields,
         dryRun: String(form.get('execute') ?? 'false') !== 'true',
+        predecessorRequestId:
+          typeof form.get('predecessorRequestId') === 'string'
+            ? form.get('predecessorRequestId').trim() || null
+            : null,
       });
       sendJson(response, 200, { ok: true, result });
       return;
@@ -793,6 +945,114 @@ export function createWorkbenchHttpServer({
         decodeURIComponent(uploadMatch[1]),
       );
       sendJson(response, 200, { ok: true, batch: details });
+      return;
+    }
+    if (method === 'GET' && pathname === '/api/ads/overview') {
+      if (!ads) throw new Error('Workflow Ads service is not configured');
+      sendJson(response, 200, {
+        ok: true,
+        overview: await ads.overview(),
+      });
+      return;
+    }
+    if (method === 'GET' && pathname === '/api/ads/plans') {
+      if (!ads) throw new Error('Workflow Ads service is not configured');
+      const limit = url.searchParams.has('limit')
+        ? Number(url.searchParams.get('limit'))
+        : 100;
+      const plans = await ads.listPlans({ limit });
+      sendJson(response, 200, { ok: true, plans });
+      return;
+    }
+    if (method === 'POST' && pathname === '/api/ads/plans') {
+      if (!ads) throw new Error('Workflow Ads service is not configured');
+      const body = await readJson(request);
+      const result = await ads.preparePlan({
+        member,
+        featureCode: body.featureCode,
+        values: body.values ?? {},
+      });
+      await auth.appendAudit({
+        actorMemberId: member.memberId,
+        action: 'WORKBENCH_ADS_PLAN_PREPARED',
+        targetType: 'ads_plan',
+        targetId: result.planId,
+        metadata: {
+          operation: result.operation,
+          cash_cap_minor: result.cashCapMinor,
+          planned_days: result.plannedDays,
+        },
+      });
+      sendJson(response, 200, { ok: true, result });
+      return;
+    }
+    const adsApproveMatch =
+      /^\/api\/ads\/plans\/([^/]+)\/approve$/u.exec(pathname);
+    if (method === 'POST' && adsApproveMatch) {
+      if (!ads) throw new Error('Workflow Ads service is not configured');
+      const body = await readJson(request);
+      const planId = decodeURIComponent(adsApproveMatch[1]);
+      const result = await ads.approvePlan({
+        member,
+        planId,
+        expiresInHours: body.expiresInHours ?? 24,
+      });
+      await auth.appendAudit({
+        actorMemberId: member.memberId,
+        action: 'WORKBENCH_ADS_PLAN_APPROVED',
+        targetType: 'ads_plan',
+        targetId: planId,
+        metadata: {
+          approval_id: result.approvalId,
+          plan_sha256: result.planSha256,
+        },
+      });
+      sendJson(response, 200, { ok: true, result });
+      return;
+    }
+    const adsReviseMatch =
+      /^\/api\/ads\/plans\/([^/]+)\/revise$/u.exec(pathname);
+    if (method === 'POST' && adsReviseMatch) {
+      if (!ads) throw new Error('Workflow Ads service is not configured');
+      const body = await readJson(request);
+      const planId = decodeURIComponent(adsReviseMatch[1]);
+      const result = await ads.revisePlan({
+        member,
+        planId,
+        comment: body.comment,
+        changes: body.changes ?? {},
+      });
+      await auth.appendAudit({
+        actorMemberId: member.memberId,
+        action: 'WORKBENCH_ADS_PLAN_CHANGES_REQUESTED',
+        targetType: 'ads_plan',
+        targetId: planId,
+        metadata: {
+          replacement_plan_id: result.replacementPlanId,
+        },
+      });
+      sendJson(response, 200, { ok: true, result });
+      return;
+    }
+    const adsRejectMatch =
+      /^\/api\/ads\/plans\/([^/]+)\/reject$/u.exec(pathname);
+    if (method === 'POST' && adsRejectMatch) {
+      if (!ads) throw new Error('Workflow Ads service is not configured');
+      const body = await readJson(request);
+      const planId = decodeURIComponent(adsRejectMatch[1]);
+      const result = await ads.rejectPlan({
+        member,
+        planId,
+        comment: body.comment,
+      });
+      await auth.appendAudit({
+        actorMemberId: member.memberId,
+        action: 'WORKBENCH_ADS_PLAN_REJECTED',
+        targetType: 'ads_plan',
+        targetId: planId,
+        metadata: { decision: 'rejected' },
+      });
+      sendJson(response, 200, { ok: true, result });
       return;
     }
     if (method === 'GET' && pathname === '/api/admin/maintenance') {
