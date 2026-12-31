@@ -937,24 +937,24 @@
       "kind": "report",
       "status": "active",
       "path": "reports/backup-retention-prune-v1.json",
-      "sha256": "910df5e42f17b63ea69d3a32fa1a5ebb1bf1c53aaa3a105d5e2b6425df93da5e",
-      "size_bytes": 8028,
+      "sha256": "5057d5da6eee08b190a3d5a748084d082ab3a0d360aa07bf254ddcc8bfc847c6",
+      "size_bytes": 4887,
       "report_version": "backup-retention-prune-v1",
-      "generated_at": "2026-12-30T01:56:45.589Z",
+      "generated_at": "2026-12-31T07:14:32.106Z",
       "data_as_of": {
         "retention_days": 7,
         "min_keep": 3,
-        "deleted_backups": 10,
-        "reclaimed_bytes": 505850089,
+        "deleted_backups": 2,
+        "reclaimed_bytes": 218674530,
         "protected_incomplete": 1
       },
       "validation": {
         "status": "passed",
         "assertion_count": 6,
         "command": "node scripts/prune-backups.mjs --apply --confirm-prune --output=reports/backup-retention-prune-v1.json",
-        "verified_at": "2026-12-30T01:56:45.589Z"
+        "verified_at": "2026-12-31T07:14:32.106Z"
       },
-      "summary": "保留 7 天且至少 3 份；清理 6 份旧 PG、2 个旧对象目录、2 个旧 zip，回收 505,850,089 字节；缺清单旧目录保持保护"
+      "summary": "保留 7 天且至少 3 份；清理 1 份旧 PG 与 1 个旧对象目录，回收 218,674,530 字节；1 个缺清单旧目录继续保护"
     },
     {
       "id": "EV-INCIDENT-REBOOT-RECOVERY-001",

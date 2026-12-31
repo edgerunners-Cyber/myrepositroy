@@ -82,6 +82,15 @@
   },
   "recent_active": [
     {
+      "id": "EV-BACKUP-RETENTION-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/backup-retention-prune-v1.json",
+      "generated_at": "2026-12-31T07:14:32.106Z",
+      "validation_status": "passed",
+      "summary": "保留 7 天且至少 3 份；清理 1 份旧 PG 与 1 个旧对象目录，回收 218,674,530 字节；1 个缺清单旧目录继续保护"
+    },
+    {
       "id": "EV-AGENT-PLATFORM-SOAK-001",
       "kind": "report",
       "status": "active",
@@ -143,15 +152,6 @@
       "generated_at": "2026-12-30T03:32:54.958Z",
       "validation_status": "passed",
       "summary": "隔离 PostgreSQL 18.7 流复制、主备提升、原子端点世代切换、旧主库降级为从库与重建从库：13/13 通过，生产端口未触碰，临时集群已删除"
-    },
-    {
-      "id": "EV-ENG-PAGINATION-FAULTS-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-pagination-faults-v1.json",
-      "generated_at": "2026-12-30T03:25:34.407Z",
-      "validation_status": "passed",
-      "summary": "分页故障注入 8/8：瞬时超时重试、跨页重复身份、缺失身份、总数漂移、缺页、并发失败顺序、页上限和妙手重复页拒绝"
     }
   ],
   "query": {
