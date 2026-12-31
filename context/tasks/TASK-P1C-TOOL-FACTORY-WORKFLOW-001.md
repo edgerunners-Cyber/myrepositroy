@@ -53,8 +53,11 @@ decision_files:
   实测执行 0、过期租约回收 0、外部写入 0。
 - `TikTokListingWorkflowWorker1m` 已注册并每分钟领取 9 个固定上架节点；
   无请求时实测执行 0、过期租约回收 0、外部写入 0。
-- `shops:listing-readiness` 已建立 26 店与 15 个授权身份的实时对账：
-  12 ready、3 个已授权但待人工选仓、11 个尚未授权；越界授权 0。
+- `shops:listing-readiness` 已按“每工具实际需要店铺”修正口径：26 店是最大
+  许可范围；当前需要工具的 15/15 均已授权，其中 12 ready、3 个仓库依赖型
+  工具待人工选仓；其余 11 店为 `outside_required_scope`。
+- 逐工具输出显示图片、编辑、价格、启用、停用、删除、TAP 为 15/15 就绪；
+  create 和 inventory 为 12/15，仅因 3 店未选仓库。
 
 # 当前阻塞
 
@@ -72,8 +75,8 @@ decision_files:
 - 图片上传没有 URI 级官方只读接口；已按 DEC-0029 使用严格官方同步响应作为
   终态，不再次上传冒充满意回读。
 - TAP 独立 Provider 已解决；不得把店铺 Token 或店铺授权器复用于 TAP。
-- 26 店尚有 11 店未完成官方授权；3 店已有官方候选仓但需人工确定仓库，系统
-  不自动猜仓。
+- 3 店已有官方候选仓但需人工确定仓库；仅影响 create 和 inventory，系统
+  不自动猜仓。其余 7 个工具不存在授权缺口。
 
 全量 `postgres:migrate` 当前会在已应用的历史 `027_wms_runtime_support.sql`
 重建唯一索引时，被现有重复记录阻断；本轮未修改或删除这些数据，只单独应用了新增
@@ -81,9 +84,9 @@ decision_files:
 
 # 下一步
 
-授权剩余 11 店并为 Global Edit Lab、JOYRUQO、Polaris Jewelry 选定仓库；
-9 个已验收原子在完成明确 map/review 后由 owner 从 proposed 升级为 ready。
-任何真实需求表尚未提交时，不主动生成外部任务。
+为 Global Edit Lab、JOYRUQO、Polaris Jewelry 选定仓库；9 个已验收原子在完成
+明确 map/review 后由 owner 从 proposed 升级为 ready。任何真实需求表尚未提交时，
+不主动生成外部任务。
 
 # 证据
 

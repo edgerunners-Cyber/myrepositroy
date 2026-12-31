@@ -79,9 +79,14 @@ test('listing readiness separates ready, warehouse decision, missing and revoked
     result.rows.map((row) => [row.storeCode, row]),
   );
   assert.equal(result.totalStores, 4);
-  assert.equal(result.authorizedInScope, 3);
+  assert.equal(result.authorizedInScope, 2);
+  assert.equal(result.requiredStores, 3);
+  assert.equal(result.requiredAuthorizedStores, 2);
+  assert.equal(result.authorizationComplete, false);
+  assert.equal(result.operationalReady, false);
+  assert.equal(result.optionalUnconfiguredStores, 1);
   assert.equal(result.readyStores, 1);
-  assert.equal(result.pendingStores, 3);
+  assert.equal(result.pendingStores, 2);
   assert.equal(byCode.READY0001.status, 'ready');
   assert.equal(byCode.PENDING001.status, 'warehouse_decision_required');
   assert.equal(byCode.PENDING001.candidateWarehouseCount, 2);
@@ -90,8 +95,19 @@ test('listing readiness separates ready, warehouse decision, missing and revoked
     '200000000000000002',
   );
   assert.equal(byCode.PENDING001.warehouseId, null);
-  assert.equal(byCode.MISSING01.status, 'not_authorized');
+  assert.equal(byCode.MISSING01.status, 'outside_required_scope');
+  assert.equal(byCode.MISSING01.nextAction, 'not_required');
   assert.equal(byCode.REVOKED01.status, 'credential_unavailable');
+  const imageTool = result.tools.find(
+    (tool) => tool.toolName === 'tiktok.product.image.upload',
+  );
+  const createTool = result.tools.find(
+    (tool) => tool.toolName === 'tiktok.product.create',
+  );
+  assert.equal(imageTool.readyStores, 2);
+  assert.equal(imageTool.warehouseDependent, false);
+  assert.equal(createTool.readyStores, 1);
+  assert.equal(createTool.warehouseDependent, true);
   assert.equal(result.outOfScopeAuthorizedCount, 1);
   assert.equal(result.outOfScope[0].storeCode, 'OUTSIDE001');
   assert.equal(result.externalWrites, 0);

@@ -17,7 +17,7 @@ async function main() {
     profiles,
   });
   process.stdout.write(`${JSON.stringify({
-    ok: readiness.pendingStores === 0,
+    ok: readiness.authorizationComplete,
     ...readiness,
     checkedAt: new Date().toISOString(),
   })}\n`);

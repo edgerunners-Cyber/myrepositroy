@@ -26,8 +26,8 @@ D:\codex\projects\tiktok-shop-workflow-imports
   1 个原子 `bound_verified`、`proposed`，证据类型为 `official_write_response`。
 - 可执行原子：`0`。
 - 外部写入：`0`。
-- 26 店执行范围对账：12 ready、3 个待选仓、11 个尚未授权；对账命令只读且
-  不自动猜仓。
+- 26 店是最大许可范围，不是必须接入清单。当前工具实际需要 15 店，授权覆盖率
+  15/15；其中 12 ready、3 个待选仓，其余 11 店为未使用的可选店铺。
 
 ## 自动上架
 
@@ -95,15 +95,18 @@ DeepSeek 文案、图片分类、包装复核和生成图均属于业务内容�
 绑定 `store_code`、`shop_cipher`、币种、仓库档案、输入表行号和行哈希。
 
 26 店都已标记 `execution_permission=approved`，但“有执行许可”不等于“运行就绪”。
-当前官方授权目录与 26 店范围实时对账为：
+26 店是最大许可范围。当前官方授权目录中需要执行上架/TAP 工具的 15 店实时
+对账为：
 
+- 15/15 已完成授权；
 - 12 店 `ready`，已有币种和已选仓库；
-- 3 店已授权且有官方候选仓，但必须人工选仓：Global Edit Lab、JOYRUQO、
+- 3 店已授权且有官方候选仓，但仓库依赖型工具必须人工选仓：Global Edit Lab、JOYRUQO、
   Polaris Jewelry；
-- 11 店尚未授权，需要先完成官方店铺授权。
+- 其余 11 店不标记为“未授权失败”，状态为 `outside_required_scope`，
+  不影响当前工具。
 
 `npm run shops:listing-readiness` 只读输出每一店的 `nextAction`、候选仓数量和
-默认候选 ID，不自动选定或写入。
+默认候选 ID，同时输出每个工具的授权完成度与运行就绪度，不自动选定或写入。
 
 本决定只扩大旧上架工作流。其他采集、广告、WMS、财务和日报不会自动扩成 26 店。
 

@@ -1,4 +1,19 @@
 const SHOP_CODE = /^[A-Z0-9_-]{3,64}$/;
+const LISTING_TOOL_NAMES = Object.freeze([
+  'tiktok.product.image.upload',
+  'tiktok.product.create',
+  'tiktok.product.partial_edit',
+  'tiktok.product.price.update',
+  'tiktok.product.inventory.update',
+  'tiktok.product.activate',
+  'tiktok.product.deactivate',
+  'tiktok.product.delete',
+  'tiktok.affiliate_partner.campaign_product_link.generate',
+]);
+const WAREHOUSE_DEPENDENT_TOOLS = new Set([
+  'tiktok.product.create',
+  'tiktok.product.inventory.update',
+]);
 
 function plainObject(value) {
   return value !== null
@@ -52,12 +67,12 @@ export function buildListingRuntimeReadiness({
         region: store.region,
         shopId: null,
         shopName: null,
-        status: 'not_authorized',
+        status: 'outside_required_scope',
         currency: null,
         warehouseId: null,
         candidateWarehouseCount: 0,
         defaultCandidateWarehouseId: null,
-        nextAction: 'authorize_shop',
+        nextAction: 'not_required',
       };
     }
     const candidateIds = Array.isArray(profile.warehouseCandidates)
@@ -145,6 +160,32 @@ export function buildListingRuntimeReadiness({
         rows.filter((row) => row.status === status).length,
       ]),
   );
+  const requiredRows = rows.filter(
+    (row) => row.status !== 'outside_required_scope',
+  );
+  const authorizedRequiredStores = requiredRows.filter(
+    (row) => row.shopId !== null
+      && row.status !== 'credential_unavailable',
+  ).length;
+  const readyStores = counts.ready ?? 0;
+  const authorizationComplete =
+    authorizedRequiredStores === requiredRows.length;
+  const tools = LISTING_TOOL_NAMES.map((toolName) => {
+    const warehouseDependent = WAREHOUSE_DEPENDENT_TOOLS.has(toolName);
+    const usableStores = warehouseDependent
+      ? readyStores
+      : authorizedRequiredStores;
+    return {
+      toolName,
+      requiredStores: requiredRows.length,
+      authorizedRequiredStores,
+      readyStores: usableStores,
+      blockedStores: requiredRows.length - usableStores,
+      authorizationComplete,
+      operationalReady: usableStores === requiredRows.length,
+      warehouseDependent,
+    };
+  });
   const outOfScope = checkedProfiles
     .filter((profile) => !scopeCodes.has(profile.shopCode))
     .map((profile) => ({
@@ -155,14 +196,24 @@ export function buildListingRuntimeReadiness({
       runtimeProfileStatus: profile.runtimeProfileStatus,
     }));
   return {
-    schemaVersion: 'listing-runtime-readiness.v1',
+    schemaVersion: 'listing-runtime-readiness.v2',
     scopeId: storeScope.scope_id,
     decisionId: storeScope.decision_id,
     totalStores: rows.length,
-    authorizedInScope: rows.filter((row) => row.shopId !== null).length,
-    readyStores: counts.ready ?? 0,
-    pendingStores: rows.length - (counts.ready ?? 0),
+    authorizedInScope: checkedProfiles.filter((profile) => (
+      scopeCodes.has(profile.shopCode)
+      && profile.credentialStatus === 'authorized'
+    )).length,
+    requiredStores: requiredRows.length,
+    requiredAuthorizedStores: authorizedRequiredStores,
+    authorizationComplete,
+    operationalReady: readyStores === requiredRows.length,
+    optionalUnconfiguredStores:
+      counts.outside_required_scope ?? 0,
+    readyStores,
+    pendingStores: requiredRows.length - readyStores,
     counts,
+    tools,
     outOfScopeAuthorizedCount: outOfScope.length,
     outOfScope,
     rows,
