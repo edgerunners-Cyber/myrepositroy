@@ -8,7 +8,7 @@ import {
 
 export const WORKFLOW_CATALOG_SCHEMA_VERSION =
   'tool-workflow-catalog.v1';
-export const WORKFLOW_CATALOG_VERSION = '2026-12-30.5';
+export const WORKFLOW_CATALOG_VERSION = '2026-12-31.1';
 
 const CODE = /^[a-z][a-z0-9_.-]{2,79}$/;
 const TOOL_NAME = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,6}$/;
@@ -353,6 +353,7 @@ function atom({
   handlerStatus = 'not_bound',
   handlerRef = null,
   integrationBlockers = [],
+  readbackStatus = 'not_bound',
 }) {
   return {
     tool_name: toolName,
@@ -370,7 +371,7 @@ function atom({
     official_path_template: pathTemplate,
     official: officialDocument,
     depends_on: dependsOn,
-    readback: { status: 'not_bound' },
+    readback: { status: readbackStatus },
     sensitive_outputs: sensitiveOutputs,
   };
 }
@@ -378,7 +379,7 @@ function atom({
 const autoListingManifest = {
   workflow_code: 'auto_listing',
   display_name: '自动化上架',
-  manifest_version: '2026-12-30.5',
+  manifest_version: '2026-12-31.1',
   source_binding_status: 'bound_unverified',
   source_project_ref:
     'tiktok-shop-workflow-imports/TikTokShop-智能上架引擎-20261217/TikTokShop-上架流程包',
@@ -402,10 +403,8 @@ const autoListingManifest = {
       pathTemplate: '/product/202309/images/upload',
       sensitiveOutputs: ['uri'],
       handlerStatus: 'bound_unverified',
-      handlerRef: 'tiktokshop-自动上架.py:api_multipart_image',
+      handlerRef: 'tool-factory/workflow-official-adapters.mjs:tiktok.product.image.upload',
       integrationBlockers: [
-        'legacy_network_retry_three',
-        'local_image_preprocessing_outside_factory',
         'official_readback_not_bound',
       ],
     }),
@@ -426,13 +425,9 @@ const autoListingManifest = {
       pathTemplate: '/product/202309/products',
       dependsOn: ['tiktok.product.image.upload'],
       sensitiveOutputs: ['product_id'],
-      handlerStatus: 'bound_unverified',
-      handlerRef: 'tiktokshop-自动上架.py:main:create_product',
-      integrationBlockers: [
-        'legacy_network_retry_three',
-        'create_must_default_to_draft',
-        'generated_content_is_separate_input',
-      ],
+      handlerStatus: 'bound_verified',
+      handlerRef: 'tool-factory/workflow-official-adapters.mjs:tiktok.product.create',
+      readbackStatus: 'verified',
     }),
     atom({
       toolName: 'tiktok.product.partial_edit',
@@ -450,13 +445,9 @@ const autoListingManifest = {
       method: 'POST',
       pathTemplate: '/product/202509/products/{product_id}/partial_edit',
       sensitiveOutputs: [],
-      handlerStatus: 'bound_unverified',
-      handlerRef: 'tiktokshop-自动上架.py:edit_product',
-      integrationBlockers: [
-        'legacy_network_retry_three',
-        'partial_field_allowlist_not_bound',
-        'official_readback_not_bound',
-      ],
+      handlerStatus: 'bound_verified',
+      handlerRef: 'tool-factory/workflow-official-adapters.mjs:tiktok.product.partial_edit',
+      readbackStatus: 'verified',
     }),
     atom({
       toolName: 'tiktok.product.price.update',
@@ -474,13 +465,9 @@ const autoListingManifest = {
       method: 'POST',
       pathTemplate: '/product/202309/products/{product_id}/prices/update',
       sensitiveOutputs: [],
-      handlerStatus: 'bound_unverified',
-      handlerRef: 'tiktokshop-自动上架.py:update_price',
-      integrationBlockers: [
-        'legacy_network_retry_three',
-        'price_currency_plan_required',
-        'official_readback_not_bound',
-      ],
+      handlerStatus: 'bound_verified',
+      handlerRef: 'tool-factory/workflow-official-adapters.mjs:tiktok.product.price.update',
+      readbackStatus: 'verified',
     }),
     atom({
       toolName: 'tiktok.product.inventory.update',
@@ -498,13 +485,9 @@ const autoListingManifest = {
       method: 'POST',
       pathTemplate: '/product/202309/products/{product_id}/inventory/update',
       sensitiveOutputs: [],
-      handlerStatus: 'bound_unverified',
-      handlerRef: 'tiktokshop-自动上架.py:update_stock',
-      integrationBlockers: [
-        'legacy_network_retry_three',
-        'warehouse_inventory_authority_required',
-        'official_readback_not_bound',
-      ],
+      handlerStatus: 'bound_verified',
+      handlerRef: 'tool-factory/workflow-official-adapters.mjs:tiktok.product.inventory.update',
+      readbackStatus: 'verified',
     }),
     atom({
       toolName: 'tiktok.product.activate',
@@ -523,13 +506,9 @@ const autoListingManifest = {
       pathTemplate: '/product/202309/products/activate',
       dependsOn: ['tiktok.product.create'],
       sensitiveOutputs: [],
-      handlerStatus: 'bound_unverified',
-      handlerRef: 'tiktokshop-自动上架.py:activate_products',
-      integrationBlockers: [
-        'legacy_network_retry_three',
-        'single_product_plan_required',
-        'official_readback_not_bound',
-      ],
+      handlerStatus: 'bound_verified',
+      handlerRef: 'tool-factory/workflow-official-adapters.mjs:tiktok.product.activate',
+      readbackStatus: 'verified',
     }),
     atom({
       toolName: 'tiktok.product.deactivate',
@@ -546,13 +525,9 @@ const autoListingManifest = {
       ),
       method: 'POST',
       pathTemplate: '/product/202309/products/deactivate',
-      handlerStatus: 'bound_unverified',
-      handlerRef: 'tiktokshop-自动上架.py:deactivate_products',
-      integrationBlockers: [
-        'legacy_network_retry_three',
-        'single_product_plan_required',
-        'official_readback_not_bound',
-      ],
+      handlerStatus: 'bound_verified',
+      handlerRef: 'tool-factory/workflow-official-adapters.mjs:tiktok.product.deactivate',
+      readbackStatus: 'verified',
     }),
     atom({
       toolName: 'tiktok.product.delete',
@@ -569,13 +544,9 @@ const autoListingManifest = {
       ),
       method: 'DELETE',
       pathTemplate: '/product/202309/products',
-      handlerStatus: 'bound_unverified',
-      handlerRef: 'tiktokshop-自动上架.py:delete_products',
-      integrationBlockers: [
-        'legacy_network_retry_three',
-        'single_product_plan_required',
-        'deleted_product_readback_strategy_required',
-      ],
+      handlerStatus: 'bound_verified',
+      handlerRef: 'tool-factory/workflow-official-adapters.mjs:tiktok.product.delete',
+      readbackStatus: 'verified',
     }),
   ],
   non_factory_steps: [

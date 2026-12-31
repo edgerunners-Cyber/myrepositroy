@@ -213,7 +213,7 @@ function serviceFor(fake) {
 test('workflow catalog classifies listing and TAP actions without execution authority', () => {
   const summary = workflowCatalogSummary(WORKFLOW_CATALOG);
   assert.deepEqual(summary, {
-    catalog_version: '2026-12-30.5',
+    catalog_version: '2026-12-31.1',
     catalog_sha256: WORKFLOW_CATALOG.catalog_sha256,
     workflow_count: 2,
     atom_count: 9,
@@ -243,8 +243,27 @@ test('workflow catalog classifies listing and TAP actions without execution auth
   assert.ok(listing.atoms.every((atom) => (
     atom.requires_approval === true
     && atom.maximum_attempts === 1
-    && atom.handler_status === 'bound_unverified'
     && atom.handler_ref !== null
+  )));
+  assert.deepEqual(
+    listing.atoms.map((atom) => atom.handler_status),
+    [
+      'bound_unverified',
+      'bound_verified',
+      'bound_verified',
+      'bound_verified',
+      'bound_verified',
+      'bound_verified',
+      'bound_verified',
+      'bound_verified',
+    ],
+  );
+  assert.deepEqual(listing.atoms[0].integration_blockers, [
+    'official_readback_not_bound',
+  ]);
+  assert.ok(listing.atoms.slice(1).every((atom) => (
+    atom.readback.status === 'verified'
+    && atom.integration_blockers.length === 0
   )));
   assert.equal(listing.store_scope.execution_permission, 'approved');
   assert.equal(listing.store_scope.store_count, 26);
@@ -405,7 +424,7 @@ test('status and verification report zero executable onboarding authority', asyn
   assert.equal(verified.externalWrites, 0);
 });
 
-test('catalog command requires no database and reports handlers bound but unverified', async () => {
+test('catalog command reports verified and unverified handlers without database', async () => {
   let sink = '';
   const exitCode = await toolWorkflowsMain(['catalog'], {
     output: {
@@ -422,7 +441,20 @@ test('catalog command requires no database and reports handlers bound but unveri
   const result = JSON.parse(sink.trim());
   assert.equal(result.executableAtoms, 0);
   assert.equal(result.externalWrites, 0);
-  assert.ok(result.workflows.every((workflow) => (
-    workflow.atoms.every((atom) => atom.handlerStatus === 'bound_unverified')
-  )));
+  const statuses = Object.fromEntries(
+    result.workflows.flatMap((workflow) => (
+      workflow.atoms.map((atom) => [atom.toolName, atom.handlerStatus])
+    )),
+  );
+  assert.equal(statuses['tiktok.product.image.upload'], 'bound_unverified');
+  assert.equal(
+    statuses['tiktok.affiliate_partner.campaign_product_link.generate'],
+    'bound_unverified',
+  );
+  assert.equal(statuses['tiktok.product.delete'], 'bound_verified');
+  assert.equal(
+    Object.values(statuses).filter((status) => status === 'bound_verified')
+      .length,
+    7,
+  );
 });

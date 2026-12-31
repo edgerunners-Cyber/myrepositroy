@@ -4,7 +4,7 @@ const STORE_CODE = /^[A-Z0-9]{8,32}$/;
 const PROVIDER = /^[a-z][a-z0-9_-]{1,39}$/;
 const SHOP_CIPHER = /^[A-Za-z0-9._~-]{8,500}$/;
 const REQUEST_PATH = /^\/[A-Za-z0-9/_-]{3,300}$/;
-const METHOD = /^(?:GET|POST)$/;
+const METHOD = /^(?:GET|POST|DELETE)$/;
 
 function plainObject(value) {
   return value !== null
@@ -76,6 +76,7 @@ export class TikTokControlPlaneAuthorizer {
     body = '',
     rejectedCredentialVersion = null,
     query: requestQuery = {},
+    omitShopCipher = false,
   }) {
     const store = checkedText(
       storeCode,
@@ -106,6 +107,9 @@ export class TikTokControlPlaneAuthorizer {
     }
     if (!plainObject(requestQuery)) {
       throw new Error('TIKTOK_AUTHORIZER_QUERY_INVALID');
+    }
+    if (typeof omitShopCipher !== 'boolean') {
+      throw new Error('TIKTOK_AUTHORIZER_SHOP_CIPHER_POLICY_INVALID');
     }
     const callerQuery = {};
     for (const [key, value] of Object.entries(requestQuery)) {
@@ -179,7 +183,7 @@ export class TikTokControlPlaneAuthorizer {
     const query = {
       ...callerQuery,
       app_key: app.appKey,
-      shop_cipher: shopCipher,
+      ...(omitShopCipher ? {} : { shop_cipher: shopCipher }),
       timestamp: String(Math.floor(new Date(this.clock()).getTime() / 1000)),
     };
     query.sign = signTikTokRequest({

@@ -40,6 +40,9 @@
 - 商品优化监测已启用：587 个已发布实验均有完整 D0 基线，65 个审核中实验
   等待官方发布回读。`TikTokProductOptimizationMonitorDaily` 每日 05:30 运行，
   D+7 后按 no_effect/worse 关闭实验并自动开启新轮，improved 保留至 D+30。
+- 上架工具工厂 7/8 原子已通过固定适配器验证，含 multipart 图片单次发送、
+  DELETE 与官方不存在回读；图片和 TAP 因官方回读边界保持未验证。全部仍为
+  proposed，可执行数 0、外部写入 0。
 
 ## 边界
 

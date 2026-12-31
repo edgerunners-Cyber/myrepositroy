@@ -1,6 +1,6 @@
 # 店铺工作流接入工具工厂
 
-更新时间：2026-12-30
+更新时间：2026-12-31
 
 ## 已收到的迁移包
 
@@ -20,7 +20,8 @@ D:\codex\projects\tiktok-shop-workflow-imports
 
 接入状态：
 
-- 自动上架：代码来源已绑定，8 个原子动作，`bound_unverified`、`proposed`。
+- 自动上架：代码来源已绑定，8 个原子动作；7 个 `bound_verified`，图片上传
+  仍为 `bound_unverified`；全部保持 `proposed`。
 - TAP 链接导出：代码来源已绑定，1 个原子动作，`bound_unverified`、`proposed`。
 - 可执行原子：`0`。
 - 外部写入：`0`。
@@ -63,14 +64,14 @@ D:\codex\projects\tiktok-shop-workflow-imports
 
 | 动作 | 官方接口 | 当前状态 |
 |---|---|---|
-| `tiktok.product.image.upload` | `POST /product/202309/images/upload` | proposed，待消除旧 3 次重试并补回读 |
-| `tiktok.product.create` | `POST /product/202309/products` | proposed，默认强制 `AS_DRAFT` |
-| `tiktok.product.partial_edit` | `POST /product/202509/products/{product_id}/partial_edit` | proposed |
-| `tiktok.product.price.update` | `POST /product/202309/products/{product_id}/prices/update` | proposed |
-| `tiktok.product.inventory.update` | `POST /product/202309/products/{product_id}/inventory/update` | proposed |
-| `tiktok.product.activate` | `POST /product/202309/products/activate` | proposed，单商品计划 |
-| `tiktok.product.deactivate` | `POST /product/202309/products/deactivate` | proposed，单商品计划 |
-| `tiktok.product.delete` | `DELETE /product/202309/products` | proposed，单商品计划和回读策略待补 |
+| `tiktok.product.image.upload` | `POST /product/202309/images/upload` | proposed、bound_unverified；multipart 哈希校验、单次发送、不带 `shop_cipher`；缺官方回读 |
+| `tiktok.product.create` | `POST /product/202309/products` | proposed、bound_verified；强制 `AS_DRAFT`，官方回读 |
+| `tiktok.product.partial_edit` | `POST /product/202509/products/{product_id}/partial_edit` | proposed、bound_verified；草稿字段白名单和回读 |
+| `tiktok.product.price.update` | `POST /product/202309/products/{product_id}/prices/update` | proposed、bound_verified；金额/币种白名单和回读 |
+| `tiktok.product.inventory.update` | `POST /product/202309/products/{product_id}/inventory/update` | proposed、bound_verified；仓库/数量白名单和回读 |
+| `tiktok.product.activate` | `POST /product/202309/products/activate` | proposed、bound_verified；单商品计划和状态回读 |
+| `tiktok.product.deactivate` | `POST /product/202309/products/deactivate` | proposed、bound_verified；单商品计划和状态回读 |
+| `tiktok.product.delete` | `DELETE /product/202309/products` | proposed、bound_verified；单商品计划和官方不存在回读 |
 
 `Check Product Listing` 保留在业务中台的精确计划预检，不作为工厂外部写工具。
 DeepSeek 文案、图片分类、包装复核和生成图均属于业务内容生产，不能藏在工厂适配
@@ -137,6 +138,11 @@ POST /affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/pro
 - 旧 Token 注册表放在飞书多维表，由个人 `lark-cli --as user` 同步。
 - `tap-回填飞书.py` 按整表位置寻找 pid，缺少 record_id 版本和幂等更新记录。
 - 旧脚本没有成功后的官方只读回读；需要补官方回读契约。
+
+2026-12-31 复核补充：TAP 使用独立应用凭据，不能借用 TikTok Shop 店铺 Token；
+当前控制面凭据代理没有 TAP Provider。官方目录也没有按 campaign/product 查询已生成
+链接的只读接口，生成响应是唯一来链接来源。因此 TAP 保持 `bound_unverified`，
+不得把店铺授权器复用于该原子。
 
 正确做法是一次计划只包含一个 `campaign_id`、一个 `product_id`、一个
 `category_asset_cipher` 和一个 `creator_commission_rate`。网络超时记

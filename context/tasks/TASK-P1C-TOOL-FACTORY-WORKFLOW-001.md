@@ -34,6 +34,13 @@ priority: P1C-engineering
 - 样例验证产物已清除；运行时禁止把迁移包内模板/样例当作业务需求输入。只有用户
   提交需求表后才运行指定工作流，不自动扫描或主动生成任务。
 - 外部运行时和 onboarding 专项测试 12/12 通过。
+- 自动上架 7 个非图片原子已绑定固定发送器、字段白名单、单次发送和官方回读：
+  create、partial_edit、price、inventory、activate、deactivate、delete。
+- 图片上传已改为批准工作区制品：校验相对路径、大小和 SHA-256 后发送
+  multipart；签名 body 为空、不带 `shop_cipher`、禁止 5xx 自动重发。
+- DELETE 已得到控制面签名支持；删除成功以官方商品详情返回不存在确认。
+- 2026-12-31.1 manifest 已重新登记；7 个原子 `bound_verified`、图片和 TAP
+  保持 `bound_unverified`，全部仍为 proposed，可执行数 0。
 
 # 当前阻塞
 
@@ -47,6 +54,11 @@ priority: P1C-engineering
 - 旧飞书输入同步先清空整表再创建；Token 注册表直接存飞书并使用个人 `lark-cli`。
 - TAP 生成没有成功后官方只读回读绑定；返回的 `product_promotion_link` 需要加密。
 - 当前主机未安装 `lark-cli`，TAP 飞书输入/回填仍未接入；上架主链路不依赖飞书。
+- 图片上传当前没有可按 URI 查询的官方回读接口，必须等创建/编辑绑定到商品后
+  才能以官方商品详情确认；因此图片原子保持 `bound_unverified`。
+- TAP 使用独立应用凭据，不能复用 TikTok Shop 店铺 Token；控制面尚无 TAP
+  Provider。官方目录也没有按 campaign/product 查询已生成链接的只读接口，
+  不能把再次 generate 当作回读。
 
 全量 `postgres:migrate` 当前会在已应用的历史 `027_wms_runtime_support.sql`
 重建唯一索引时，被现有重复记录阻断；本轮未修改或删除这些数据，只单独应用了新增
