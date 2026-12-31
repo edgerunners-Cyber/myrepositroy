@@ -239,6 +239,19 @@ npm run tool-workflows -- plan-listing `
   --input=C:\path\to\products.xlsx `
   --shop-code=CNSGCBCPLLCV
 
+npm run listing:intake -- `
+  --mode=prepare `
+  --input=C:\path\to\products.xlsx `
+  --copy-manifest=C:\path\to\copy.json `
+  --actor=local-owner-27896 `
+  --execute
+
+npm run listing:intake -- `
+  --mode=resume `
+  --batch-id=<uuid> `
+  --actor=local-owner-27896 `
+  --execute
+
 npm run tool-workflows -- plan-tap `
   --input=C:\path\to\pids.json `
   --rate=2000
@@ -250,6 +263,13 @@ npm run tool-workflows -- plan-tap `
 上架规划器会用旧包原有规则读取合并单元格、映射表头、合并同名商品、解析
 `SKU与价格`、补币种/仓库并提取浮动图片。TAP 规划器复用旧包 pid 解析、已知合作
 和地区 cipher 快照，每商品只生成一个候选计划，不再并发或多 cipher 重试。
+
+`listing:intake prepare` 要求单独提供文案清单
+`workflow-listing-copy-manifest.v1`，包含每商品的 `category_id`、标题和描述；
+系统不猜类目或伪造文案。执行模式把批次清单加密保存并排队图片上传。图片 Worker
+全部成功后，`listing:intake resume` 解密官方 URI、运行固定 payload 桥、冻结
+全局唯一 SKU 计划并排队草稿创建。任一图片未成功、文案缺失或 payload/SKU blocked
+时不会继续创建商品。
 
 外部桥接位于 `tool-factory/bridges/`，只允许固定命令。运行环境不继承项目凭据，
 代理被强制指向不可用本地端口，结果会校验输入哈希、大小、凭证字段和零执行权限。
