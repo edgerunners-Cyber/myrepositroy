@@ -2,42 +2,42 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
   "status": "engineering-verified",
-  "objective": "Operate ready listing and TAP workflows with approved fulfillment defaults and a safe manual monthly presale renewal ledger.",
-  "phase": "presale-renewal-ledger-and-daily-check-active",
+  "objective": "Operate listing and TAP workflows with approved creation defaults while keeping unsupported platform presale renewal manual.",
+  "phase": "presale-ledger-removed-creation-defaults-preserved",
   "completed": [
     "All nine workflow tools are ready and registry-gated across 15 runtime-ready required stores",
-    "All products created through the listing workflow default blank inventory to 5 and PRE_ORDER handling duration 30 days",
-    "The create executor requires a presale registry before sending a product with SKU presale",
-    "Official product readback and SKU binding now register the product's 30-day renewal deadline",
-    "Renewal ledger is idempotent per store and product and records append-only creation and manual confirmation events",
-    "presale:renewals lists due and upcoming renewals without calling TikTok",
-    "presale:renewals:confirm records a user-completed Seller Center renewal and advances the next due date by 30 days",
-    "TikTokListingPresaleRenewalDaily is Ready for 09:00 daily checks and performs no external writes",
-    "Official public API boundary remains unchanged: no shop-level monthly presale renewal endpoint was found",
-    "Migration 013 is applied; current renewal ledger has zero rows until a real listing is created"
+    "TAP intake and listing intake/worker execution paths are connected",
+    "All listing workflow products default blank inventory to 5",
+    "All listing workflow products default every SKU to PRE_ORDER with handling_duration_days 30",
+    "No official public shop-level monthly presale renewal endpoint exists",
+    "Partial Edit presale fields cannot safely represent monthly platform renewal",
+    "The internal presale renewal ledger had no platform execution value and was removed by DEC-0032",
+    "Renewal registry code, CLI commands, tests, empty tables and daily Windows task were removed",
+    "Migration 014 drops the unused tables; the creation-time 30-day presale default remains intact",
+    "The user retains manual platform-side reopening when a TikTok presale period requires renewal"
   ],
   "pending": [
-    "Receive a real listing requirement plus copy/category manifest or a real TAP pid file",
-    "Complete each due renewal manually in Seller Center and confirm it in the internal ledger"
+    "Receive a real TAP pid file or listing requirement plus copy/category manifest",
+    "Perform platform presale reopening manually when needed"
   ],
   "verification": [
-    "verify:release passed: 780 tests, 779 passed, one skipped, zero failed",
-    "presale registry tests verify 30-day due calculation, due detection, duplicate registration and manual renewal advance",
-    "listing executor test verifies presale registry binding after confirmed official product creation",
-    "daily renewal check runs with active 0, due 0, upcoming 0 and external writes 0",
-    "scheduled task TikTokListingPresaleRenewalDaily is Ready with next run at daily 09:00"
+    "verify:release passed: 778 tests, 777 passed, one skipped, zero failed",
+    "database confirms both presale renewal tables are absent",
+    "Windows confirms TikTokListingPresaleRenewalDaily no longer exists",
+    "listing payload and adapter tests confirm stock 5 and PRE_ORDER 30-day defaults",
+    "all nine tools remain ready across all 15 required stores"
   ],
   "agent_status": [
     "Listing and TAP workers remain ready",
-    "No product has yet been created through the real listing workflow",
-    "Monthly renewal remains manual on TikTok and tracked internally"
+    "No real business requirement file has been submitted",
+    "No internal or external presale renewal automation is active"
   ],
   "blockers": [
-    "No real business requirement file has been submitted",
-    "No official public shop-level presale renewal API exists"
+    "No real listing or TAP requirement file has been submitted",
+    "No verified SG-specific presale reopening API exists"
   ],
-  "next_action": "Process real listing/TAP input; after listing creation, monitor the renewal ledger and confirm each manually completed monthly renewal before the next cycle.",
-  "updated_at": "2026-12-31T06:59:26.871Z",
-  "latest_commit": "889f1367327204ec4a253eb43f30a84b7efa2781",
-  "integrity_sha256": "acd1db028fc767842adcacdecbf1c9984ae6f3decc309a0fdf2d60abfd2f3f18"
+  "next_action": "Process real listing/TAP inputs with creation defaults; handle presale reopening in the platform when needed.",
+  "updated_at": "2026-12-31T07:04:01.534Z",
+  "latest_commit": "9b251d9ad8394f816f360a1ce1beadac2aacdfe2",
+  "integrity_sha256": "ffe8983673d185bb96cec21d65b2fdb7661c2af6da443ce447f5e01d32f61afe"
 }
