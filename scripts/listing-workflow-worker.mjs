@@ -96,14 +96,26 @@ async function main() {
       pool,
     }),
   });
-  const nodeCodes = Object.keys(FIXED_LISTING_NODE_TOOL_MAP);
+  const allNodeCodes = Object.keys(FIXED_LISTING_NODE_TOOL_MAP);
+  const toolNames = [...new Set(Object.values(FIXED_LISTING_NODE_TOOL_MAP))];
+  const readyTools = new Set((await pool.query(
+    `SELECT tool_name
+       FROM tool_factory.tool_registry
+      WHERE tool_name = ANY($1::text[])
+        AND registration_status = 'ready'
+        AND enabled = true`,
+    [toolNames],
+  )).rows.map((row) => row.tool_name));
+  const nodeCodes = allNodeCodes.filter(
+    (nodeCode) => readyTools.has(FIXED_LISTING_NODE_TOOL_MAP[nodeCode]),
+  );
   const outcomes = {
     succeeded: 0,
     blocked: 0,
     outcome_unknown: 0,
   };
   const executed = [];
-  for (let index = 0; index < LIMIT; index += 1) {
+  for (let index = 0; index < (nodeCodes.length > 0 ? LIMIT : 0); index += 1) {
     const result = await runtime.executeNext({
       workerId: 'listing-workflow-worker',
       nodeCodes,
@@ -125,7 +137,10 @@ async function main() {
   process.stdout.write(`${JSON.stringify({
     ok: outcomes.outcome_unknown === 0,
     workerId: 'listing-workflow-worker',
-    nodeCodes,
+    registeredReadyNodeCodes: nodeCodes,
+    skippedNodeCodes: allNodeCodes.filter(
+      (nodeCode) => !nodeCodes.includes(nodeCode),
+    ),
     expiredLeaseRecovery: recovered,
     executed: executed.length,
     outcomes,

@@ -43,8 +43,10 @@ decision_files:
   multipart；签名 body 为空、不带 `shop_cipher`、禁止 5xx 自动重发。官方 URI
   响应通过 `official_write_response` 校验，原文进入加密载荷库。
 - DELETE 已得到控制面签名支持；删除成功以官方商品详情返回不存在确认。
-- 2026-12-31.3 catalog 已登记；9 个原子全部 `bound_verified`，全部仍为
-  proposed，可执行数 0。
+- 2026-12-31.3 catalog 已登记；9 个原子全部 `bound_verified`。
+- `review --tools=all` 实测 9/9 符合提升条件；owner 以
+  `--reviewed --reviewer=local-owner-27896` 完成显式审查并提升为 `ready`，
+  审计事件 9 条，外部写入 0。
 - TAP 独立 Provider 已从隐藏 DPAPI 读取应用密钥、refresh token 并自动续期；
   access token 续期后，只读 `category_assets` 实测 HTTP 200、API code 0、3 个资产。
 - TAP 固定发送器只接受单 store/Campaign/Product/Region/Cipher/佣金率精确计划。
@@ -53,6 +55,8 @@ decision_files:
   实测执行 0、过期租约回收 0、外部写入 0。
 - `TikTokListingWorkflowWorker1m` 已注册并每分钟领取 9 个固定上架节点；
   无请求时实测执行 0、过期租约回收 0、外部写入 0。
+- 两个 Worker 执行前都会查询 `tool_registry`；只领取 `registration_status=ready`
+  且 `enabled=true` 的工具，`proposed` 请求保持不执行。
 - `shops:listing-readiness` 已按“每工具实际需要店铺”修正口径：26 店是最大
   许可范围；当前需要工具的 15/15 均已授权，其中 12 ready、3 个仓库依赖型
   工具待人工选仓；其余 11 店为 `outside_required_scope`。
@@ -84,9 +88,9 @@ decision_files:
 
 # 下一步
 
-为 Global Edit Lab、JOYRUQO、Polaris Jewelry 选定仓库；9 个已验收原子在完成
-明确 map/review 后由 owner 从 proposed 升级为 ready。任何真实需求表尚未提交时，
-不主动生成外部任务。
+为 Global Edit Lab、JOYRUQO、Polaris Jewelry 选定仓库；9 个工具已完成
+proposed-to-ready 审查并处于 ready。任何真实需求表尚未提交时，不主动生成
+外部任务。
 
 # 证据
 

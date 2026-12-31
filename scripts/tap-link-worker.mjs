@@ -3,6 +3,7 @@ import { CoreEncryptedPayloadStore } from '../lib/core/encrypted-payload-store.m
 import { closePool, getPool } from '../lib/postgres.mjs';
 import { TapCredentialProvider } from '../tool-factory/tap-credential-provider.mjs';
 import {
+  TAP_PROMOTION_LINK_TOOL,
   TapAffiliateResponseVerifier,
   TapAffiliateToolSender,
 } from '../tool-factory/tap-affiliate-adapter.mjs';
@@ -48,13 +49,21 @@ async function main() {
       pool,
     }),
   });
+  const toolReady = (await pool.query(
+    `SELECT 1
+       FROM tool_factory.tool_registry
+      WHERE tool_name = $1
+        AND registration_status = 'ready'
+        AND enabled = true`,
+    [TAP_PROMOTION_LINK_TOOL],
+  )).rows.length === 1;
   const outcomes = {
     succeeded: 0,
     blocked: 0,
     outcome_unknown: 0,
   };
   const executed = [];
-  for (let index = 0; index < LIMIT; index += 1) {
+  for (let index = 0; index < (toolReady ? LIMIT : 0); index += 1) {
     const result = await runtime.executeNext({
       workerId: 'tap-link-worker',
       nodeCodes: ['tap.link.generate'],
@@ -77,6 +86,7 @@ async function main() {
     ok: outcomes.outcome_unknown === 0,
     workerId: 'tap-link-worker',
     nodeCodes: ['tap.link.generate'],
+    registrationReady: toolReady,
     expiredLeaseRecovery: recovered,
     executed: executed.length,
     outcomes,

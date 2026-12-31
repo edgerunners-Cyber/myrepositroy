@@ -323,7 +323,13 @@ export class ToolWorkflowOnboardingService {
     let row;
     try {
       row = (await this.pool.query(
-        `SELECT
+        `WITH latest AS (
+             SELECT DISTINCT ON (workflow_code)
+                    workflow_code, manifest_version
+               FROM tool_factory.workflow_manifest
+              ORDER BY workflow_code, manifest_version DESC
+         )
+         SELECT
              to_regclass(
                  'tool_factory.workflow_manifest'
              ) IS NOT NULL AS migration_present,
@@ -340,6 +346,9 @@ export class ToolWorkflowOnboardingService {
              (
                  SELECT count(*)::int
                    FROM tool_factory.workflow_tool w
+                   JOIN latest l
+                     ON l.workflow_code = w.workflow_code
+                    AND l.manifest_version = w.manifest_version
                    JOIN tool_factory.tool_registry r
                      ON r.tool_name = w.tool_name
                   WHERE r.registration_status = 'ready'

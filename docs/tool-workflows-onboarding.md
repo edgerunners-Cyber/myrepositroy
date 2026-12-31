@@ -20,10 +20,10 @@ D:\codex\projects\tiktok-shop-workflow-imports
 
 接入状态：
 
-- 自动上架：代码来源已绑定，8 个原子动作全部 `bound_verified`；全部保持
-  `proposed`。图片上传证据类型为 `official_write_response`。
+- 自动上架：代码来源已绑定，8 个原子动作全部 `bound_verified` 并完成显式
+  review，注册状态为 `ready`。图片上传证据类型为 `official_write_response`。
 - TAP 链接导出：独立凭据 Provider、固定发送器、加密响应和队列 Worker 已接入；
-  1 个原子 `bound_verified`、`proposed`，证据类型为 `official_write_response`。
+  1 个原子 `bound_verified`、注册状态 `ready`，证据类型为 `official_write_response`。
 - 可执行原子：`0`。
 - 外部写入：`0`。
 - 26 店是最大许可范围，不是必须接入清单。当前工具实际需要 15 店，授权覆盖率
@@ -67,14 +67,14 @@ D:\codex\projects\tiktok-shop-workflow-imports
 
 | 动作 | 官方接口 | 当前状态 |
 |---|---|---|
-| `tiktok.product.image.upload` | `POST /product/202309/images/upload` | proposed、bound_verified；multipart 哈希校验、单次发送、官方 URI 响应证明和加密保存 |
-| `tiktok.product.create` | `POST /product/202309/products` | proposed、bound_verified；强制 `AS_DRAFT`，官方回读 |
-| `tiktok.product.partial_edit` | `POST /product/202509/products/{product_id}/partial_edit` | proposed、bound_verified；草稿字段白名单和回读 |
-| `tiktok.product.price.update` | `POST /product/202309/products/{product_id}/prices/update` | proposed、bound_verified；金额/币种白名单和回读 |
-| `tiktok.product.inventory.update` | `POST /product/202309/products/{product_id}/inventory/update` | proposed、bound_verified；仓库/数量白名单和回读 |
-| `tiktok.product.activate` | `POST /product/202309/products/activate` | proposed、bound_verified；单商品计划和状态回读 |
-| `tiktok.product.deactivate` | `POST /product/202309/products/deactivate` | proposed、bound_verified；单商品计划和状态回读 |
-| `tiktok.product.delete` | `DELETE /product/202309/products` | proposed、bound_verified；单商品计划和官方不存在回读 |
+| `tiktok.product.image.upload` | `POST /product/202309/images/upload` | ready、bound_verified；multipart 哈希校验、单次发送、官方 URI 响应证明和加密保存 |
+| `tiktok.product.create` | `POST /product/202309/products` | ready、bound_verified；强制 `AS_DRAFT`，官方回读 |
+| `tiktok.product.partial_edit` | `POST /product/202509/products/{product_id}/partial_edit` | ready、bound_verified；草稿字段白名单和回读 |
+| `tiktok.product.price.update` | `POST /product/202309/products/{product_id}/prices/update` | ready、bound_verified；金额/币种白名单和回读 |
+| `tiktok.product.inventory.update` | `POST /product/202309/products/{product_id}/inventory/update` | ready、bound_verified；仓库/数量白名单和回读 |
+| `tiktok.product.activate` | `POST /product/202309/products/activate` | ready、bound_verified；单商品计划和状态回读 |
+| `tiktok.product.deactivate` | `POST /product/202309/products/deactivate` | ready、bound_verified；单商品计划和状态回读 |
+| `tiktok.product.delete` | `DELETE /product/202309/products` | ready、bound_verified；单商品计划和官方不存在回读 |
 
 `Check Product Listing` 保留在业务中台的精确计划预检，不作为工厂外部写工具。
 DeepSeek 文案、图片分类、包装复核和生成图均属于业务内容生产，不能藏在工厂适配
@@ -163,7 +163,8 @@ POST /affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/pro
 TAP manifest 现为 `bound_verified`，证据类型为 `official_write_response`；
 `TikTokTapLinkWorker1m` 每分钟领取 `tap.link.generate` 队列。响应原文进入
 工具工厂加密载荷库，普通请求结果只保留链接 SHA-256 和加密载荷引用。工具仍为
-`proposed`，不会自行创建需求或扫描输入。
+`ready`，但仍不会自行创建需求或扫描输入。Worker 只领取注册状态为 `ready` 且
+启用的工具，`proposed` 请求保持不执行。
 
 正确做法是一次计划只包含一个 `campaign_id`、一个 `product_id`、一个
 `category_asset_cipher` 和一个 `creator_commission_rate`。网络超时记
@@ -210,6 +211,12 @@ npm run tool-workflows -- catalog
 npm run tool-workflows -- publish
 npm run tool-workflows -- status
 npm run tool-workflows -- verify
+npm run tool-workflows -- review --tools=all
+
+npm run tool-workflows -- promote `
+  --tools=all --reviewed `
+  --reviewer=local-owner-27896 `
+  --reason="Reviewed official contracts, adapters, workers and tests"
 ```
 
 只生成外部规划结果，不调用外部写接口：
@@ -235,4 +242,5 @@ npm run tool-workflows -- plan-tap `
 代理被强制指向不可用本地端口，结果会校验输入哈希、大小、凭证字段和零执行权限。
 便携 Python 3.12、`openpyxl`、`Pillow` 位于平台工具目录，不修改系统 PATH。
 
-登记器只能创建 `proposed` 工具，没有升格、审批或发送能力。
+登记器只能创建 `proposed` 工具。升格必须走独立 `review` 和显式 `--reviewed`
+的 `promote` 命令；登记器和 Worker 都不能自行升格。

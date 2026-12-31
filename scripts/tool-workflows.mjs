@@ -7,6 +7,7 @@ import {
   workflowCatalogSummary,
 } from '../tool-factory/workflow-catalog.mjs';
 import { ToolWorkflowOnboardingService } from '../tool-factory/workflow-onboarding-service.mjs';
+import { WorkflowToolPromotionService } from '../tool-factory/workflow-tool-promotion.mjs';
 import { runExternalWorkflow } from '../tool-factory/external-workflow-runtime.mjs';
 import { closePool, getPool } from '../lib/postgres.mjs';
 import {
@@ -22,22 +23,26 @@ const commands = new Set([
   'publish',
   'status',
   'verify',
+  'review',
+  'promote',
   'plan-listing',
   'plan-tap',
 ]);
 
 const USAGE = [
-  'Usage: npm run tool-workflows -- <catalog|publish|status|verify>',
+  'Usage: npm run tool-workflows -- <catalog|publish|status|verify|review|promote|plan-listing|plan-tap>',
   '',
   'catalog  Show built-in workflow atom inventory without database access.',
   'publish  Register immutable manifests and atom tools as proposed only.',
   'status   Show source binding, proposed state and zero executable authority.',
   'verify   Verify onboarding migration, immutable guards and safe registry state.',
+  'review   Review latest registered evidence for proposed-to-ready promotion.',
+  'promote  Explicitly promote reviewed tools; requires --reviewed, --reason and --reviewer.',
   'plan-listing  Normalize an Excel table and extract image artifacts without external writes.',
   '              Add --registry to load authorized store runtime profiles from PostgreSQL.',
   'plan-tap      Build per-product TAP plan candidates from a pid file without external writes.',
   '',
-  'This command never promotes, enables or executes an external-write tool.',
+  'Only promote performs explicit registration changes; no command executes an external write.',
   '',
 ].join('\n');
 
@@ -89,6 +94,9 @@ export async function main(
     serviceFactory = () => new ToolWorkflowOnboardingService({
       pool: getPool(),
     }),
+    promotionServiceFactory = () => new WorkflowToolPromotionService({
+      pool: getPool(),
+    }),
     externalRuntime = runExternalWorkflow,
     close = closePool,
     shopProfileProvider = async () => (
@@ -116,15 +124,18 @@ export async function main(
       ? ['--no-merge', '--registry']
       : command === 'plan-tap'
         ? []
-        : [],
+        : command === 'promote'
+          ? ['--reviewed']
+          : [],
   );
   const knownPrefixes = command === 'plan-listing'
     ? ['--input=', '--sheet=', '--shop-code=']
     : command === 'plan-tap'
       ? ['--input=', '--rate=', '--campaign-id=']
-      : [];
-  if (command !== 'catalog' && command !== 'publish'
-      && command !== 'status' && command !== 'verify') {
+      : ['review', 'promote'].includes(command)
+        ? ['--tools=', '--reason=', '--reviewer=']
+        : [];
+  if (command === 'plan-listing' || command === 'plan-tap') {
     const unknown = rest.filter((argument) => (
       !knownFlags.has(argument)
       && !knownPrefixes.some((prefix) => argument.startsWith(prefix))
@@ -160,6 +171,44 @@ export async function main(
       return result.ok === true ? 0 : 1;
     } finally {
       if (useRegistry) await close();
+    }
+  }
+  if (['review', 'promote'].includes(command)) {
+    const allowed = new Set([
+      ...(command === 'promote' ? ['--reviewed'] : []),
+      '--tools=',
+      ...(command === 'promote'
+        ? ['--reason=', '--reviewer=']
+        : []),
+    ]);
+    const unknown = rest.filter((argument) => (
+      !allowed.has(argument)
+      && ![...allowed].some(
+        (prefix) => prefix.endsWith('=') && argument.startsWith(prefix),
+      )
+    ));
+    if (unknown.length > 0) {
+      throw new Error(`Invalid ${command} arguments`);
+    }
+    const configuredTools = value('tools', 'all');
+    const toolNames = configuredTools === 'all'
+      ? null
+      : configuredTools.split(',').map((item) => item.trim());
+    let promotionService;
+    try {
+      promotionService = promotionServiceFactory();
+      const result = command === 'review'
+        ? await promotionService.review({ toolNames })
+        : await promotionService.promote({
+          toolNames,
+          reason: value('reason'),
+          reviewer: value('reviewer'),
+          reviewed: rest.includes('--reviewed'),
+        });
+      output.write(`${JSON.stringify(result)}\n`);
+      return result.ok === true ? 0 : 1;
+    } finally {
+      await close();
     }
   }
   if (rest.length > 0) {
