@@ -43,6 +43,7 @@ npm run workflow-platform -- --help
 npm run product-optimization -- --help
 npm run product-optimization:monitor -- --execute
 npm run shops:listing-readiness
+npm run tap:intake -- --input=<pids.json> --rate=2000
 ```
 
 数据库迁移使用隐藏凭据库：

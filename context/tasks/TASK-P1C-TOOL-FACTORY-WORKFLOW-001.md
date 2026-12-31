@@ -53,6 +53,9 @@ decision_files:
   5xx、超时和非法成功包不重发；生成的 promotion link 只进入加密载荷库。
 - `TikTokTapLinkWorker1m` 已注册并每分钟领取 `tap.link.generate`；无请求时
   实测执行 0、过期租约回收 0、外部写入 0。
+- `tap:intake` 已串联 pid 文件、固定 TAP 规划桥、授权店铺过滤、幂等请求创建和
+  直接排队；默认只读预览，`--execute` 才入队。临时单商品预览得到 1 个精确请求、
+  0 blocked、0 外部写入，预览产物已清理。
 - `TikTokListingWorkflowWorker1m` 已注册并每分钟领取 9 个固定上架节点；
   无请求时实测执行 0、过期租约回收 0、外部写入 0。
 - 两个 Worker 执行前都会查询 `tool_registry`；只领取 `registration_status=ready`

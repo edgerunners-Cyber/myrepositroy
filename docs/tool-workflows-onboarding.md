@@ -173,6 +173,19 @@ TAP manifest 现为 `bound_verified`，证据类型为 `official_write_response`
 `product_promotion_link` 在控制面数据库、日志和审计中保持加密；回填飞书是明确
 的界面输出，应限制该表的访问成员，且连接器不保存 TikTok Token。
 
+批量入口：
+
+```powershell
+npm run tap:intake -- `
+  --input=C:\path\to\pids.json `
+  --rate=2000 `
+  --actor=local-owner-27896 `
+  --execute
+```
+
+省略 `--execute` 为只读预览。执行模式会重新运行固定规划桥、只保留已授权店铺、
+为每商品创建幂等精确请求并提交到队列；`TikTokTapLinkWorker1m` 随后处理。
+
 ## Token 与飞书连接器
 
 生产 Token 只存一台控制机的 DPAPI 或正式部署的 KMS：
