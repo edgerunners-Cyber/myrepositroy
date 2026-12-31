@@ -1,19 +1,19 @@
 {
   "credentialsProtected": true,
-  "authorizationCodeCount": 1,
+  "authorizationCodeCount": 2,
   "results": [
     {
       "region": "SG",
       "exchanged": true,
       "shops": [
         {
-          "id": "7495767552521046569",
-          "name": "Puretune",
+          "id": "7494476621733398299",
+          "name": "Polaris Jewelry",
           "region": "SG"
         }
       ],
       "credentialNames": [
-        "shop-token-sg-7495767552521046569"
+        "shop-token-sg-7494476621733398299"
       ],
       "pendingCredentialName": null,
       "shopLookupError": null,
@@ -22,38 +22,92 @@
       "openIdPresent": true,
       "sellerNamePresent": true,
       "grantedScopes": [
-        "seller.logistics",
-        "seller.global_product.write",
+        "serller.product.optimize",
+        "seller.account_health.read",
+        "seller.order.info",
         "seller.delivery.status.write",
         "seller.promotion.write",
-        "seller.redeem_info.write",
+        "data.shop_analytics.public.read",
         "seller.growth.write",
-        "seller.product.basic",
-        "seller.finance.info",
-        "serller.product.optimize",
-        "seller.global_product.image_trans_task",
         "seller.shoppable.carousel",
-        "seller.account_health.read",
+        "seller.shop.info",
+        "seller.logistics",
+        "seller.finance.info",
+        "seller.fulfillment.package.write",
         "seller.invoice.write",
         "seller.fulfillment.basic",
-        "seller.global_product.info",
-        "seller.fulfillment.package.write",
-        "seller.official_messages.read",
-        "data.shop_analytics.public.read",
-        "seller.shop_decoration.read",
-        "seller.global_product.delete",
         "seller.product.delete",
-        "seller.return_refund.basic",
         "seller.promotion.info",
+        "seller.global_product.image_trans_task",
+        "seller.global_product.info",
         "data.bestselling.public.read",
+        "seller.account_health.write",
+        "seller.shop_decoration.read",
+        "seller.redeem_info.write",
+        "seller.return_refund.basic",
         "seller.shop_decoration.write",
-        "seller.order.info",
+        "seller.product.write",
+        "seller.global_product.write",
+        "seller.growth.read",
         "seller.global_product.category.info",
+        "seller.global_product.delete",
+        "seller.authorization.info",
+        "seller.official_messages.read",
+        "seller.product.basic"
+      ]
+    },
+    {
+      "region": "SG",
+      "exchanged": true,
+      "shops": [
+        {
+          "id": "7494467531156522689",
+          "name": "Food SG",
+          "region": "SG"
+        }
+      ],
+      "credentialNames": [
+        "shop-token-sg-7494467531156522689"
+      ],
+      "pendingCredentialName": null,
+      "shopLookupError": null,
+      "accessTokenPresent": true,
+      "refreshTokenPresent": true,
+      "openIdPresent": true,
+      "sellerNamePresent": true,
+      "grantedScopes": [
+        "seller.promotion.write",
+        "seller.shop_decoration.read",
+        "seller.product.basic",
+        "seller.order.info",
+        "seller.global_product.info",
         "seller.shop.info",
         "seller.authorization.info",
+        "seller.fulfillment.package.write",
         "seller.product.write",
+        "seller.return_refund.basic",
+        "seller.shoppable.carousel",
+        "seller.global_product.category.info",
+        "seller.promotion.info",
+        "data.bestselling.public.read",
+        "seller.fulfillment.basic",
+        "seller.logistics",
+        "seller.global_product.delete",
+        "data.shop_analytics.public.read",
+        "seller.global_product.image_trans_task",
+        "seller.global_product.write",
+        "seller.official_messages.read",
+        "seller.account_health.write",
+        "seller.invoice.write",
+        "seller.shop_decoration.write",
+        "seller.finance.info",
+        "seller.product.delete",
+        "serller.product.optimize",
+        "seller.redeem_info.write",
         "seller.growth.read",
-        "seller.account_health.write"
+        "seller.delivery.status.write",
+        "seller.growth.write",
+        "seller.account_health.read"
       ]
     }
   ]
