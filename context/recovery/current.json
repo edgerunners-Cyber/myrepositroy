@@ -3,8 +3,8 @@
   "task_id": "TASK-P1C-WORKBENCH-PORTAL-001",
   "status": "engineering-verified",
   "objective": "Build a deployment-independent multiuser workbench for login, uploads, approvals, daily files and maintenance visibility.",
-  "phase": "workbench-portal-phase-1-verified",
-  "latest_commit": "d979152244f79b0bf06023bfe303a5cfcef6dfee",
+  "phase": "workbench-feature-center-and-review-actions-verified",
+  "latest_commit": "5c4371c4a1bee5f520d6acc8af956bac53f47f6f",
   "completed": [
     "Applied workbench portal migration with credentials, sessions, invites, uploads and append-only audit",
     "Built login, logout, one-time invites, lockout, session revocation and per-session CSRF",
@@ -16,6 +16,11 @@
     "Local test mode enters as active owner without login, password, logout or invite UI and is enforced loopback-only",
     "Tool selection is catalog-driven through /api/tools so future features can add catalog entries and upload adapters",
     "Loopback local test portal task TikTokWorkbenchPortalLocalTest is Running on 127.0.0.1:3211",
+    "Feature center exposes 80 real capabilities including 24 Ads functions across read, plan, approval and controlled execution boundaries",
+    "Unified approval page now merges workflow requests and Ads draft plans for all active reviewers",
+    "Approval supports approve, changes requested and reject; workflow re-upload can link a new revision to the blocked predecessor",
+    "Ads reviewers can generate revised draft plans for controlled fields while original plans and hashes remain immutable",
+    "Workbench can prepare all supported Campaign, Creative Boost and Max Delivery draft plans without approving or executing them",
     "Daily brief continues to output Word and PDF automatically"
   ],
   "pending": [
@@ -30,18 +35,21 @@
     "real read snapshot: 15 shops, 15 collected, 677 workflow tasks and populated Word/PDF report catalog",
     "real TAP dry-run: one valid row accepted, one plan candidate, zero external writes; repeated identical file also succeeded",
     "observed write-path defects fixed: nonterminal updated_at and duplicate encrypted storage path regression tests added",
-    "workbench targeted tests: 33 passed",
+    "workbench, Ads and review targeted tests: 54 passed",
     "real local test portal: health 200, session mode local_test as System Owner, tool catalog has 2 entries, listener is 127.0.0.1:3211",
-    "verify:release passed: 830 tests, 829 passed, one skipped, zero failed",
+    "real feature endpoint: 80 features, 78 enabled, 24 Ads capabilities; approval endpoint merged workflow and Ads queues",
+    "real transactional Ads draft smoke created and rolled back with plan hash validation and zero external writes",
+    "migrations 016_workflow_approval_review and 066_ad_workflow_plan_review applied",
+    "verify:release passed: 851 tests, 850 passed, one skipped, zero failed",
     "external writes are zero"
   ],
   "agent_status": [
     "Workbench portal phase 1 is implemented and local-test task is Running behind a loopback-only default",
-    "Authentication, workbench read model, TAP uploads and maintenance view are verified",
+    "Feature center, unified approval review actions, Ads plan preparation and TAP uploads are verified",
     "Listing package execution and deployment-bound upgrade executor remain intentionally gated"
   ],
   "blockers": [],
-  "next_action": "Open http://127.0.0.1:3211 without login, verify approval navigation, then continue listing package intake and controlled release execution.",
-  "updated_at": "2026-12-31T08:47:01.229Z",
-  "integrity_sha256": "511db40adc50db71e7a5f6885beea69d2fd413c0cc36bea85be590ab246294cf"
+  "next_action": "Open http://127.0.0.1:3211 feature center and approval page; continue listing package intake and controlled release execution.",
+  "updated_at": "2026-12-31T09:06:03.105Z",
+  "integrity_sha256": "20769378de7740633c8cd2700af269978188d372186ea56ad2a215d834e880d2"
 }
