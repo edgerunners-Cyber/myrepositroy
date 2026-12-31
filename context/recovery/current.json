@@ -2,46 +2,45 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
   "status": "adapter-hardening",
-  "objective": "Enable governed TAP link generation with independent credentials, exact single-product plans, encrypted outputs and no unsafe retries.",
-  "phase": "tap-worker-verified-listing-image-pending",
+  "objective": "Operate listing and TAP workflow atoms through fixed single-attempt executors, official terminal evidence and encrypted sensitive output.",
+  "phase": "all-nine-atoms-verified-workers-ready",
   "completed": [
-    "TAP uses a separate DPAPI-backed application credential provider",
-    "Expired TAP access token was refreshed automatically; the new access token is valid until 2027-01-07",
-    "Read-only category_assets probe returned HTTP 200, API code 0 and three category assets",
-    "TAP sender accepts one store, campaign, product, region, cipher and commission rate per plan",
-    "TAP 5xx, timeout and invalid success responses become outcome_unknown without resend",
-    "Generated promotion links are encrypted in tool-factory storage; ordinary results retain only hashes and encrypted references",
-    "TikTokTapLinkWorker1m is Ready and processes only tap.link.generate queue items",
-    "Worker no-request probe completed with zero runs, zero recovered leases and zero external writes",
-    "Clean catalog 2026-12-31.2 and TAP manifest 2026-12-31.1 were registered",
-    "Eight workflow atoms are bound_verified; image upload remains bound_unverified; all registrations remain proposed"
+    "All eight listing atoms are bound_verified with zero integration blockers",
+    "TAP atom is bound_verified with official_write_response evidence",
+    "Image upload validates workspace path, size and SHA-256, sends multipart once and accepts only a matching official URI response",
+    "Image sync response is encrypted; ordinary results contain hashes and encrypted references only",
+    "Nine fixed listing nodes include image upload, create, partial edit, price, inventory, submit, activate, deactivate and delete",
+    "TikTokListingWorkflowWorker1m is Ready and polls only fixed listing nodes",
+    "No-request listing worker probe completed with zero executions, zero recovered leases and zero external writes",
+    "TikTokTapLinkWorker1m remains Ready with independent refreshable credentials",
+    "Catalog 2026-12-31.3 and listing manifest 2026-12-31.2 were registered",
+    "All nine tool registrations remain proposed with zero executable onboarding authority"
   ],
   "pending": [
-    "Resolve image upload readback after the URI is attached to a product",
     "Complete verified runtime profiles for 23 stores",
-    "Promote verified atoms from proposed to ready after explicit mapping review",
-    "Provide an actual TAP requirement table before any business generation run"
+    "Promote verified tools from proposed to ready after explicit mapping review",
+    "Provide an actual listing or TAP requirement table before any business execution",
+    "Keep all external writes disabled until a real queued request exists"
   ],
   "verification": [
-    "verify:release passed: 764 tests, 763 passed, one skipped, zero failed",
-    "Control-plane worker completed successfully and reported tap_affiliate credential source healthy",
-    "TAP adapter/provider/executor focused tests passed",
-    "tool-workflows verify passed with zero unsafe ready atoms, zero write violations and zero external writes",
-    "TAP queue worker completed with zero requests and zero external writes",
-    "Scheduled task TikTokTapLinkWorker1m is Ready"
+    "verify:release passed: 765 tests, 764 passed, one skipped, zero failed",
+    "Listing adapter, exact-plan, catalog and workflow runtime targeted tests passed",
+    "TikTokListingWorkflowWorker1m is Ready with no-request external writes zero",
+    "tool-workflows verify passed with zero unsafe ready atoms and zero write violations",
+    "Image and TAP official response outputs are stored through the tool-factory encrypted payload store"
   ],
   "agent_status": [
-    "TAP queue execution is wired to its fixed executor",
-    "Credential expiry watchdog refreshes TAP tokens ahead of expiry",
-    "No TAP business request was submitted, so no promotion link was generated"
+    "Listing and TAP workers are registered and running on one-minute schedules",
+    "Both workers recover expired leases without automatic external retry",
+    "No business request table has been submitted"
   ],
   "blockers": [
-    "Image upload still lacks URI-only official readback",
     "23 stores still need verified runtime profiles",
-    "A real requirement table is required to create TAP queue items"
+    "Tool registrations still need explicit proposed-to-ready review",
+    "No business execution may start without a real input table"
   ],
-  "next_action": "Keep the TAP worker running; when a real requirement table is supplied, generate exact per-product plans and execute through the governed queue. Continue image readback and store profile work separately.",
-  "updated_at": "2026-12-31T06:11:51.636Z",
-  "latest_commit": "50a642bd76ce84df26ee1db363f2f6174e0b46c6",
-  "integrity_sha256": "5c7c8529fca201dd87ffb9f83fc78c05c54908471e10836acc292ef9141a56d3"
+  "next_action": "Keep both workers ready, complete store runtime profiles, perform explicit mapping review for proposed-to-ready promotion, and wait for real requirement tables.",
+  "updated_at": "2026-12-31T06:17:50.610Z",
+  "latest_commit": "d12cafdda4f0e762886a2b4ef850983e3c63b49a",
+  "integrity_sha256": "677eb8a4ba17dfa3087b9afcadd2c786bfb4bbe66214784ab8297e9fcf50debe"
 }
