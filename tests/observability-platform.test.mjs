@@ -539,6 +539,11 @@ test('health metrics count failures, backlog and zero external writes', () => {
   row.tool_blocked_jobs = 1;
   row.worker_failed_runs_24h = 1;
   row.agent_failed_runs_24h = 1;
+  row.agent_capability_running_runs = 1;
+  row.agent_capability_failed_24h = 2;
+  row.agent_capability_lease_expired_24h = 1;
+  row.agent_capability_expired_running = 0;
+  row.agent_capability_external_write_runs = 0;
   row.knowledge_open_reviews = 2;
   const result = calculateObservationMetrics(row, {
     capturedAt: FIXED_TIME,
@@ -586,11 +591,39 @@ test('health metrics count failures, backlog and zero external writes', () => {
     'degraded',
   );
   assert.equal(
+    metricByStatus(result, 'agent_workforce_health')
+      .measurements.capabilityFailed24h,
+    2,
+  );
+  assert.equal(
+    metricByStatus(result, 'agent_workforce_health')
+      .measurements.capabilityLeaseExpired24h,
+    1,
+  );
+  assert.equal(
     metricByStatus(result, 'knowledge_review_backlog').status,
     'degraded',
   );
   assert.equal(result.metrics.scope.region, 'SG');
   assert.equal(result.metrics.scope.shopIds.length, 1);
+});
+
+test('expired capability lease makes agent workforce metric critical', () => {
+  const row = healthyObservationRow();
+  row.agent_capability_expired_running = 1;
+  row.agent_capability_external_write_runs = 0;
+  const result = calculateObservationMetrics(row, {
+    capturedAt: FIXED_TIME,
+  });
+  assert.equal(
+    metricByStatus(result, 'agent_workforce_health').status,
+    'critical',
+  );
+  assert.equal(
+    metricByStatus(result, 'agent_workforce_health')
+      .measurements.capabilityExpiredRunning,
+    1,
+  );
 });
 
 test('recovered failures stay diagnostic while current worker failures stay critical', () => {

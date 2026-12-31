@@ -76,13 +76,18 @@ sourceRegistry
 
 ## 健康快照
 
-`control-plane-health.v7` 增加：
+`control-plane-health.v8` 增加：
 
 - 当前 Agent 目录版本与 active 目录数量。
 - 角色总数、active 角色数、外部写角色数。
 - 运行中、24 小时失败、外部写 run 数。
 - 24 小时提案数。
 - 调度到期、运行、退避、阻塞、租约、执行器不可用、未知结果和外部写计数。
+- Capability run 运行中、24 小时失败、租约过期、过期未回收、外部写入占用和
+  24 小时最长耗时。
+
+过期未回收运行或外部写入越界进入总控 critical 人工审查；已回收租约进入
+高优先级人工运维审查。
 
 验收必须满足：
 
@@ -97,6 +102,7 @@ agent_external_write_runs = 0
 npm run agent-platform:run
 npm run agent-platform:status
 npm run agent-platform:verify
+npm run agent-platform:soak
 npm run test:agent-platform
 ```
 

@@ -1,6 +1,53 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { AgentPlatformService } from '../agent-platform/service.mjs';
 import { AgentPlatformWorker } from '../agent-platform/worker.mjs';
+import {
+  AGENT_WORKFORCE_CATALOG,
+} from '../agent-platform/catalog.mjs';
+import {
+  CapabilityAgentExecutor,
+} from '../agent-platform/capability-executor.mjs';
+import {
+  superviseOrchestrationCycle,
+} from '../agent-platform/chief-orchestrator.mjs';
+import {
+  createMaintenanceCapabilityHandler,
+} from '../agent-platform/maintenance-agent.mjs';
+import {
+  createDefaultCapabilityHandlers,
+} from '../agent-platform/capability-handlers.mjs';
+import {
+  createModuleSupervisionHandlers,
+} from '../agent-platform/module-supervision.mjs';
 import { closePool, getPool } from '../lib/postgres.mjs';
+import { ControlPlaneHealth } from '../lib/control-plane-health.mjs';
+import { SourcePlatformService } from '../source-platform/service.mjs';
+import { SourcePlatformWorker } from '../source-platform/worker.mjs';
+import { SchedulingPlatformService } from '../scheduling-platform/service.mjs';
+import { SchedulingPlatformWorker } from '../scheduling-platform/worker.mjs';
+import { CollaborationPlatformService } from '../collaboration-platform/service.mjs';
+import { CollaborationPlatformWorker } from '../collaboration-platform/worker.mjs';
+import { ObservabilityPlatformService } from '../observability-platform/service.mjs';
+import { ObservabilityPlatformWorker } from '../observability-platform/worker.mjs';
+import {
+  runExternalWorkflow,
+} from '../tool-factory/external-workflow-runtime.mjs';
+import {
+  ProductOptimizationApiClient,
+} from '../workflow-platform/product-optimization-client.mjs';
+import {
+  OptimizationReviewService,
+  OptimizationReviewWorker,
+} from '../workflow-platform/optimization-review-service.mjs';
+import {
+  TikTokControlPlaneAuthorizer,
+} from '../workflow-platform/tiktok-control-plane-authorizer.mjs';
+import {
+  getAppCredentials,
+  getValidToken,
+} from './token-manager.mjs';
 
 const [command = 'status', ...rawArguments] = process.argv.slice(2);
 const argumentsMap = new Map();
@@ -26,6 +73,143 @@ function allowedArguments(names) {
 
 function output(value) {
   process.stdout.write(`${JSON.stringify(value)}\n`);
+}
+
+function readInput(filePath) {
+  const resolved = path.resolve(filePath);
+  const stat = fs.statSync(resolved);
+  if (!stat.isFile() || stat.size > 1024 * 1024) {
+    throw new Error('Capability input file invalid');
+  }
+  return JSON.parse(fs.readFileSync(resolved, 'utf8'));
+}
+
+function optimizationClientFor(pool) {
+  const profiles = new Map();
+  const broker = {
+    async getAccessToken({ accountId }) {
+      const result = await getValidToken(accountId);
+      return {
+        accessToken: result.token.access_token,
+        expiresAtMs: Date.parse(result.expiresAtUtc),
+        version: 1,
+        refreshed: result.refreshed,
+        degraded: Boolean(result.degraded),
+      };
+    },
+    async handleUnauthorized({ accountId }) {
+      const result = await getValidToken(accountId, { force: true });
+      return {
+        accessToken: result.token.access_token,
+        expiresAtMs: Date.parse(result.expiresAtUtc),
+        version: 2,
+        refreshed: true,
+        degraded: false,
+      };
+    },
+  };
+  const authorizer = new TikTokControlPlaneAuthorizer({
+    credentialBroker: broker,
+    appCredentialProvider: async () => getAppCredentials(),
+    storeProfileResolver: async ({ storeCode }) => {
+      if (profiles.has(storeCode)) return profiles.get(storeCode);
+      const row = (await pool.query(
+        `SELECT shop_code, region, shop_cipher
+           FROM meta.authorized_shop
+          WHERE shop_code = $1 AND authorized = true
+            AND region IN ('MY', 'SG')`,
+        [storeCode],
+      )).rows[0];
+      if (!row) return null;
+      const profile = {
+        provider: 'tiktok_shop',
+        accountId: row.region,
+        shopCipher: row.shop_cipher,
+      };
+      profiles.set(storeCode, profile);
+      return profile;
+    },
+    workerId: 'capability-optimization-agent',
+  });
+  return new ProductOptimizationApiClient({
+    authorizeRequest: authorizer.authorizeRequest.bind(authorizer),
+  });
+}
+
+function handlersForCapability(capability, pool) {
+  if (capability === 'orchestration.cycle.supervise') {
+    return {
+      [capability]: async (input) => superviseOrchestrationCycle(input),
+    }[capability];
+  }
+  if (capability === 'maintenance.exception.repair') {
+    const sourceWorker = new SourcePlatformWorker({
+      service: new SourcePlatformService({ pool }),
+    });
+    const schedulingWorker = new SchedulingPlatformWorker({
+      service: new SchedulingPlatformService({ pool }),
+    });
+    const agentWorker = new AgentPlatformWorker({
+      service: new AgentPlatformService({ pool }),
+    });
+    const collaborationWorker = new CollaborationPlatformWorker({
+      service: new CollaborationPlatformService({ pool }),
+    });
+    const observabilityWorker = new ObservabilityPlatformWorker({
+      service: new ObservabilityPlatformService({ pool }),
+    });
+    return createMaintenanceCapabilityHandler({
+      async sourceRegistry() {
+        await sourceWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async scheduleRegistry() {
+        await schedulingWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async agentRegistry() {
+        await agentWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async collaborationSync() {
+        await collaborationWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async observabilityCapture() {
+        await observabilityWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+    });
+  }
+  if (capability.startsWith('module.')) {
+    return createModuleSupervisionHandlers()[capability];
+  }
+  if (capability.startsWith('data.')) {
+    return createDefaultCapabilityHandlers({
+      health: new ControlPlaneHealth({ pool }),
+      source: new SourcePlatformService({ pool }),
+      scheduling: new SchedulingPlatformService({ pool }),
+    })[capability];
+  }
+  if (capability.startsWith('workflow.')) {
+    return {
+      [capability]: createDefaultCapabilityHandlers({
+        externalRuntime: runExternalWorkflow,
+      })[capability],
+    }[capability];
+  }
+  if (capability === 'optimization.proposals.batch.build') {
+    return createDefaultCapabilityHandlers({})[capability];
+  }
+  const optimizationClient = optimizationClientFor(pool);
+  const reviewWorker = new OptimizationReviewWorker({
+    service: new OptimizationReviewService({ pool }),
+    productClient: optimizationClient,
+  });
+  return createDefaultCapabilityHandlers({
+    optimizationClient,
+    optimizationReviewWorker: reviewWorker,
+  })[capability];
 }
 
 const pool = getPool();
@@ -56,6 +240,42 @@ try {
       ok: true,
       result: await new AgentPlatformWorker({ service }).runOnce(),
     });
+  } else if (command === 'capability-list') {
+    allowedArguments([]);
+    output({
+      ok: true,
+      agents: AGENT_WORKFORCE_CATALOG.capabilityProfiles,
+      externalWrites: 0,
+    });
+  } else if (command === 'capability-run') {
+    allowedArguments(['agent', 'capability', 'input']);
+    const agentId = argumentsMap.get('agent');
+    const capability = argumentsMap.get('capability');
+    const inputFile = argumentsMap.get('input');
+    if (!agentId || !capability || !inputFile) {
+      throw new Error('capability-run requires --agent, --capability, --input');
+    }
+    const handler = handlersForCapability(capability, pool);
+    if (typeof handler !== 'function') {
+      throw new Error('Capability handler unavailable');
+    }
+    await service.publishWorkforceCatalog();
+    const executor = new CapabilityAgentExecutor({
+      service,
+      handlers: { [capability]: handler },
+    });
+    const result = await executor.execute({
+      agentId,
+      capability,
+      input: readInput(inputFile),
+    });
+    output({
+      ok: result.ok,
+      command,
+      result,
+      externalWrites: 0,
+    });
+    if (!result.ok) process.exitCode = 1;
   } else {
     process.stderr.write(`Unknown command: ${command}\n`);
     process.exitCode = 2;

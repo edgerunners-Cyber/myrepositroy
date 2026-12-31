@@ -464,6 +464,30 @@ SELECT
       AND run.scope_shop_id = $3
       AND proposal.created_at > $1::timestamptz - interval '24 hours')
     AS agent_proposals_24h,
+  (SELECT max(COALESCE(finished_at, started_at))
+     FROM agent_platform.capability_run)
+    AS agent_latest_capability_at,
+  (SELECT count(*)
+     FROM agent_platform.capability_run
+    WHERE status = 'running') AS agent_capability_running_runs,
+  (SELECT count(*)
+     FROM agent_platform.capability_run
+    WHERE status = 'failed'
+      AND finished_at > $1::timestamptz - interval '24 hours')
+    AS agent_capability_failed_24h,
+  (SELECT count(*)
+     FROM agent_platform.capability_run
+    WHERE status = 'running'
+      AND lease_expires_at <= $1::timestamptz)
+    AS agent_capability_expired_running,
+  (SELECT count(*)
+     FROM agent_platform.capability_run
+    WHERE error_code = 'CAPABILITY_LEASE_EXPIRED'
+      AND finished_at > $1::timestamptz - interval '24 hours')
+    AS agent_capability_lease_expired_24h,
+  (SELECT count(*)
+     FROM agent_platform.capability_run
+    WHERE external_writes <> 0) AS agent_capability_external_write_runs,
   (SELECT max(published_at)
      FROM intelligence.policy_release) AS policy_latest_published_at,
   (SELECT max(updated_at)
@@ -843,12 +867,32 @@ export function calculateObservationMetrics(
     source.agent_external_write_runs,
     'agent_external_write_runs',
   );
+  const agentCapabilityFailed = count(
+    source.agent_capability_failed_24h,
+    'agent_capability_failed_24h',
+  );
+  const agentCapabilityExpiredRunning = count(
+    source.agent_capability_expired_running,
+    'agent_capability_expired_running',
+  );
+  const agentCapabilityLeaseExpired = count(
+    source.agent_capability_lease_expired_24h,
+    'agent_capability_lease_expired_24h',
+  );
+  const agentCapabilityExternalWrites = count(
+    source.agent_capability_external_write_runs,
+    'agent_capability_external_write_runs',
+  );
   const agentStatus = (
     agentActiveCatalogs !== 1
     || agentExternalWriteAgents !== 0
     || agentExternalWrites !== 0
+    || agentCapabilityExternalWrites !== 0
+    || agentCapabilityExpiredRunning !== 0
       ? 'critical'
       : agentFailed > 0
+        || agentCapabilityFailed > 0
+        || agentCapabilityLeaseExpired > 0
         ? 'degraded'
         : 'healthy'
   );
@@ -1041,11 +1085,14 @@ export function calculateObservationMetrics(
       metricId: 'agent_workforce_health',
       catalog,
       status: agentStatus,
-      value: agentFailed + agentExternalWrites,
+      value: agentFailed + agentExternalWrites + agentCapabilityFailed
+        + agentCapabilityExpiredRunning + agentCapabilityLeaseExpired
+        + agentCapabilityExternalWrites,
       observedAt: newestTimestamp(
         source.agent_latest_catalog_at,
         source.agent_latest_run_at,
         source.agent_latest_proposal_at,
+        source.agent_latest_capability_at,
       ),
       measurements: {
         activeCatalogs: agentActiveCatalogs,
@@ -1064,6 +1111,14 @@ export function calculateObservationMetrics(
           source.agent_proposals_24h,
           'agent_proposals_24h',
         ),
+        capabilityRunningRuns: count(
+          source.agent_capability_running_runs,
+          'agent_capability_running_runs',
+        ),
+        capabilityFailed24h: agentCapabilityFailed,
+        capabilityExpiredRunning: agentCapabilityExpiredRunning,
+        capabilityLeaseExpired24h: agentCapabilityLeaseExpired,
+        capabilityExternalWriteRuns: agentCapabilityExternalWrites,
       },
     }),
     metricValue({

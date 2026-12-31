@@ -16,10 +16,17 @@ const pwshExecutable = resolvePwshExecutable();
 
 fs.mkdirSync(secretRoot, { recursive: true });
 
-function tokenName(region) {
+function tokenName(region, shopId = null) {
   const normalized = String(region || '').toLowerCase();
   if (!/^(my|sg)$/.test(normalized)) {
     throw new Error(`Unsupported token region: ${region}`);
+  }
+  if (shopId !== null && shopId !== undefined) {
+    const id = String(shopId);
+    if (!/^\d{6,30}$/.test(id)) {
+      throw new Error(`Unsupported token shop id: ${shopId}`);
+    }
+    return `shop-token-${normalized}-${id}`;
   }
   return `shop-token-${normalized}`;
 }
@@ -90,8 +97,8 @@ function protectSecret(name, value) {
   }
 }
 
-function readToken(region) {
-  const plain = decryptSecret(tokenName(region));
+function readToken(region, shopId = null) {
+  const plain = decryptSecret(tokenName(region, shopId));
   let token;
   try {
     token = JSON.parse(plain);
@@ -104,8 +111,8 @@ function readToken(region) {
   return token;
 }
 
-function writeToken(region, token) {
-  protectSecret(tokenName(region), JSON.stringify(token));
+function writeToken(region, token, shopId = null) {
+  protectSecret(tokenName(region, shopId), JSON.stringify(token));
 }
 
 export function getAccessExpiry(token) {
@@ -235,6 +242,8 @@ async function performRefresh(region, currentToken) {
 
 export async function getValidToken(region, options = {}) {
   const normalized = String(region || '').toUpperCase();
+  const shopId = options.shopId ?? null;
+  const selectedTokenName = tokenName(normalized, shopId);
   const refreshBeforeMs =
     Number.isFinite(options.refreshBeforeMs) && options.refreshBeforeMs >= 0
       ? options.refreshBeforeMs
@@ -242,12 +251,12 @@ export async function getValidToken(region, options = {}) {
   const force = Boolean(options.force);
   const lockPath = path.join(
     secretRoot,
-    `.${tokenName(normalized)}.refresh.lock`,
+    `.${selectedTokenName}.refresh.lock`,
   );
   const lockHandle = await acquireLock(lockPath);
 
   try {
-    const currentToken = readToken(normalized);
+    const currentToken = readToken(normalized, shopId);
     const expiresAt = getAccessExpiry(currentToken);
     const remainingMs = expiresAt - Date.now();
     if (!force && remainingMs > refreshBeforeMs) {
@@ -265,7 +274,7 @@ export async function getValidToken(region, options = {}) {
       if (refreshedExpiry <= Date.now()) {
         throw new Error(`Token refresh returned an expired token for ${normalized}.`);
       }
-      writeToken(normalized, refreshedToken);
+      writeToken(normalized, refreshedToken, shopId);
       return {
         token: refreshedToken,
         refreshed: true,
@@ -292,18 +301,32 @@ export async function getValidToken(region, options = {}) {
 }
 
 export function configuredTokenRegions() {
-  return ['MY', 'SG'].filter((region) => (
-    fs.existsSync(path.join(secretRoot, `${tokenName(region)}.dpapi`))
-  ));
+  const regions = new Set();
+  for (const name of fs.readdirSync(secretRoot)) {
+    const match = /^shop-token-(my|sg)(?:-\d{6,30})?\.dpapi$/.exec(name);
+    if (match) regions.add(match[1].toUpperCase());
+  }
+  return ['MY', 'SG'].filter((region) => regions.has(region));
 }
 
 export async function watchConfiguredShopTokens() {
   const results = [];
+  const configured = [];
   for (const region of configuredTokenRegions()) {
+    configured.push({ region, shopId: null });
+    for (const name of fs.readdirSync(secretRoot)) {
+      const match = new RegExp(
+        `^shop-token-${region.toLowerCase()}-(\\d{6,30})\\.dpapi$`,
+      ).exec(name);
+      if (match) configured.push({ region, shopId: match[1] });
+    }
+  }
+  for (const { region, shopId } of configured) {
     try {
-      const result = await getValidToken(region);
+      const result = await getValidToken(region, { shopId });
       results.push({
         region,
+        shopId,
         status: result.degraded ? 'degraded' : 'healthy',
         refreshed: result.refreshed,
         degraded: Boolean(result.degraded),
@@ -315,6 +338,7 @@ export async function watchConfiguredShopTokens() {
     } catch {
       results.push({
         region,
+        shopId,
         status: 'expired',
         refreshed: false,
         degraded: false,

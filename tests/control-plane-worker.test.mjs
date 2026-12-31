@@ -165,6 +165,59 @@ test('worker includes business routing, stage timings and health snapshot', asyn
   }
 });
 
+test('worker runs chief supervision after health and exposes critical decisions', async () => {
+  const client = fakeClient();
+  const events = [];
+  let receivedInput = null;
+  const worker = new ControlPlaneWorker({
+    pool: { async connect() { return client; } },
+    toolFactory: fakeFactory(events),
+    operationsWorker: fakeOperations(events),
+    health: {
+      async snapshot() {
+        events.push('health');
+        return {
+          riskyResults: 1,
+          blockedJobs: 0,
+          undeliveredResults: 0,
+          scheduleOutcomeUnknownTasks: 0,
+        };
+      },
+    },
+    chiefOrchestrator: {
+      async supervise(input) {
+        events.push('chief');
+        receivedInput = input;
+        return {
+          status: 'critical',
+          decisions: [{
+            code: 'RISKY_TOOL_RESULTS_OPEN',
+            requiresHuman: true,
+          }],
+          assignments: [],
+          externalWrites: 0,
+        };
+      },
+    },
+  });
+  const result = await worker.runOnce();
+  assert.deepEqual(events, [
+    'recover',
+    'receive',
+    'execute',
+    'deliver',
+    'ingest',
+    'handle',
+    'health',
+    'chief',
+  ]);
+  assert.equal(receivedInput.health.riskyResults, 1);
+  assert.equal(result.chiefSupervision.status, 'critical');
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'failed');
+  assert.equal(typeof result.stageMs.chiefSupervision, 'number');
+});
+
 test('control-plane health normalizes counts and oldest-work ages', async () => {
   const health = new ControlPlaneHealth({
     pool: {
@@ -257,7 +310,7 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
   assert.equal(snapshot.overdueKnowledgeProposals, 2);
   assert.equal(snapshot.activePolicyVersion, '2026-12-28.1');
   assert.equal(snapshot.activePolicyReleases, 1);
-  assert.equal(snapshot.schemaVersion, 'control-plane-health.v7');
+  assert.equal(snapshot.schemaVersion, 'control-plane-health.v8');
   assert.equal(snapshot.activeSourceCatalogVersion, '2026-12-28.2');
   assert.equal(snapshot.sourceConnectorCount, 3);
   assert.equal(snapshot.sourceEnabledReadCapabilities, 15);
@@ -871,7 +924,16 @@ test('worker persists sanitized run history without changing stage behavior', as
   const events = [];
   const started = [];
   const finished = [];
+  const recovered = [];
   const runJournal = {
+    async recoverOrphaned() {
+      recovered.push(true);
+      return {
+        recovered: 2,
+        errorCode: 'CONTROL_PLANE_RUN_INTERRUPTED',
+        automaticRetry: false,
+      };
+    },
     async start(startedAt) {
       started.push(startedAt);
       return { runId: '00000000-0000-4000-8000-000000000010' };
@@ -890,6 +952,9 @@ test('worker persists sanitized run history without changing stage behavior', as
   assert.equal(result.ok, true);
   assert.equal(result.runId, '00000000-0000-4000-8000-000000000010');
   assert.equal(started.length, 1);
+  assert.equal(recovered.length, 1);
+  assert.equal(result.runJournalRecovery.recovered, 2);
+  assert.equal(result.runJournalRecovery.automaticRetry, false);
   assert.equal(finished.length, 1);
   assert.equal(finished[0].status, 'succeeded');
   assert.deepEqual(finished[0].stageFailures, []);
@@ -929,6 +994,37 @@ test('run journal stores only bounded stage metadata and safe error codes', asyn
     stage: 'toolExecute_forged',
     code: 'CONTROL_PLANE_STAGE_FAILED',
   }]);
+});
+
+test('run journal recovers orphaned running records without retrying work', async () => {
+  const queries = [];
+  const journal = new ControlPlaneRunJournal({
+    pool: {
+      async query(sql, params) {
+        queries.push({ sql, params });
+        return {
+          rows: [
+            { run_id: '00000000-0000-4000-8000-000000000021' },
+            { run_id: '00000000-0000-4000-8000-000000000022' },
+          ],
+        };
+      },
+    },
+  });
+  const recovered = await journal.recoverOrphaned({
+    recoveredAt: new Date('2026-12-31T02:00:00.000Z'),
+  });
+  assert.deepEqual(recovered, {
+    recovered: 2,
+    errorCode: 'CONTROL_PLANE_RUN_INTERRUPTED',
+    automaticRetry: false,
+  });
+  assert.match(queries[0].sql, /UPDATE ops\.control_plane_worker_run/);
+  assert.match(queries[0].sql, /CONTROL_PLANE_RUN_INTERRUPTED/);
+  assert.equal(
+    queries[0].params[0].toISOString(),
+    '2026-12-31T02:00:00.000Z',
+  );
 });
 
 test('worker always releases connection when lock query fails', async () => {

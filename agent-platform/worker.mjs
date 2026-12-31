@@ -8,6 +8,7 @@ export class AgentPlatformWorker {
     if (
       !service
       || typeof service.publishWorkforceCatalog !== 'function'
+      || typeof service.recoverExpiredCapabilityRuns !== 'function'
       || typeof service.snapshot !== 'function'
     ) {
       throw new Error('Agent platform worker requires agent service');
@@ -16,6 +17,7 @@ export class AgentPlatformWorker {
   }
 
   async runOnce() {
+    const leaseRecovery = await this.service.recoverExpiredCapabilityRuns();
     const release = await this.service.publishWorkforceCatalog(
       AGENT_WORKFORCE_CATALOG,
     );
@@ -27,6 +29,7 @@ export class AgentPlatformWorker {
       },
       approvalAuthority: false,
       dispatchAuthority: false,
+      leaseRecovery,
       externalWrites: 0,
     };
   }

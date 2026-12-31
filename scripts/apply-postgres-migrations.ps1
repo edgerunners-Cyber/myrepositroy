@@ -2,11 +2,15 @@ param(
     [string]$Database = 'tiktok_shop_platform',
     [string]$Port = '55432',
     [string]$ToolsRoot = 'D:\codex\tools\postgresql-18.7\pgsql',
-    [string]$ProjectRoot = 'D:\codex\projects\tiktok-shop-data-platform'
+    [string]$ProjectRoot = 'D:\codex\projects\tiktok-shop-data-platform',
+    [string]$Layer = '',
+    [string]$Migration = ''
 )
 
 $ErrorView = 'ConciseView'
 Add-Type -AssemblyName System.Security.Cryptography.ProtectedData -ErrorAction Stop
+$requestedLayer = $Layer
+$requestedMigration = $Migration
 
 $vaultPath = Join-Path $ProjectRoot '.secrets\postgresql\postgres-superuser.dpapi'
 $psql = Join-Path $ToolsRoot 'bin\psql.exe'
@@ -110,13 +114,24 @@ try {
                 }
         }
     )
+    $filterLayer = $requestedLayer
+    $filterMigration = $requestedMigration
+    if (-not [string]::IsNullOrWhiteSpace($filterLayer)) {
+        $migrations = @($migrations | Where-Object { $_.layer -eq $filterLayer })
+    }
+    if (-not [string]::IsNullOrWhiteSpace($filterMigration)) {
+        $migrations = @($migrations | Where-Object { $_.name -eq $filterMigration })
+    }
+    if ($migrations.Count -eq 0) {
+        throw "No migration matched layer '$filterLayer' and migration '$filterMigration'"
+    }
     $applied = @()
-    foreach ($migration in $migrations) {
-        & $psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $Port -U postgres -d $Database -f $migration.full_name
+    foreach ($pendingMigration in $migrations) {
+        & $psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $Port -U postgres -d $Database -f $pendingMigration.full_name
         if ($LASTEXITCODE -ne 0) {
-            throw "migration failed: $($migration.layer)/$($migration.name), exit code $LASTEXITCODE"
+            throw "migration failed: $($pendingMigration.layer)/$($pendingMigration.name), exit code $LASTEXITCODE"
         }
-        $applied += "$($migration.layer)/$($migration.name)"
+        $applied += "$($pendingMigration.layer)/$($pendingMigration.name)"
     }
 
     [pscustomobject]@{

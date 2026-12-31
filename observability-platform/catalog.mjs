@@ -50,6 +50,7 @@ export const OBSERVABILITY_SOURCE_TABLES = Object.freeze([
   'agent_platform.workforce_catalog_release',
   'agent_platform.agent_run',
   'agent_platform.proposal',
+  'agent_platform.capability_run',
 ]);
 
 const TABLE_SET = new Set(OBSERVABILITY_SOURCE_TABLES);
@@ -140,7 +141,7 @@ function metric({
 
 export const OBSERVABILITY_METRIC_CATALOG = deepFreeze({
   schemaVersion: 'observability-metric-catalog.v1',
-  catalogVersion: '2026-12-28.2',
+  catalogVersion: '2026-12-31.1',
   scope: {
     region: 'SG',
     shopIds: [...SG_SINGLE_SHOP_IDS],
@@ -288,16 +289,19 @@ export const OBSERVABILITY_METRIC_CATALOG = deepFreeze({
     metric({
       metricId: 'agent_workforce_health',
       domain: 'agent_platform',
-      title: 'Agent workforce registry and recent runs',
+      title: 'Agent workforce registry, proposal and capability run health',
       unit: 'count',
       severityRule: 'critical_on_registry_boundary_or_external_write_else_recent_failure',
       sourceRefs: [
         'agent_platform.workforce_catalog_release',
         'agent_platform.agent_run',
         'agent_platform.proposal',
+        'agent_platform.capability_run',
       ],
       threshold: {
         degradedFailedRuns: 1,
+        criticalExpiredCapabilityRuns: 1,
+        criticalCapabilityExternalWrites: 1,
         maxActiveCatalogs: 1,
       },
     }),

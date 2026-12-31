@@ -1,25 +1,26 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-30T07:24:40.425Z",
+  "index_updated_at": "2026-12-31T01:55:48.369Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
     "superseded_evidence_is_never_deleted": true
   },
   "counts": {
-    "total": 54,
+    "total": 55,
     "by_status": {
-      "active": 52,
+      "active": 53,
       "superseded": 2
     },
     "by_kind": {
       "design": 1,
-      "report": 53
+      "report": 54
     }
   },
   "ids": {
     "active": [
+      "EV-AGENT-PLATFORM-SOAK-001",
       "EV-BACKUP-HEALTH-001",
       "EV-BACKUP-RETENTION-001",
       "EV-CONTROL-PLANE-HARDENING-001",
@@ -80,6 +81,15 @@
     "other": []
   },
   "recent_active": [
+    {
+      "id": "EV-AGENT-PLATFORM-SOAK-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/agent-platform-soak-v1.json",
+      "generated_at": "2026-12-31T01:55:48.369Z",
+      "validation_status": "passed",
+      "summary": "10分钟真实PostgreSQL Agent长稳：5492轮、21968次正常运行0失败、0残留、0外写，p95 9.321ms，峰值RSS 116.2MB；租约过期回收1次、迟到完成拒绝、单次尝试不变；临时库已删除"
+    },
     {
       "id": "EV-ENG-LOAD-EXTREME-001",
       "kind": "report",
@@ -142,15 +152,6 @@
       "generated_at": "2026-12-30T03:25:34.407Z",
       "validation_status": "passed",
       "summary": "分页故障注入 8/8：瞬时超时重试、跨页重复身份、缺失身份、总数漂移、缺页、并发失败顺序、页上限和妙手重复页拒绝"
-    },
-    {
-      "id": "EV-SELFHOSTED-GATES-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/selfhosted-gates-v1.json",
-      "generated_at": "2026-12-30T03:05:19.021Z",
-      "validation_status": "passed",
-      "summary": "自托管端到端门禁 7/7 通过：控制面/调度 PG 集成、控制面/WMS/Ads smoke、Parquet 独立校验与备份健康；临时库无残留、外部写 0"
     }
   ],
   "query": {

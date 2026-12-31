@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T07:24:40.425Z",
+  "updated_at": "2026-12-31T01:55:48.369Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -1209,6 +1209,30 @@
         "verified_at": "2026-12-30T07:24:40.425Z"
       },
       "summary": "系统工程就绪门禁通过当前 SG 范围；证据、运行态、备份、长稳、HA、分页、内部工具均已核验，生产级阻塞保持显式声明"
+    },
+    {
+      "id": "EV-AGENT-PLATFORM-SOAK-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/agent-platform-soak-v1.json",
+      "sha256": "10b0b06b82f5fe9bd21b1cb717521bade9f984c0d075193e8060b78ee0f4aef2",
+      "size_bytes": 3018,
+      "report_version": "agent-platform-soak.v1",
+      "generated_at": "2026-12-31T01:55:48.369Z",
+      "data_as_of": {
+        "duration_seconds": 600.057,
+        "cycles": 5492,
+        "normal_runs": 21968,
+        "concurrency": 4,
+        "temporary_postgresql_only": true
+      },
+      "validation": {
+        "status": "passed",
+        "assertion_count": 11,
+        "command": "npm run agent-platform:soak -- --duration-seconds=600 --output=reports/agent-platform-soak-v1.json",
+        "verified_at": "2026-12-31T01:55:48.369Z"
+      },
+      "summary": "10分钟真实PostgreSQL Agent长稳：5492轮、21968次正常运行0失败、0残留、0外写，p95 9.321ms，峰值RSS 116.2MB；租约过期回收1次、迟到完成拒绝、单次尝试不变；临时库已删除"
     }
   ]
 }

@@ -21,6 +21,12 @@ import { SchedulingPlatformRuntimeService } from '../scheduling-platform/runtime
 import { createControlledCollectorRegistry } from '../scheduling-platform/executors.mjs';
 import { AgentPlatformService } from '../agent-platform/service.mjs';
 import { AgentPlatformWorker } from '../agent-platform/worker.mjs';
+import {
+  DeterministicChiefOrchestrator,
+} from '../agent-platform/chief-orchestrator.mjs';
+import {
+  DeterministicMaintenanceAgent,
+} from '../agent-platform/maintenance-agent.mjs';
 import { CollaborationPlatformService } from '../collaboration-platform/service.mjs';
 import { CollaborationPlatformWorker } from '../collaboration-platform/worker.mjs';
 import { ObservabilityPlatformService } from '../observability-platform/service.mjs';
@@ -253,6 +259,64 @@ function createRuntime(pool, { runtimeCollectors = false } = {}) {
   });
   const agentPlatform = new AgentPlatformService({ pool });
   const agentWorker = new AgentPlatformWorker({ service: agentPlatform });
+  const maintenanceAgent = new DeterministicMaintenanceAgent({
+    service: agentPlatform,
+    repairs: {
+      async sourceRegistry() {
+        await sourceWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async scheduleRegistry() {
+        await schedulingWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async agentRegistry() {
+        await agentWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async intelligenceReview() {
+        await intelligenceWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async collaborationSync() {
+        await collaborationWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async observabilityCapture() {
+        await observabilityWorker.runOnce();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async optimizationReview() {
+        await optimizationReviewWorker.runOnce({
+          workerId: 'maintenance-optimization-review',
+        });
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async operationsIngest() {
+        await operationsWorker.ingestCurrentSignals();
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async operationsHandle() {
+        await operationsWorker.runOnce({ ingest: false });
+        return { ok: true, resolved: true, externalWrites: 0 };
+      },
+      async redeliverResults() {
+        const result = await toolFactory.deliverResults();
+        return {
+          ok: true,
+          resolved: result.inspected === result.delivered,
+          reasonCode: result.inspected === result.delivered
+            ? 'RESULT_RECEIPT_REDELIVERED'
+            : 'RESULT_RECEIPT_STILL_PENDING',
+          externalWrites: 0,
+        };
+      },
+    },
+  });
+  const chiefOrchestrator = new DeterministicChiefOrchestrator({
+    service: agentPlatform,
+    maintenanceAgent,
+  });
   const intelligence = new IntelligenceService({ pool });
   const intelligenceWorker = new IntelligenceWorker({
     service: intelligence,
@@ -281,6 +345,7 @@ function createRuntime(pool, { runtimeCollectors = false } = {}) {
     observabilityWorker,
     credentialWatchdog,
     optimizationReviewWorker,
+    chiefOrchestrator,
     health,
     runJournal,
   });

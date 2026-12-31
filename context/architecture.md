@@ -60,6 +60,7 @@ sourceRegistry
   -> collaborationSync
   -> observabilityCapture
   -> healthSnapshot
+  -> chiefSupervision
 ```
 
 `collaborationSync` 或 `observabilityCapture` 失败会降级本轮状态，但不会阻断
@@ -67,11 +68,19 @@ sourceRegistry
 健康快照。外部动作仍只能走“业务中台 -> 人工审批 -> 工具工厂 -> 单次发送
 -> 官方回读”，所有平台的外部写入计数保持 0。
 
+`chiefSupervision` 读取本轮阶段结果和健康快照。异常只分派给对应模块主管；
+维护 Agent 只执行登记的普通内部修复一次并验证后置条件。外部副作用失败、
+`outcome_unknown`、凭据和冻结范围升级人工，不自动重试。
+
+控制面 Worker 取得独占 advisory lock 后，先把遗留的 `running` 运行记录标记为
+`CONTROL_PLANE_RUN_INTERRUPTED`，再开始新轮次；只恢复运行台账，不重放业务或
+外部动作。真实库已验证 3 条历史孤儿记录被回收，`stuckWorkerRuns=0`。
+
 真实 PostgreSQL 控制面验收使用 `npm run control-plane:integration:postgres`：
 它会创建匹配受控前缀的临时库、应用全部迁移、运行集成测试，并在结束后强制
 删除临时库；该命令不得指向正式库。
 
-控制面健康快照为 `control-plane-health.v7`。统一接管后，同一物理采集只允许
+控制面健康快照为 `control-plane-health.v8`。统一接管后，同一物理采集只允许
 一个调度所有者；派生任务不独立执行，禁止旧 Windows 任务与统一运行时并行
 采集。详细边界见 `docs/scheduling-platform-architecture.md` 和 `DEC-0015`。
 

@@ -136,6 +136,8 @@ Shop Code 始终是显式业务字段，上架与 TAP 都是多店队列：
 - 客户端只能获得短期 access token，不能读取 refresh token。
 - 控制面每分钟扫描所有已注册的可过期凭证；长寿命 Token 最多提前 24 小时续期，
   短寿命 Token 按寿命约 25% 续期，避免临近到期才刷新。
+- 多店授权按 `shop-token-<region>-<shop_id>` 保存；已有区域主 Token 不因新店
+  授权被覆盖，巡检同时覆盖区域 Token 和店铺 Token。
 - 刷新暂时失败但旧 Token 仍有效时保留可用性并标记 degraded；真正过期才阻断外部
   动作。TikTok Shop、TAP、Feishu 和其他会过期凭证都必须注册到同一巡检机制。
 

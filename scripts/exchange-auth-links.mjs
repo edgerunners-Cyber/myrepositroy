@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -8,6 +9,7 @@ const projectRoot = path.resolve(__dirname, '..');
 const secretRoot = path.join(projectRoot, '.secrets', 'tiktok-shop');
 const configDir = path.join(projectRoot, 'config');
 const exchangeEndpoint = 'https://auth.tiktok-shops.com/api/v2/token/get';
+const shopEndpoint = 'https://open-api.tiktokglobalshop.com/authorization/202309/shops';
 const protectHelper = path.join(__dirname, 'protect-secret.ps1');
 
 fs.mkdirSync(secretRoot, { recursive: true });
@@ -113,6 +115,57 @@ function exchange(appKey, appSecret, authorization) {
   });
 }
 
+async function authorizedShops({ appKey, appSecret, accessToken, region }) {
+  const pathName = '/authorization/202309/shops';
+  const query = {
+    app_key: appKey,
+    shop_region: String(region).toUpperCase(),
+    timestamp: String(Math.floor(Date.now() / 1_000)),
+  };
+  const keys = Object.keys(query).sort();
+  const base = `${pathName}${keys.map((key) => `${key}${query[key]}`).join('')}`;
+  const sign = crypto
+    .createHmac('sha256', appSecret)
+    .update(`${appSecret}${base}${appSecret}`)
+    .digest('hex');
+  const url = new URL(shopEndpoint);
+  for (const key of keys) url.searchParams.set(key, query[key]);
+  url.searchParams.set('sign', sign);
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      'x-tts-access-token': accessToken,
+    },
+    signal: AbortSignal.timeout(30_000),
+  });
+  const payload = await response.json();
+  if (!response.ok || payload?.code !== 0) {
+    throw new Error(
+      `Authorized shop lookup failed: http=${response.status} code=${payload?.code ?? 'unknown'}`,
+    );
+  }
+  return payload?.data?.shops ?? [];
+}
+
+function specificTokenName(region, shopId) {
+  const normalized = String(region).toLowerCase();
+  const id = String(shopId);
+  if (!/^(my|sg)$/.test(normalized) || !/^\d{6,30}$/.test(id)) {
+    throw new Error('Authorized shop token binding invalid');
+  }
+  return `shop-token-${normalized}-${id}`;
+}
+
+function pendingTokenName(region, openId) {
+  const digest = crypto
+    .createHash('sha256')
+    .update(String(openId || crypto.randomUUID()))
+    .digest('hex')
+    .slice(0, 20);
+  return `shop-token-${String(region).toLowerCase()}-pending-${digest}`;
+}
+
 const input = fs.readFileSync(0, 'utf8');
 const authorizations = parseLinks(input);
 if (authorizations.length === 0) {
@@ -165,17 +218,53 @@ for (const authorization of authorizations) {
     continue;
   }
 
-  protect(
-    `shop-token-${authorization.region.toLowerCase()}`,
-    JSON.stringify({
-      region: authorization.region,
-      obtained_at_utc: new Date().toISOString(),
-      ...payload.data,
-    }),
+  const tokenRecord = {
+    region: authorization.region,
+    obtained_at_utc: new Date().toISOString(),
+    ...payload.data,
+  };
+  const serialized = JSON.stringify(tokenRecord);
+  const regionalName = `shop-token-${authorization.region.toLowerCase()}`;
+  const regionalPath = path.join(secretRoot, `${regionalName}.dpapi`);
+  if (!fs.existsSync(regionalPath)) {
+    protect(regionalName, serialized);
+  }
+  const pendingName = pendingTokenName(
+    authorization.region,
+    payload.data.open_id,
   );
+  protect(pendingName, serialized);
+  let shops = [];
+  let shopLookupError = null;
+  try {
+    shops = await authorizedShops({
+      appKey: storedAppKey,
+      appSecret,
+      accessToken: payload.data.access_token,
+      region: authorization.region,
+    });
+  } catch (error) {
+    shopLookupError = String(error?.message || 'Authorized shop lookup failed')
+      .slice(0, 200);
+  }
+  const credentialNames = [];
+  for (const shop of shops) {
+    const shopId = String(shop.id ?? shop.shop_id ?? '');
+    const name = specificTokenName(authorization.region, shopId);
+    protect(name, serialized);
+    credentialNames.push(name);
+  }
   results.push({
     region: authorization.region,
     exchanged: true,
+    shops: shops.map((shop) => ({
+      id: shop.id ?? shop.shop_id ?? null,
+      name: shop.name ?? shop.shop_name ?? null,
+      region: shop.region ?? shop.shop_region ?? null,
+    })),
+    credentialNames,
+    pendingCredentialName: credentialNames.length === 0 ? pendingName : null,
+    shopLookupError,
     accessTokenPresent: Boolean(payload.data.access_token),
     refreshTokenPresent: Boolean(payload.data.refresh_token),
     openIdPresent: Boolean(payload.data.open_id),

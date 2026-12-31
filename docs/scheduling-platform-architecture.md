@@ -155,7 +155,7 @@ schedule_external_write_runs = 0
 invalid_running_schedules = 0
 ```
 
-健康快照版本为 `control-plane-health.v7`，投影到期、租约、退避、阻塞、
+健康快照版本为 `control-plane-health.v8`，投影到期、租约、退避、阻塞、
 执行器不可用、未知结果和外部写运行计数。
 
 ## 所有权接管门禁

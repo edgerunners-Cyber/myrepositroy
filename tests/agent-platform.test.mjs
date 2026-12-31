@@ -28,11 +28,16 @@ function agentPool() {
   const releases = [];
   const runs = [];
   const proposals = [];
+  const capabilityRuns = [];
   const events = [];
   let verificationRow = {
     migration_present: true,
-    enabled_guards: 3,
+    capability_migration_present: true,
+    capability_lease_migration_present: true,
+    enabled_guards: 4,
     zero_write_constraint_present: true,
+    capability_zero_write_constraint_present: true,
+    capability_lease_constraint_present: true,
   };
 
   async function handleQuery(sql, parameters = []) {
@@ -119,6 +124,85 @@ function agentPool() {
       };
       runs.push(run);
       return { rows: [run] };
+    }
+    if (query.startsWith('INSERT INTO agent_platform.capability_run')) {
+      const run = {
+        run_id: parameters[0],
+        agent_id: parameters[1],
+        agent_version: parameters[2],
+        catalog_version: parameters[3],
+        capability: parameters[4],
+        handler_ref: parameters[5],
+        mode: 'deterministic_capability',
+        input_sha256: parameters[6],
+        status: 'running',
+        attempt_count: 1,
+        external_writes: 0,
+        output_sha256: null,
+        error_code: null,
+        started_at: parameters[7],
+        finished_at: null,
+        lease_token: parameters[8],
+        heartbeat_at: parameters[9],
+        lease_expires_at: parameters[10],
+      };
+      capabilityRuns.push(run);
+      return { rows: [run] };
+    }
+    if (
+      query.startsWith('UPDATE agent_platform.capability_run')
+      && query.includes('SET status = $3')
+    ) {
+      const run = capabilityRuns.find(
+        (candidate) => candidate.run_id === parameters[0]
+          && candidate.lease_token === parameters[1]
+          && candidate.status === 'running',
+      );
+      if (!run) return { rows: [] };
+      Object.assign(run, {
+        status: parameters[2],
+        output_sha256: parameters[3],
+        error_code: parameters[4],
+        finished_at: parameters[5],
+      });
+      return { rows: [run] };
+    }
+    if (
+      query.startsWith('UPDATE agent_platform.capability_run')
+      && query.includes('SET heartbeat_at = $3')
+    ) {
+      const run = capabilityRuns.find(
+        (candidate) => candidate.run_id === parameters[0]
+          && candidate.lease_token === parameters[1]
+          && candidate.status === 'running',
+      );
+      if (!run) return { rows: [] };
+      run.heartbeat_at = parameters[2];
+      run.lease_expires_at = parameters[3];
+      return { rows: [run] };
+    }
+    if (query.startsWith('WITH expired AS')) {
+      const cutoff = new Date(parameters[0]).getTime();
+      const rows = capabilityRuns
+        .filter((run) => run.status === 'running'
+          && new Date(run.lease_expires_at).getTime() <= cutoff)
+        .slice(0, parameters[1]);
+      for (const run of rows) {
+        run.status = 'failed';
+        run.error_code = 'CAPABILITY_LEASE_EXPIRED';
+        run.finished_at = parameters[0];
+      }
+      return { rows: rows.map((run) => ({ run_id: run.run_id })) };
+    }
+    if (
+      query.startsWith('SELECT run_id, agent_id, capability, handler_ref')
+      && query.includes('FROM agent_platform.capability_run')
+    ) {
+      return {
+        rows: capabilityRuns
+          .filter((run) => parameters[0] === null || run.agent_id === parameters[0])
+          .slice(0, parameters[1]),
+      };
     }
     if (
       query.startsWith('UPDATE agent_platform.agent_run')
@@ -221,6 +305,19 @@ function agentPool() {
             (run) => run.external_writes !== 0,
           ).length,
           proposals_24h: proposals.length,
+          capability_running_runs: capabilityRuns.filter(
+            (run) => run.status === 'running',
+          ).length,
+          capability_failed_24h: capabilityRuns.filter(
+            (run) => run.status === 'failed',
+          ).length,
+          capability_external_write_runs: 0,
+          capability_runs_24h: capabilityRuns.length,
+          capability_expired_running: 0,
+          capability_lease_expired_24h: capabilityRuns.filter(
+            (run) => run.error_code === 'CAPABILITY_LEASE_EXPIRED',
+          ).length,
+          capability_longest_ms_24h: 1,
         }],
       };
     }
@@ -247,6 +344,7 @@ function agentPool() {
     },
     events,
     proposals,
+    capabilityRuns,
     releases,
     runs,
     setVerificationRow(value) {
@@ -255,15 +353,18 @@ function agentPool() {
   };
 }
 
-test('agent catalog fixes four SG roles inside zero-write boundaries', () => {
+test('agent catalog fixes proposal and deterministic capability agents inside zero-write boundaries', () => {
   assert.equal(validateAgentWorkforceCatalog(), AGENT_WORKFORCE_CATALOG);
   assert.equal(
     AGENT_WORKFORCE_CATALOG_SHA256,
     sha256Json(AGENT_WORKFORCE_CATALOG),
   );
   assert.deepEqual(agentWorkforceSummary(), {
-    agentCount: 4,
-    activeAgentCount: 4,
+    agentCount: 20,
+    activeAgentCount: 20,
+    proposalAgentCount: 4,
+    capabilityAgentCount: 16,
+    capabilityCount: 22,
     externalWriteAgentCount: 0,
   });
   assert.equal(
@@ -280,6 +381,21 @@ test('agent catalog fixes four SG roles inside zero-write boundaries', () => {
         && profile.forbiddenActions.includes('execute_registered_tool')
         && profile.forbiddenActions.includes('write_external_platform')
         && profile.forbiddenActions.includes('read_credentials'),
+    ),
+    true,
+  );
+  assert.equal(
+    AGENT_WORKFORCE_CATALOG.capabilityProfiles.every(
+      (profile) => profile.mode === 'deterministic_capability'
+        && profile.approvalAuthority === false
+        && profile.dispatchAuthority === false
+        && profile.externalWriteAllowed === false
+        && profile.credentialAccess === false
+        && profile.arbitraryToolSelectionAllowed === false
+        && profile.capabilities.every(
+          (item) => item.maximumAttempts === 1
+            && item.externalWrites === 0,
+        ),
     ),
     true,
   );
@@ -333,6 +449,30 @@ test('agent migration makes runs and proposals immutable and evidence-bound', as
   assert.match(sql, /agent proposals are append-only and immutable/);
   assert.match(sql, /agent proposal requires succeeded run inside registered boundary/);
   assert.match(sql, /BEFORE INSERT OR UPDATE OR DELETE ON agent_platform\.proposal/);
+  const capabilitySql = await fs.readFile(
+    path.resolve(
+      'agent-platform',
+      'migrations',
+      '002_capability_agent_runs.sql',
+    ),
+    'utf8',
+  );
+  assert.match(capabilitySql, /attempt_count integer NOT NULL DEFAULT 1 CHECK \(attempt_count = 1\)/);
+  assert.match(capabilitySql, /external_writes integer NOT NULL DEFAULT 0 CHECK \(external_writes = 0\)/);
+  assert.match(capabilitySql, /capability run outside active registered boundary/);
+  assert.match(capabilitySql, /finished capability run is immutable/);
+  const leaseSql = await fs.readFile(
+    path.resolve(
+      'agent-platform',
+      'migrations',
+      '003_capability_run_leases.sql',
+    ),
+    'utf8',
+  );
+  assert.match(leaseSql, /ADD COLUMN IF NOT EXISTS lease_token uuid/);
+  assert.match(leaseSql, /capability_run_lease_valid/);
+  assert.match(leaseSql, /capability run heartbeat invalid/);
+  assert.match(leaseSql, /finished capability run is immutable/);
 });
 
 test('agent service registers runs and proposals idempotently without writes', async () => {
@@ -355,8 +495,11 @@ test('agent service registers runs and proposals idempotently without writes', a
     releaseId: ids[0],
     catalogVersion: AGENT_WORKFORCE_CATALOG.catalogVersion,
     catalogSha256: AGENT_WORKFORCE_CATALOG_SHA256,
-    agentCount: 4,
-    activeAgentCount: 4,
+    agentCount: 20,
+    activeAgentCount: 20,
+    proposalAgentCount: 4,
+    capabilityAgentCount: 16,
+    capabilityCount: 22,
     externalWriteAgentCount: 0,
     created: true,
     active: true,
@@ -433,9 +576,12 @@ test('agent service registers runs and proposals idempotently without writes', a
   assert.equal(failed.status, 'failed');
 
   const snapshot = await service.snapshot();
-  assert.equal(snapshot.activeCatalogVersion, '2026-12-28.1');
-  assert.equal(snapshot.agentCount, 4);
-  assert.equal(snapshot.activeAgentCount, 4);
+  assert.equal(
+    snapshot.activeCatalogVersion,
+    AGENT_WORKFORCE_CATALOG.catalogVersion,
+  );
+  assert.equal(snapshot.agentCount, 20);
+  assert.equal(snapshot.activeAgentCount, 20);
   assert.equal(snapshot.externalWriteAgentCount, 0);
   assert.equal(snapshot.activeCatalogReleases, 1);
   assert.equal(snapshot.runningRuns, 0);
@@ -568,10 +714,105 @@ test('agent service rejects credential, URL, mention and oversized payloads', as
   );
 });
 
+test('agent service records deterministic capability runs with one attempt and zero writes', async () => {
+  const fake = agentPool();
+  let next = 1;
+  const service = new AgentPlatformService({
+    pool: fake.pool,
+    id: () => `00000000-0000-4000-8000-${String(next++).padStart(12, '0')}`,
+    now: () => new Date(FIXED_TIME),
+  });
+  await service.publishWorkforceCatalog();
+  const inputSha256 = 'd'.repeat(64);
+  const run = await service.startCapabilityRun({
+    agentId: 'sg-capability-workflow-agent',
+    capability: 'workflow.tap.plan',
+    inputSha256,
+  });
+  assert.equal(run.status, 'running');
+  assert.equal(run.attemptCount, 1);
+  assert.equal(run.externalWrites, 0);
+  assert.equal(run.handlerRef, 'run_external_workflow:tap.plan');
+  assert.match(run.leaseToken, /^[0-9a-f-]{36}$/);
+  assert.equal(new Date(run.leaseExpiresAt).getTime() > Date.parse(FIXED_TIME), true);
+  await assert.rejects(
+    () => service.startCapabilityRun({
+      agentId: 'sg-capability-workflow-agent',
+      capability: 'optimization.evidence.batch.read',
+      inputSha256,
+    }),
+    /Capability unavailable/u,
+  );
+  const completed = await service.completeCapabilityRun({
+    runId: run.runId,
+    leaseToken: run.leaseToken,
+    status: 'succeeded',
+    outputSha256: 'e'.repeat(64),
+  });
+  assert.equal(completed.status, 'succeeded');
+  assert.equal(completed.externalWrites, 0);
+  assert.equal(completed.attemptCount, 1);
+  const listed = await service.listCapabilityRuns({
+    agentId: 'sg-capability-workflow-agent',
+  });
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].outputSha256, 'e'.repeat(64));
+});
+
+test('capability run leases heartbeat and recover expired work without retry', async () => {
+  const fake = agentPool();
+  let current = new Date(FIXED_TIME);
+  let next = 1;
+  const service = new AgentPlatformService({
+    pool: fake.pool,
+    id: () => `00000000-0000-4000-8000-${String(next++).padStart(12, '0')}`,
+    now: () => new Date(current),
+  });
+  await service.publishWorkforceCatalog();
+  const run = await service.startCapabilityRun({
+    agentId: 'sg-capability-data-agent',
+    capability: 'data.control_plane.health.snapshot',
+    inputSha256: 'f'.repeat(64),
+  });
+  current = new Date(Date.parse(FIXED_TIME) + 90_000);
+  const heartbeat = await service.heartbeatCapabilityRun({
+    runId: run.runId,
+    leaseToken: run.leaseToken,
+  });
+  assert.equal(
+    Date.parse(heartbeat.leaseExpiresAt),
+    Date.parse(FIXED_TIME) + 90_000 + 120_000,
+  );
+  current = new Date(Date.parse(FIXED_TIME) + 150_000);
+  assert.equal(
+    (await service.recoverExpiredCapabilityRuns()).recovered,
+    0,
+  );
+  current = new Date(Date.parse(FIXED_TIME) + 211_000);
+  const recovery = await service.recoverExpiredCapabilityRuns();
+  assert.equal(recovery.recovered, 1);
+  assert.equal(recovery.attemptCountRemains, 1);
+  assert.equal(recovery.externalWrites, 0);
+  const listed = await service.listCapabilityRuns({
+    agentId: 'sg-capability-data-agent',
+  });
+  assert.equal(listed[0].status, 'failed');
+  assert.equal(listed[0].errorCode, 'CAPABILITY_LEASE_EXPIRED');
+  assert.equal(listed[0].attemptCount, 1);
+});
+
 test('agent worker publishes only the governed catalog', async () => {
   let calls = 0;
   const worker = new AgentPlatformWorker({
     service: {
+      async recoverExpiredCapabilityRuns() {
+        return {
+          recovered: 0,
+          errorCode: 'CAPABILITY_LEASE_EXPIRED',
+          attemptCountRemains: 1,
+          externalWrites: 0,
+        };
+      },
       async publishWorkforceCatalog() {
         calls += 1;
         return {
@@ -589,10 +830,11 @@ test('agent worker publishes only the governed catalog', async () => {
   });
   const result = await worker.runOnce();
   assert.equal(result.schemaVersion, 'agent-platform-worker-result.v1');
-  assert.equal(result.catalog.agentCount, 4);
+  assert.equal(result.catalog.agentCount, 20);
   assert.equal(result.catalog.externalWriteAgentCount, 0);
   assert.equal(result.approvalAuthority, false);
   assert.equal(result.dispatchAuthority, false);
+  assert.equal(result.leaseRecovery.recovered, 0);
   assert.equal(result.externalWrites, 0);
 });
 
