@@ -2,18 +2,17 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-MULTISTORE-DAILY-BRIEF-001",
   "status": "engineering-verified",
-  "objective": "Sync all authorized stores continuously and produce one collapsible multistore daily brief.",
-  "phase": "multistore-full-collection-and-brief-verified",
-  "latest_commit": "cacb521135f8a522e4a50fd443424a73b4a1f2ff",
+  "objective": "Sync all authorized stores continuously and produce one inline multistore daily brief.",
+  "phase": "multistore-full-collection-and-inline-brief-verified",
+  "latest_commit": "b1df6d786bf266686559f7b634be6d39aa5c8cd3",
   "completed": [
     "All 15 authorized ready stores now have collected business data; pending collection is zero",
     "First full collection completed 15/15 stores and 75/75 collector steps with zero failures",
     "Current snapshot contains 89,950 orders, 5,756 products, 29,809 finance rows and 587 refunds",
-    "Each collected store includes collapsible business analysis using Markdown details and summary",
-    "Collapsed summaries retain store name, region, Shop Code and paid GMV change",
+    "Each collected store includes directly visible business analysis under a level-three heading",
     "Analysis covers trend, peak concentration, zero-payment days, order statuses, fulfillment maturity, active-product ratio and recommendations",
     "Currencies are not added across stores and missing ad/WMS scope remains explicit",
-    "The 2026-12-31 daily brief contains all 15 collected stores with 15 closed details blocks",
+    "The 2026-12-31 daily brief contains all 15 collected stores as ordinary inline store sections",
     "TikTokShopMultiStoreCore30m refreshes core content every 30 minutes",
     "TikTokShopMultiStoreProductsDaily refreshes products, SKUs and inventory at 05:45",
     "Legacy single-store order, product, after-sales and order-update tasks are Disabled",
@@ -25,7 +24,7 @@
   "verification": [
     "real collection report: 15/15 stores succeeded, 75/75 steps succeeded, 0 failed",
     "current data query: every authorized ready store has orders, products, finance and refund coverage",
-    "2026-12-31 brief: 15 available stores, 0 pending collection, 15 balanced details blocks",
+    "2026-12-31 brief: 15 available stores, 0 pending collection, 15 inline analysis headings and no details or summary tags",
     "scheduled task readback: core and products tasks Ready, four legacy single-store tasks Disabled",
     "verify:release passed: 793 tests, 792 passed, one skipped, zero failed",
     "external writes are zero"
@@ -37,6 +36,6 @@
   ],
   "blockers": [],
   "next_action": "Review the 2026-12-31 brief and monitor the first scheduled multistore refresh.",
-  "updated_at": "2026-12-31T08:07:56.138Z",
-  "integrity_sha256": "497bfb6f9558359cc67ec59311e86bc366e20ba5eacfee800c458627105c1f25"
+  "updated_at": "2026-12-31T08:10:07.158Z",
+  "integrity_sha256": "7aa1b8fd5ae0cfb7a7ddda659a274d9cf0826b3c2952ff91cdc5a28f747e6d16"
 }
