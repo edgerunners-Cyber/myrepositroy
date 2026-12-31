@@ -15,28 +15,62 @@ import {
   textOrNull,
 } from '../lib/transform.mjs';
 
-const region = 'SG';
 const runId = crypto.randomUUID();
 const command = 'collect/finance';
-const client = new TikTokShopClient({ region });
-const pool = getPool();
 const args = process.argv.slice(2);
-if (args.length) {
-  throw new Error(`Unsupported collector arguments: ${args.join(', ')}`);
+const shopIdArguments = args.filter((arg) => arg.startsWith('--shop-id='));
+if (shopIdArguments.length > 1) {
+  throw new Error('Choose only one --shop-id');
+}
+const requestedShopId = shopIdArguments.length
+  ? shopIdArguments[0].slice('--shop-id='.length)
+  : null;
+if (
+  requestedShopId !== null
+  && !/^\d{6,30}$/.test(requestedShopId)
+) {
+  throw new Error('--shop-id must be a numeric TikTok shop id');
+}
+const unknownArguments = args.filter((arg) => !arg.startsWith('--shop-id='));
+if (unknownArguments.length) {
+  throw new Error(`Unsupported collector arguments: ${unknownArguments.join(', ')}`);
 }
 
-const shop = (
-  await pool.query(
-    `SELECT shop_id, shop_cipher
-     FROM meta.authorized_shop
-     WHERE region = $1 AND selected AND authorized
-     LIMIT 1`,
-    [region],
-  )
-).rows[0];
-if (!shop) {
-  throw new Error('No selected SG shop');
+const pool = getPool();
+let shop;
+if (requestedShopId !== null) {
+  shop = (
+    await pool.query(
+      `SELECT shop_id, shop_cipher, region, token_source
+       FROM workflow_platform.shop_authorization_profile
+       WHERE shop_id = $1
+         AND credential_status = 'authorized'
+         AND runtime_profile_status = 'ready'
+       LIMIT 1`,
+      [requestedShopId],
+    )
+  ).rows[0];
+  if (!shop) {
+    throw new Error(`No authorized ready shop profile for ${requestedShopId}`);
+  }
+} else {
+  shop = (
+    await pool.query(
+      `SELECT shop_id, shop_cipher, region, 'region' AS token_source
+       FROM meta.authorized_shop
+       WHERE region = 'SG' AND selected AND authorized
+       LIMIT 1`,
+    )
+  ).rows[0];
+  if (!shop) {
+    throw new Error('No selected SG shop');
+  }
 }
+const region = shop.region;
+const client = new TikTokShopClient({
+  region,
+  shopId: shop.token_source === 'shop' ? shop.shop_id : null,
+});
 
 const counts = {
   statements: {

@@ -24,19 +24,26 @@ import {
   textOrNull,
 } from '../lib/transform.mjs';
 
-const region = 'SG';
 const runId = crypto.randomUUID();
 const command = 'collect/products';
 const args = process.argv.slice(2);
 const historyGapsMode = args.includes('--history-gaps');
-const fullSnapshotStreamKeys = [
-  'shop.sg.products',
-  'shop.sg.skus',
-  'shop.sg.inventory',
-];
+const shopIdArguments = args.filter((arg) => arg.startsWith('--shop-id='));
+if (shopIdArguments.length > 1) {
+  throw new Error('Choose only one --shop-id');
+}
+const requestedShopId = shopIdArguments.length === 1
+  ? shopIdArguments[0].slice('--shop-id='.length)
+  : null;
+if (requestedShopId !== null && !/^\d{6,30}$/.test(requestedShopId)) {
+  throw new Error('--shop-id must be a 6-30 digit shop id');
+}
 const limitArgument = args.find((arg) => arg.startsWith('--limit='));
 const unknownArguments = args.filter(
-  (arg) => arg !== '--history-gaps' && !arg.startsWith('--limit='),
+  (arg) =>
+    arg !== '--history-gaps' &&
+    !arg.startsWith('--limit=') &&
+    !arg.startsWith('--shop-id='),
 );
 if (unknownArguments.length) {
   throw new Error(`Unsupported collector arguments: ${unknownArguments.join(', ')}`);
@@ -48,19 +55,56 @@ if (limit !== null && (!Number.isSafeInteger(limit) || limit < 1)) {
 if (limitArgument && !historyGapsMode) {
   throw new Error('--limit requires --history-gaps');
 }
-const client = new TikTokShopClient({ region });
 const pool = getPool();
-const shopResult = await pool.query(
-  `SELECT shop_id, shop_cipher
-   FROM meta.authorized_shop
-   WHERE region = $1 AND selected AND authorized
-   LIMIT 1`,
-  [region],
-);
+const shopResult = requestedShopId === null
+  ? await pool.query(
+    `SELECT shop_id, shop_cipher, 'SG'::text AS region,
+            'region'::text AS token_source, true AS is_primary_shop
+       FROM meta.authorized_shop
+      WHERE region = 'SG' AND selected AND authorized
+      LIMIT 1`,
+  )
+  : await pool.query(
+    `SELECT shop_id, shop_cipher, region, token_source, is_primary_shop
+       FROM workflow_platform.shop_authorization_profile
+      WHERE shop_id = $1
+        AND credential_status = 'authorized'
+        AND runtime_profile_status = 'ready'
+      LIMIT 1`,
+    [requestedShopId],
+  );
 const shop = shopResult.rows[0];
 if (!shop) {
-  throw new Error('No selected SG shop');
+  throw new Error(
+    requestedShopId === null
+      ? 'No selected SG shop'
+      : `Authorized ready shop profile not found: ${requestedShopId}`,
+  );
 }
+const region = String(shop.region).toUpperCase();
+if (!['MY', 'SG'].includes(region)) {
+  throw new Error(`Unsupported shop region: ${region}`);
+}
+const accountId = shop.token_source === 'shop'
+  ? `${region}:${shop.shop_id}`
+  : region;
+const client = new TikTokShopClient({
+  region,
+  shopId: requestedShopId === null ? null : shop.shop_id,
+  accountId: requestedShopId === null ? null : accountId,
+});
+// Legacy shop.sg.* reconciliation streams are region-wide snapshots. Only the
+// primary SG shop may emit into them; reusing them for another shop would make
+// a single-shop run look like the disappearance of every other shop's catalog.
+const fullSnapshotStreamKeys =
+  region === 'SG' && shop.is_primary_shop === true
+    ? [
+      'shop.sg.products',
+      'shop.sg.skus',
+      'shop.sg.inventory',
+    ]
+    : [];
+const fullSnapshotReconciliationEnabled = fullSnapshotStreamKeys.length > 0;
 
 await startRun({
   runId,
@@ -156,14 +200,16 @@ async function persistPage({ products, storedObject }) {
         continue;
       }
       const productRecordHash = recordHash(product);
-      await recordFullSnapshotObservation(client, {
-        streamKey: 'shop.sg.products',
-        runId,
-        entity: { shop_id: shop.shop_id, product_id: productId },
-        recordHash: productRecordHash,
-        sourceObjectSha256,
-        observedAt: fetchedAt,
-      });
+      if (fullSnapshotReconciliationEnabled) {
+        await recordFullSnapshotObservation(client, {
+          streamKey: 'shop.sg.products',
+          runId,
+          entity: { shop_id: shop.shop_id, product_id: productId },
+          recordHash: productRecordHash,
+          sourceObjectSha256,
+          observedAt: fetchedAt,
+        });
+      }
       const insertedProduct = await client.query(
         `INSERT INTO core.product_snapshot
            (shop_id, product_id, record_hash, source_object_sha256, run_id,
@@ -230,18 +276,20 @@ async function persistPage({ products, storedObject }) {
           continue;
         }
         const skuRecordHash = recordHash(sku);
-        await recordFullSnapshotObservation(client, {
-          streamKey: 'shop.sg.skus',
-          runId,
-          entity: {
-            shop_id: shop.shop_id,
-            product_id: productId,
-            sku_id: skuId,
-          },
-          recordHash: skuRecordHash,
-          sourceObjectSha256,
-          observedAt: fetchedAt,
-        });
+        if (fullSnapshotReconciliationEnabled) {
+          await recordFullSnapshotObservation(client, {
+            streamKey: 'shop.sg.skus',
+            runId,
+            entity: {
+              shop_id: shop.shop_id,
+              product_id: productId,
+              sku_id: skuId,
+            },
+            recordHash: skuRecordHash,
+            sourceObjectSha256,
+            observedAt: fetchedAt,
+          });
+        }
         const price = sku.price ?? {};
         let currency = textOrNull(price.currency)?.toUpperCase() ?? null;
         if (currency && !/^[A-Z]{3}$/.test(currency)) {
@@ -335,19 +383,21 @@ async function persistPage({ products, storedObject }) {
             continue;
           }
           const inventoryRecordHash = recordHash(inventory);
-          await recordFullSnapshotObservation(client, {
-            streamKey: 'shop.sg.inventory',
-            runId,
-            entity: {
-              shop_id: shop.shop_id,
-              product_id: productId,
-              sku_id: skuId,
-              warehouse_id: warehouseId,
-            },
-            recordHash: inventoryRecordHash,
-            sourceObjectSha256,
-            observedAt: fetchedAt,
-          });
+          if (fullSnapshotReconciliationEnabled) {
+            await recordFullSnapshotObservation(client, {
+              streamKey: 'shop.sg.inventory',
+              runId,
+              entity: {
+                shop_id: shop.shop_id,
+                product_id: productId,
+                sku_id: skuId,
+                warehouse_id: warehouseId,
+              },
+              recordHash: inventoryRecordHash,
+              sourceObjectSha256,
+              observedAt: fetchedAt,
+            });
+          }
           if (quantityProvided && (quantity === null || quantity < 0)) {
             await addIssue(
               client,

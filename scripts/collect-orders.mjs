@@ -20,34 +20,33 @@ import {
   textOrNull,
 } from '../lib/transform.mjs';
 
-const region = 'SG';
 const runId = crypto.randomUUID();
 const command = 'collect/orders';
-const client = new TikTokShopClient({ region });
-const pool = getPool();
-const shopResult = await pool.query(
-  `SELECT shop_id, shop_cipher
-   FROM meta.authorized_shop
-   WHERE region = $1 AND selected AND authorized
-   LIMIT 1`,
-  [region],
-);
-const shop = shopResult.rows[0];
-if (!shop) {
-  throw new Error('No selected SG shop');
-}
-
 const args = process.argv.slice(2);
 const modeFlags = args.filter((arg) => arg === '--baseline' || arg === '--incremental');
 if (modeFlags.length > 1) {
   throw new Error('Choose only one of --baseline or --incremental');
 }
 const mode = modeFlags[0] === '--incremental' ? 'incremental' : 'baseline';
+const shopIdArguments = args.filter((arg) => arg.startsWith('--shop-id='));
+if (shopIdArguments.length > 1) {
+  throw new Error('Choose only one --shop-id');
+}
+const requestedShopId = shopIdArguments.length
+  ? shopIdArguments[0].slice('--shop-id='.length)
+  : null;
+if (
+  requestedShopId !== null
+  && !/^\d{6,30}$/.test(requestedShopId)
+) {
+  throw new Error('--shop-id must be a numeric TikTok shop id');
+}
 const lookbackArgument = args.find((arg) => arg.startsWith('--lookback-minutes='));
 const unknownArguments = args.filter(
   (arg) =>
     arg !== '--baseline' &&
     arg !== '--incremental' &&
+    !arg.startsWith('--shop-id=') &&
     !arg.startsWith('--lookback-minutes='),
 );
 if (unknownArguments.length) {
@@ -59,6 +58,41 @@ const lookbackMinutes = lookbackArgument
 if (!Number.isSafeInteger(lookbackMinutes) || lookbackMinutes < 1) {
   throw new Error('--lookback-minutes must be a positive integer');
 }
+const pool = getPool();
+let shop;
+if (requestedShopId !== null) {
+  shop = (
+    await pool.query(
+      `SELECT shop_id, shop_cipher, region, token_source
+       FROM workflow_platform.shop_authorization_profile
+       WHERE shop_id = $1
+         AND credential_status = 'authorized'
+         AND runtime_profile_status = 'ready'
+       LIMIT 1`,
+      [requestedShopId],
+    )
+  ).rows[0];
+  if (!shop) {
+    throw new Error(`No authorized ready shop profile for ${requestedShopId}`);
+  }
+} else {
+  shop = (
+    await pool.query(
+      `SELECT shop_id, shop_cipher, region, 'region' AS token_source
+       FROM meta.authorized_shop
+       WHERE region = 'SG' AND selected AND authorized
+       LIMIT 1`,
+    )
+  ).rows[0];
+  if (!shop) {
+    throw new Error('No selected SG shop');
+  }
+}
+const region = shop.region;
+const client = new TikTokShopClient({
+  region,
+  shopId: shop.token_source === 'shop' ? shop.shop_id : null,
+});
 const lookbackSeconds = mode === 'incremental' ? lookbackMinutes * 60 : 0;
 const indexLagSeconds = 120;
 let boundaryEpoch;

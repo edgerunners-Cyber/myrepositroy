@@ -18,21 +18,56 @@ import {
   textOrNull,
 } from '../lib/transform.mjs';
 
-const region = 'SG';
-const shopResult = await getPool().query(
-  `SELECT shop_id, shop_cipher
-   FROM meta.authorized_shop
-   WHERE region = $1 AND selected AND authorized
-   LIMIT 1`,
-  [region],
-);
+const args = process.argv.slice(2);
+const shopIdArguments = args.filter((argument) =>
+  argument.startsWith('--shop-id='));
+const unknownArguments = args.filter((argument) =>
+  !argument.startsWith('--shop-id='));
+if (unknownArguments.length) {
+  throw new Error(`Unsupported collector arguments: ${unknownArguments.join(', ')}`);
+}
+if (shopIdArguments.length > 1) {
+  throw new Error('Duplicate --shop-id argument');
+}
+const requestedShopId = shopIdArguments.length === 1
+  ? shopIdArguments[0].slice('--shop-id='.length)
+  : null;
+if (requestedShopId !== null && !/^\d{6,30}$/.test(requestedShopId)) {
+  throw new Error('--shop-id must be a numeric platform shop ID');
+}
+
+const pool = getPool();
+const shopResult = requestedShopId === null
+  ? await pool.query(
+    `SELECT shop_id, shop_cipher, region, 'region'::text AS token_source
+       FROM meta.authorized_shop
+      WHERE region = 'SG' AND selected AND authorized
+      LIMIT 1`,
+  )
+  : await pool.query(
+    `SELECT shop_id, shop_cipher, region, token_source
+       FROM workflow_platform.shop_authorization_profile
+      WHERE shop_id = $1
+        AND credential_status = 'authorized'
+        AND runtime_profile_status = 'ready'
+      LIMIT 1`,
+    [requestedShopId],
+  );
 const shop = shopResult.rows[0];
 if (!shop) {
-  throw new Error('No selected SG shop');
+  throw new Error(
+    requestedShopId === null
+      ? 'No selected SG shop'
+      : `Authorized ready shop not found: ${requestedShopId}`,
+  );
 }
 
 const runId = crypto.randomUUID();
-const client = new TikTokShopClient({ region });
+const region = String(shop.region).toUpperCase();
+const client = new TikTokShopClient({
+  region,
+  shopId: shop.token_source === 'shop' ? shop.shop_id : null,
+});
 const counts = {
   pages: 0,
   warehousesReturned: 0,
