@@ -20,8 +20,8 @@ D:\codex\projects\tiktok-shop-workflow-imports
 
 接入状态：
 
-- 自动上架：代码来源已绑定，8 个原子动作；7 个 `bound_verified`，图片上传
-  仍为 `bound_unverified`；全部保持 `proposed`。
+- 自动上架：代码来源已绑定，8 个原子动作全部 `bound_verified`；全部保持
+  `proposed`。图片上传证据类型为 `official_write_response`。
 - TAP 链接导出：独立凭据 Provider、固定发送器、加密响应和队列 Worker 已接入；
   1 个原子 `bound_verified`、`proposed`，证据类型为 `official_write_response`。
 - 可执行原子：`0`。
@@ -65,7 +65,7 @@ D:\codex\projects\tiktok-shop-workflow-imports
 
 | 动作 | 官方接口 | 当前状态 |
 |---|---|---|
-| `tiktok.product.image.upload` | `POST /product/202309/images/upload` | proposed、bound_unverified；multipart 哈希校验、单次发送、不带 `shop_cipher`；缺官方回读 |
+| `tiktok.product.image.upload` | `POST /product/202309/images/upload` | proposed、bound_verified；multipart 哈希校验、单次发送、官方 URI 响应证明和加密保存 |
 | `tiktok.product.create` | `POST /product/202309/products` | proposed、bound_verified；强制 `AS_DRAFT`，官方回读 |
 | `tiktok.product.partial_edit` | `POST /product/202509/products/{product_id}/partial_edit` | proposed、bound_verified；草稿字段白名单和回读 |
 | `tiktok.product.price.update` | `POST /product/202309/products/{product_id}/prices/update` | proposed、bound_verified；金额/币种白名单和回读 |
@@ -139,6 +139,9 @@ POST /affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/pro
 - 旧 Token 注册表放在飞书多维表，由个人 `lark-cli --as user` 同步。
 - `tap-回填飞书.py` 按整表位置寻找 pid，缺少 record_id 版本和幂等更新记录。
 - 旧脚本没有成功后的官方只读回读；需要补官方回读契约。
+
+图片上传没有 URI 级只读接口，已按 DEC-0029 使用严格校验的官方同步响应作为
+终态证明；`TikTokListingWorkflowWorker1m` 只领取精确计划队列。
 
 2026-12-31 复核补充：TAP 已使用独立应用凭据 Provider，不能借用 TikTok Shop
 店铺 Token。Provider 从控制机 DPAPI 隐藏库读取密钥和 Token，在到期前 2 天或

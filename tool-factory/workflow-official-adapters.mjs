@@ -1095,6 +1095,35 @@ export class WorkflowOfficialToolReadback {
       });
     }
     const checked = checkedPlan(toolName, plan);
+    if (toolName === 'tiktok.product.image.upload') {
+      const payload = parseJson(sent.responseBytes ?? Buffer.alloc(0));
+      const uri = payload?.data?.uri;
+      const useCase = payload?.data?.use_case;
+      const confirmed = sent.kind === 'accepted'
+        && payload?.code === 0
+        && typeof uri === 'string'
+        && uri.length > 0
+        && uri.length <= 1000
+        && (
+          useCase === undefined
+          || useCase === checked.imageUpload.useCase
+        );
+      return {
+        confirmed,
+        payload: {
+          tool_name: toolName,
+          proof: 'official_write_response',
+          uri_sha256: confirmed
+            ? crypto
+              .createHash('sha256')
+              .update(uri)
+              .digest('hex')
+            : null,
+          use_case: checked.imageUpload.useCase,
+        },
+        rawBytes: sent.responseBytes ?? Buffer.alloc(0),
+      };
+    }
     let productId = checked.productId ?? null;
     if (toolName === 'tiktok.product.create') {
       const written = parseJson(sent.responseBytes ?? Buffer.alloc(0));

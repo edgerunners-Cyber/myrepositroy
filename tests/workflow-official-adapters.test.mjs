@@ -312,6 +312,22 @@ test('workflow image upload sends verified multipart bytes once without shop_cip
     plan,
   });
   assert.equal(sent.kind, 'accepted');
+  const readback = new WorkflowOfficialToolReadback({
+    authorizeRequest: authorization.authorize,
+    fetchImpl: async () => {
+      throw new Error('image response proof must not send another request');
+    },
+    tiktokBaseUrl: 'https://example.invalid',
+  });
+  const verified = await readback.read({
+    toolName: 'tiktok.product.image.upload',
+    plan,
+    sent,
+  });
+  assert.equal(verified.confirmed, true);
+  assert.equal(verified.payload.proof, 'official_write_response');
+  assert.match(verified.payload.uri_sha256, /^[0-9a-f]{64}$/u);
+  assert.equal(JSON.stringify(verified.payload).includes('tos-product-image-uri'), false);
   assert.equal(requests.length, 1);
   assert.equal(requests[0].options.method, 'POST');
   assert.equal(requests[0].url.pathname, '/product/202309/images/upload');
@@ -769,4 +785,97 @@ test('fixed listing node executor requires frozen exact tool plan and official r
   assert.equal(vague.outcome, 'blocked');
   assert.equal(vague.errorCode, 'WORKFLOW_FIXED_PLAN_NOT_FROZEN');
   assert.equal(sends.length, 1);
+});
+
+test('fixed listing map includes image upload and delete, and image response is encrypted', async () => {
+  const responseBytes = Buffer.from(JSON.stringify({
+    code: 0,
+    data: {
+      uri: 'tos-product-image-uri',
+      use_case: 'MAIN_IMAGE',
+      width: 800,
+      height: 800,
+    },
+  }));
+  const saved = [];
+  const client = {
+    async query(statement) {
+      return { rows: [], rowCount: 0, statement };
+    },
+    release() {},
+  };
+  const executors = createFixedListingExecutors({
+    sender: {
+      async send() {
+        return {
+          kind: 'accepted',
+          httpStatus: 200,
+          apiCode: 0,
+          errorCode: null,
+          responseBytes,
+        };
+      },
+    },
+    readback: new WorkflowOfficialToolReadback({
+      authorizeRequest: async () => {
+        throw new Error('image proof must not authorize another request');
+      },
+      fetchImpl: async () => {
+        throw new Error('image proof must not fetch');
+      },
+      tiktokBaseUrl: 'https://example.invalid',
+    }),
+    encryptedStore: {
+      async save(transaction, input) {
+        assert.equal(transaction, client);
+        saved.push(input);
+        return { payloadId: '8001' };
+      },
+    },
+    pool: {
+      async connect() {
+        return client;
+      },
+    },
+    clock: () => new Date('2026-12-31T06:20:00.000Z'),
+  });
+  assert.equal(
+    FIXED_LISTING_NODE_TOOL_MAP['listing.image.upload'],
+    'tiktok.product.image.upload',
+  );
+  assert.equal(
+    FIXED_LISTING_NODE_TOOL_MAP['listing.product.delete'],
+    'tiktok.product.delete',
+  );
+  const request = {
+    requestId: '00000000-0000-4000-8000-000000000777',
+    nodeCode: 'listing.image.upload',
+    shopCode: STORE,
+    plan: {
+      toolName: 'tiktok.product.image.upload',
+      toolPlan: {
+        storeCode: STORE,
+        imageUpload: {
+          relativePath: 'run-123/input/product.png',
+          sha256: 'a'.repeat(64),
+          bytes: 10,
+          fileName: 'product.png',
+          useCase: 'MAIN_IMAGE',
+        },
+      },
+    },
+  };
+  const execution = await executors['listing.image.upload'].execute(request);
+  assert.equal(execution.outcome, 'succeeded');
+  const checked = await executors['listing.image.upload'].readback({
+    request,
+    execution,
+  });
+  assert.equal(checked.confirmed, true);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].sourceDomain, 'tool_response');
+  assert.equal(saved[0].dataset, 'listing.image.upload.official_response');
+  assert.equal(execution.result.encrypted_result_ref, '8001');
+  assert.equal(execution.result.image_result, 'encrypted');
+  assert.equal(JSON.stringify(execution.result).includes('tos-product-image-uri'), false);
 });

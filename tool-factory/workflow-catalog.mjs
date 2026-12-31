@@ -8,7 +8,7 @@ import {
 
 export const WORKFLOW_CATALOG_SCHEMA_VERSION =
   'tool-workflow-catalog.v1';
-export const WORKFLOW_CATALOG_VERSION = '2026-12-31.2';
+export const WORKFLOW_CATALOG_VERSION = '2026-12-31.3';
 
 const CODE = /^[a-z][a-z0-9_.-]{2,79}$/;
 const TOOL_NAME = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,6}$/;
@@ -383,7 +383,7 @@ function atom({
 const autoListingManifest = {
   workflow_code: 'auto_listing',
   display_name: '自动化上架',
-  manifest_version: '2026-12-31.1',
+  manifest_version: '2026-12-31.2',
   source_binding_status: 'bound_unverified',
   source_project_ref:
     'tiktok-shop-workflow-imports/TikTokShop-智能上架引擎-20261217/TikTokShop-上架流程包',
@@ -406,11 +406,9 @@ const autoListingManifest = {
       method: 'POST',
       pathTemplate: '/product/202309/images/upload',
       sensitiveOutputs: ['uri'],
-      handlerStatus: 'bound_unverified',
+      handlerStatus: 'bound_verified',
       handlerRef: 'tool-factory/workflow-official-adapters.mjs:tiktok.product.image.upload',
-      integrationBlockers: [
-        'official_readback_not_bound',
-      ],
+      readbackStatus: 'official_write_response',
     }),
     atom({
       toolName: 'tiktok.product.create',

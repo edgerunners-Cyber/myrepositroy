@@ -40,9 +40,9 @@
 - 商品优化监测已启用：587 个已发布实验均有完整 D0 基线，65 个审核中实验
   等待官方发布回读。`TikTokProductOptimizationMonitorDaily` 每日 05:30 运行，
   D+7 后按 no_effect/worse 关闭实验并自动开启新轮，improved 保留至 D+30。
-- 上架工具工厂 7/8 原子已通过固定适配器验证；图片因缺官方回读保持未验证。
-  TAP 已接入独立 DPAPI Provider、自动续期、单次发送、加密响应和每分钟 Worker；
-  Provider 只读实测 3 个 category asset。全部仍为 proposed。
+- 上架 8 个原子、TAP 1 个原子均已 `bound_verified`；上架与 TAP 每分钟 Worker
+  已注册。图片 URI 和 TAP 链接都来自官方同步写响应并加密保存；无需求表时执行 0。
+  全部工具仍为 proposed，先补齐 23 店运行档案和显式 ready 审批。
 
 ## 边界
 

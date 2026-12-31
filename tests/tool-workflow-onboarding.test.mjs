@@ -213,7 +213,7 @@ function serviceFor(fake) {
 test('workflow catalog classifies listing and TAP actions without execution authority', () => {
   const summary = workflowCatalogSummary(WORKFLOW_CATALOG);
   assert.deepEqual(summary, {
-    catalog_version: '2026-12-31.2',
+    catalog_version: '2026-12-31.3',
     catalog_sha256: WORKFLOW_CATALOG.catalog_sha256,
     workflow_count: 2,
     atom_count: 9,
@@ -248,7 +248,7 @@ test('workflow catalog classifies listing and TAP actions without execution auth
   assert.deepEqual(
     listing.atoms.map((atom) => atom.handler_status),
     [
-      'bound_unverified',
+      'bound_verified',
       'bound_verified',
       'bound_verified',
       'bound_verified',
@@ -258,12 +258,12 @@ test('workflow catalog classifies listing and TAP actions without execution auth
       'bound_verified',
     ],
   );
-  assert.deepEqual(listing.atoms[0].integration_blockers, [
-    'official_readback_not_bound',
-  ]);
-  assert.ok(listing.atoms.slice(1).every((atom) => (
-    atom.readback.status === 'verified'
-    && atom.integration_blockers.length === 0
+  assert.equal(
+    listing.atoms[0].readback.status,
+    'official_write_response',
+  );
+  assert.ok(listing.atoms.every((atom) => (
+    atom.integration_blockers.length === 0
   )));
   assert.equal(listing.store_scope.execution_permission, 'approved');
   assert.equal(listing.store_scope.store_count, 26);
@@ -449,7 +449,7 @@ test('catalog command reports verified and unverified handlers without database'
       workflow.atoms.map((atom) => [atom.toolName, atom.handlerStatus])
     )),
   );
-  assert.equal(statuses['tiktok.product.image.upload'], 'bound_unverified');
+  assert.equal(statuses['tiktok.product.image.upload'], 'bound_verified');
   assert.equal(
     statuses['tiktok.affiliate_partner.campaign_product_link.generate'],
     'bound_verified',
@@ -458,6 +458,6 @@ test('catalog command reports verified and unverified handlers without database'
   assert.equal(
     Object.values(statuses).filter((status) => status === 'bound_verified')
       .length,
-    8,
+    9,
   );
 });

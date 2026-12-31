@@ -4,6 +4,7 @@ const RESERVATION_OWNER =
   /^sku-reservation:[A-Za-z0-9-]{8,80}:\d{1,6}$/;
 
 const NODE_TOOL = Object.freeze({
+  'listing.image.upload': 'tiktok.product.image.upload',
   'listing.product.draft.create': 'tiktok.product.create',
   'listing.product.attributes.set': 'tiktok.product.partial_edit',
   'listing.product.price.set': 'tiktok.product.price.update',
@@ -11,6 +12,7 @@ const NODE_TOOL = Object.freeze({
   'listing.product.submit': 'tiktok.product.activate',
   'listing.product.activate': 'tiktok.product.activate',
   'listing.product.deactivate': 'tiktok.product.deactivate',
+  'listing.product.delete': 'tiktok.product.delete',
 });
 
 function plainObject(value) {
@@ -58,7 +60,15 @@ function exactPlan(claim, expectedTool) {
 }
 
 export class FixedWorkflowNodeExecutor {
-  constructor({ nodeCode, sender, readback, skuRegistry = null }) {
+  constructor({
+    nodeCode,
+    sender,
+    readback,
+    skuRegistry = null,
+    encryptedStore = null,
+    pool = null,
+    clock = () => new Date(),
+  }) {
     if (!NODE_TOOL[nodeCode]) {
       throw new Error(`Workflow node has no fixed executor: ${nodeCode}`);
     }
@@ -73,6 +83,9 @@ export class FixedWorkflowNodeExecutor {
     this.sender = sender;
     this.readbackAdapter = readback;
     this.skuRegistry = skuRegistry;
+    this.encryptedStore = encryptedStore;
+    this.pool = pool;
+    this.clock = clock;
   }
 
   async execute(claim) {
@@ -107,6 +120,23 @@ export class FixedWorkflowNodeExecutor {
       return {
         outcome: 'blocked',
         errorCode: 'SKU_IDENTITY_REGISTRY_NOT_CONFIGURED',
+        result: {
+          workflow_outcome: 'blocked',
+          tool_name: this.toolName,
+        },
+      };
+    }
+    if (
+      this.nodeCode === 'listing.image.upload'
+      && (
+        !this.encryptedStore
+        || !this.pool
+        || typeof this.encryptedStore.save !== 'function'
+      )
+    ) {
+      return {
+        outcome: 'blocked',
+        errorCode: 'WORKFLOW_ENCRYPTED_OUTPUT_NOT_CONFIGURED',
         result: {
           workflow_outcome: 'blocked',
           tool_name: this.toolName,
@@ -195,6 +225,41 @@ export class FixedWorkflowNodeExecutor {
         productId,
       });
     }
+    if (
+      checked?.confirmed === true
+      && this.nodeCode === 'listing.image.upload'
+    ) {
+      if (!checked.rawBytes) {
+        throw Object.assign(new Error('Image upload response missing'), {
+          code: 'WORKFLOW_IMAGE_RESPONSE_MISSING',
+        });
+      }
+      const client = await this.pool.connect();
+      try {
+        await client.query('BEGIN');
+        const saved = await this.encryptedStore.save(client, {
+          sourceDomain: 'tool_response',
+          sourceAccountRef: `shop:${request.plan.toolPlan.storeCode}`,
+          dataset: 'listing.image.upload.official_response',
+          operationId: 'image.upload.response',
+          sourceRef: request.requestId,
+          fetchedAt: new Date(this.clock()).toISOString(),
+          bytes: checked.rawBytes,
+        });
+        await client.query('COMMIT');
+        execution.result.encrypted_result_ref = saved.payloadId;
+        execution.result.image_result = 'encrypted';
+      } catch (error) {
+        try {
+          await client.query('ROLLBACK');
+        } catch {
+          // Preserve encrypted image response failure.
+        }
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
     return checked;
   }
 }
@@ -203,6 +268,9 @@ export function createFixedListingExecutors({
   sender,
   readback,
   skuRegistry = null,
+  encryptedStore = null,
+  pool = null,
+  clock = () => new Date(),
 }) {
   return Object.freeze(Object.fromEntries(
     Object.keys(NODE_TOOL).map((nodeCode) => [
@@ -212,6 +280,9 @@ export function createFixedListingExecutors({
         sender,
         readback,
         skuRegistry,
+        encryptedStore,
+        pool,
+        clock,
       }),
     ]),
   ));

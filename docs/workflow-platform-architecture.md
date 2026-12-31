@@ -226,6 +226,8 @@ WMS 账号或历史时间：
 当前已绑定且可用注入式官方传输验证的节点：
 
 - 草稿创建：固定 `POST /product/202309/products`，强制 `save_mode=AS_DRAFT`。
+- 图片上传：固定 multipart，批准制品 SHA-256 和大小校验；官方 URI 同步响应
+  作为终态，原文加密保存。
 - 局部编辑：固定单商品 partial-edit 路径，强制 `AS_DRAFT` 和字段白名单。
 - 链接优化：独立 `tiktok.product.listing_optimization.update`，固定
   `partial_edit` + `LISTING`，只允许标题、描述和搜索词。
@@ -238,7 +240,7 @@ WMS 账号或历史时间：
 发送器只接受控制面返回的已签名 query 和短期 Token header，不接收 App Secret，
 不返回长期凭证。明确 401 最多刷新授权一次；5xx、429、超时发送未知均只发送一次。
 成功必须由 `GET /product/202309/products/{product_id}` 确认草稿内容、价格、库存或
-商品状态。图片上传仍因缺 URI 级官方回读而不注册固定执行器；TAP 由
+商品状态。上架固定节点由 `TikTokListingWorkflowWorker1m` 处理；TAP 由
 `TikTokTapLinkWorker1m` 使用独立固定执行器处理，不借用店铺执行器。
 
 ## 状态
