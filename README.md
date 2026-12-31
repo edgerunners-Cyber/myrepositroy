@@ -84,6 +84,9 @@ npm run postgres:migrate
   审批、外写或凭据权。
 - `sg-chief-orchestrator` 每轮读取控制面状态并分类异常；只生成确定性决策和
   只读 capability 分派，不自动重试外部写，不审批，不持有派单或凭据权。
+- 统一店铺授权目录：`workflow_platform.shop_authorization_profile` 保存官方
+  Shop ID、Shop Code、Cipher、Token 密文引用、授权范围和运行时档案；
+  `npm run shops:sync` 逐店官方核验，`npm run shops:status` 只读查看。
 - 11 个平台模块各有固定模块主管 Agent；仅在出现异常时触发。普通内部异常交
   `sg-maintenance-agent` 按登记手册修复一次并验证后置条件；未修复则升级。
 - Capability run 使用 2 分钟租约和 30 秒心跳；Worker 启动时回收过期运行并保留

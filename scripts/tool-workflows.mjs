@@ -9,6 +9,9 @@ import {
 import { ToolWorkflowOnboardingService } from '../tool-factory/workflow-onboarding-service.mjs';
 import { runExternalWorkflow } from '../tool-factory/external-workflow-runtime.mjs';
 import { closePool, getPool } from '../lib/postgres.mjs';
+import {
+  authorizedStoreRuntimeProfiles,
+} from '../workflow-platform/shop-authorization-registry.mjs';
 
 const projectRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -31,6 +34,7 @@ const USAGE = [
   'status   Show source binding, proposed state and zero executable authority.',
   'verify   Verify onboarding migration, immutable guards and safe registry state.',
   'plan-listing  Normalize an Excel table and extract image artifacts without external writes.',
+  '              Add --registry to load authorized store runtime profiles from PostgreSQL.',
   'plan-tap      Build per-product TAP plan candidates from a pid file without external writes.',
   '',
   'This command never promotes, enables or executes an external-write tool.',
@@ -87,6 +91,9 @@ export async function main(
     }),
     externalRuntime = runExternalWorkflow,
     close = closePool,
+    shopProfileProvider = async () => (
+      authorizedStoreRuntimeProfiles(getPool())
+    ),
   } = {},
 ) {
   if (argv.includes('--help') || argv.includes('-h')) {
@@ -106,7 +113,7 @@ export async function main(
   const value = (name, fallback = null) => values(name).at(-1) ?? fallback;
   const knownFlags = new Set(
     command === 'plan-listing'
-      ? ['--no-merge']
+      ? ['--no-merge', '--registry']
       : command === 'plan-tap'
         ? []
         : [],
@@ -140,12 +147,20 @@ export async function main(
           ? { campaign_id: value('campaign-id') }
           : {}),
       };
-    const result = await externalRuntime(
-      command === 'plan-listing' ? 'listing.plan' : 'tap.plan',
-      { sourceFile, options },
-    );
-    output.write(`${JSON.stringify(result)}\n`);
-    return result.ok === true ? 0 : 1;
+    const useRegistry = command === 'plan-listing' && rest.includes('--registry');
+    try {
+      if (useRegistry) {
+        options.runtime_profiles = await shopProfileProvider();
+      }
+      const result = await externalRuntime(
+        command === 'plan-listing' ? 'listing.plan' : 'tap.plan',
+        { sourceFile, options },
+      );
+      output.write(`${JSON.stringify(result)}\n`);
+      return result.ok === true ? 0 : 1;
+    } finally {
+      if (useRegistry) await close();
+    }
   }
   if (rest.length > 0) {
     throw new Error(`Unexpected arguments for ${command}`);

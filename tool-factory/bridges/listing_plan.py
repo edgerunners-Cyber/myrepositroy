@@ -12,6 +12,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -107,6 +108,30 @@ def main():
     }
     if not scope_stores or scope.get("execution_permission") != "approved":
         raise RuntimeError("Listing approved store scope missing")
+    runtime_profiles = options.get("runtime_profiles") or {}
+    if not isinstance(runtime_profiles, dict) or len(runtime_profiles) > 200:
+        raise RuntimeError("Listing runtime profiles invalid")
+    checked_runtime_profiles = {}
+    for shop_code, profile in runtime_profiles.items():
+        if (
+            not isinstance(shop_code, str)
+            or not shop_code
+            or len(shop_code) > 64
+            or not isinstance(profile, dict)
+            or set(profile) != {"currency", "warehouse_id"}
+        ):
+            raise RuntimeError("Listing runtime profile invalid")
+        runtime_currency = str(profile.get("currency") or "")
+        runtime_warehouse = str(profile.get("warehouse_id") or "")
+        if (
+            not re.fullmatch(r"[A-Z]{3}", runtime_currency)
+            or not re.fullmatch(r"\d{1,30}", runtime_warehouse)
+        ):
+            raise RuntimeError("Listing runtime profile values invalid")
+        checked_runtime_profiles[shop_code] = {
+            "currency": runtime_currency,
+            "warehouse_id": runtime_warehouse,
+        }
 
     with contextlib.redirect_stdout(io.StringIO()):
         records, meta = module.read_source(str(source), sheet=sheet_name)
@@ -127,7 +152,10 @@ def main():
             reason = "shop_code_conflict"
         elif shop_code not in scope_stores:
             reason = "shop_code_not_approved"
-        elif scope_stores[shop_code].get("source_profile_configured") is not True:
+        elif (
+            scope_stores[shop_code].get("source_profile_configured") is not True
+            and shop_code not in checked_runtime_profiles
+        ):
             reason = "runtime_store_profile_pending"
         if reason:
             blocked_items.append(
@@ -142,10 +170,15 @@ def main():
 
         record["Shop Code"] = shop_code
         profile = module.SHOP_META.get(shop_code) or {}
-        if not record.get("币种") and profile.get("currency"):
-            record["币种"] = profile["currency"]
-        if not record.get("仓库ID") and profile.get("warehouse"):
-            record["仓库ID"] = profile["warehouse"]
+        runtime_profile = checked_runtime_profiles.get(shop_code) or {}
+        currency = runtime_profile.get("currency") or profile.get("currency")
+        warehouse_id = (
+            runtime_profile.get("warehouse_id") or profile.get("warehouse")
+        )
+        if not record.get("币种") and currency:
+            record["币种"] = currency
+        if not record.get("仓库ID") and warehouse_id:
+            record["仓库ID"] = warehouse_id
         normalized_products.append(record)
 
     artifacts = image_artifacts(job_root, meta.get("images"))

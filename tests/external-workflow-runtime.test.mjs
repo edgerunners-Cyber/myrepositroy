@@ -270,3 +270,49 @@ test('tool-workflows plan-listing maps CLI options without database access', asy
   });
   assert.equal(JSON.parse(sink.trim()).externalWrites, 0);
 });
+
+test('tool-workflows plan-listing can load authorized runtime profiles from registry', async () => {
+  let sink = '';
+  const calls = [];
+  let closed = 0;
+  const exitCode = await toolWorkflowsMain([
+    'plan-listing',
+    '--input=C:\\tables\\products.xlsx',
+    '--shop-code=CNSGCBJMLLT8',
+    '--registry',
+  ], {
+    output: {
+      write(chunk) {
+        sink += String(chunk);
+      },
+    },
+    shopProfileProvider: async () => ({
+      CNSGCBJMLLT8: {
+        currency: 'SGD',
+        warehouse_id: '7306400449010501377',
+      },
+    }),
+    externalRuntime: async (command, options) => {
+      calls.push({ command, options });
+      return {
+        ok: true,
+        command,
+        workflowCode: 'auto_listing',
+        externalWrites: 0,
+        executionAuthority: 'none',
+      };
+    },
+    close: async () => {
+      closed += 1;
+    },
+  });
+  assert.equal(exitCode, 0);
+  assert.equal(closed, 1);
+  assert.deepEqual(calls[0].options.options.runtime_profiles, {
+    CNSGCBJMLLT8: {
+      currency: 'SGD',
+      warehouse_id: '7306400449010501377',
+    },
+  });
+  assert.equal(JSON.parse(sink.trim()).externalWrites, 0);
+});

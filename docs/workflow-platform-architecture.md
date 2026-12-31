@@ -145,6 +145,33 @@ Shop Code 始终是显式业务字段，上架与 TAP 都是多店队列：
 租约，不保存 Token 或 refresh token。普通轮换和回滚都发布新版本，版本只增
 不回退；回滚窗口到期后清除引用并删除旧密文。
 
+## 统一店铺授权目录
+
+`workflow_platform.shop_authorization_profile` 是多店运行身份的唯一目录：
+
+- 保存官方 Shop ID、Shop Code、店名、区域、Shop Cipher、Token 密文名称和
+  授权范围；不保存 access token 或 refresh token 明文。
+- Token 来源区分区域主 Token 与 `shop-token-<region>-<shop_id>` 店铺 Token。
+- 原新加坡单店保留 `is_primary_shop=true`，继续服务单店经营采集；新店加入同
+  一目录，不修改经营指标和财务口径。
+- `runtime_profile_status` 区分 `identity_verified`、`profile_pending`、`ready`。
+  只有原规则已明确币种和仓库的店铺进入 `ready`；缺少仓库时保存 TikTok 官方
+  候选，不自动猜测。
+- 官方仓库候选来自 TikTok Shop `/logistics/202309/warehouses`，只保留启用的
+  `SALES_WAREHOUSE`，并记录候选 ID、名称、类型、默认标记和子类型。
+- 上架规划通过 `--registry` 或 Capability Agent 读取实时 `ready` 档案；
+  缺省仓库的店铺返回 `runtime_store_profile_pending`，不会串店或套用其他店仓。
+- 实际 API 调用由 `resolveAuthorizedShopProfile` 把 Shop Code 解析为对应
+  Shop Cipher 和 Token 来源；401 最多强制刷新一次。
+
+运维命令：
+
+```text
+npm run shops:sync
+npm run shops:status
+npm run tool-workflows -- plan-listing --input=<xlsx> --registry
+```
+
 ## 持久化与单次写回
 
 - `workflow_platform.request/approval/request_event` 保存不可变请求绑定、一次审批

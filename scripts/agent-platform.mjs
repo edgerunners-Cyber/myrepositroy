@@ -45,8 +45,12 @@ import {
   TikTokControlPlaneAuthorizer,
 } from '../workflow-platform/tiktok-control-plane-authorizer.mjs';
 import {
+  authorizedStoreRuntimeProfiles,
+  resolveAuthorizedShopProfile,
+} from '../workflow-platform/shop-authorization-registry.mjs';
+import {
   getAppCredentials,
-  getValidToken,
+  getValidTokenForAccount,
 } from './token-manager.mjs';
 
 const [command = 'status', ...rawArguments] = process.argv.slice(2);
@@ -88,7 +92,7 @@ function optimizationClientFor(pool) {
   const profiles = new Map();
   const broker = {
     async getAccessToken({ accountId }) {
-      const result = await getValidToken(accountId);
+      const result = await getValidTokenForAccount(accountId);
       return {
         accessToken: result.token.access_token,
         expiresAtMs: Date.parse(result.expiresAtUtc),
@@ -98,7 +102,9 @@ function optimizationClientFor(pool) {
       };
     },
     async handleUnauthorized({ accountId }) {
-      const result = await getValidToken(accountId, { force: true });
+      const result = await getValidTokenForAccount(accountId, {
+        force: true,
+      });
       return {
         accessToken: result.token.access_token,
         expiresAtMs: Date.parse(result.expiresAtUtc),
@@ -113,19 +119,8 @@ function optimizationClientFor(pool) {
     appCredentialProvider: async () => getAppCredentials(),
     storeProfileResolver: async ({ storeCode }) => {
       if (profiles.has(storeCode)) return profiles.get(storeCode);
-      const row = (await pool.query(
-        `SELECT shop_code, region, shop_cipher
-           FROM meta.authorized_shop
-          WHERE shop_code = $1 AND authorized = true
-            AND region IN ('MY', 'SG')`,
-        [storeCode],
-      )).rows[0];
-      if (!row) return null;
-      const profile = {
-        provider: 'tiktok_shop',
-        accountId: row.region,
-        shopCipher: row.shop_cipher,
-      };
+      const profile = await resolveAuthorizedShopProfile(pool, storeCode);
+      if (!profile) return null;
       profiles.set(storeCode, profile);
       return profile;
     },
@@ -192,9 +187,21 @@ function handlersForCapability(capability, pool) {
     })[capability];
   }
   if (capability.startsWith('workflow.')) {
+    const externalRuntime = async (command, options) => {
+      const runtimeProfiles = command === 'listing.plan'
+        ? await authorizedStoreRuntimeProfiles(pool)
+        : null;
+      return runExternalWorkflow(command, {
+        ...options,
+        options: {
+          ...(options?.options ?? {}),
+          ...(runtimeProfiles ? { runtime_profiles: runtimeProfiles } : {}),
+        },
+      });
+    };
     return {
       [capability]: createDefaultCapabilityHandlers({
-        externalRuntime: runExternalWorkflow,
+        externalRuntime,
       })[capability],
     }[capability];
   }

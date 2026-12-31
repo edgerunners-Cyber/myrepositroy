@@ -103,7 +103,7 @@
 - 固定执行器覆盖草稿、编辑、价格、库存、提交/激活、停用；图片上传、删除、TAP 回读
   仍 blocked，真实外部写入 0。
 - 命令仅开放 `status|create|submit|approve|sku-status`；控制面每分钟巡检可过期
-  凭证，TikTok Shop MY/SG 与 Boostware 当前健康，临近到期自动续期。
+  凭证；15 个授权身份全健康，目录 15 店：12 ready、3 店待选仓，自动续期。
 - DEC-0023：链接优化接官方标题/描述建议、SEO 和诊断；外部爆款只复刻结构/关键词，
   用本品事实重写。最终仅允许 `title|description|search_terms` 的 LISTING 写入，
   一人审批；SG 四只读接口实测 200，审核 Worker 已进分钟任务，Webhook 37 已验签接入。

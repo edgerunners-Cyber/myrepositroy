@@ -300,6 +300,18 @@ export async function getValidToken(region, options = {}) {
   }
 }
 
+export async function getValidTokenForAccount(accountId, options = {}) {
+  const value = String(accountId || '');
+  const scoped = /^(MY|SG):(\d{6,30})$/.exec(value);
+  if (scoped) {
+    return getValidToken(scoped[1], {
+      ...options,
+      shopId: scoped[2],
+    });
+  }
+  return getValidToken(value, options);
+}
+
 export function configuredTokenRegions() {
   const regions = new Set();
   for (const name of fs.readdirSync(secretRoot)) {
@@ -309,8 +321,7 @@ export function configuredTokenRegions() {
   return ['MY', 'SG'].filter((region) => regions.has(region));
 }
 
-export async function watchConfiguredShopTokens() {
-  const results = [];
+export function configuredTokenIdentities() {
   const configured = [];
   for (const region of configuredTokenRegions()) {
     configured.push({ region, shopId: null });
@@ -321,7 +332,12 @@ export async function watchConfiguredShopTokens() {
       if (match) configured.push({ region, shopId: match[1] });
     }
   }
-  for (const { region, shopId } of configured) {
+  return configured;
+}
+
+export async function watchConfiguredShopTokens() {
+  const results = [];
+  for (const { region, shopId } of configuredTokenIdentities()) {
     try {
       const result = await getValidToken(region, { shopId });
       results.push({
