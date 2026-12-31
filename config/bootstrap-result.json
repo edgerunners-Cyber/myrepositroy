@@ -1,19 +1,19 @@
 {
   "credentialsProtected": true,
-  "authorizationCodeCount": 2,
+  "authorizationCodeCount": 1,
   "results": [
     {
       "region": "SG",
       "exchanged": true,
       "shops": [
         {
-          "id": "8669313686409873301",
-          "name": "WearNWalk",
+          "id": "8647201442757051463",
+          "name": "Jiule Jewelry SG",
           "region": "SG"
         }
       ],
       "credentialNames": [
-        "shop-token-sg-8669313686409873301"
+        "shop-token-sg-8647201442757051463"
       ],
       "pendingCredentialName": null,
       "shopLookupError": null,
@@ -22,92 +22,38 @@
       "openIdPresent": true,
       "sellerNamePresent": true,
       "grantedScopes": [
-        "seller.account_health.read",
-        "seller.account_health.write",
-        "seller.finance.info",
-        "seller.product.delete",
-        "seller.return_refund.basic",
-        "seller.shoppable.carousel",
-        "seller.logistics",
-        "seller.global_product.image_trans_task",
-        "seller.promotion.info",
-        "data.bestselling.public.read",
-        "seller.fulfillment.basic",
-        "seller.global_product.delete",
-        "seller.global_product.info",
-        "seller.product.write",
-        "seller.delivery.status.write",
-        "seller.growth.read",
-        "seller.order.info",
-        "seller.redeem_info.write",
-        "seller.fulfillment.package.write",
-        "data.shop_analytics.public.read",
-        "seller.shop_decoration.read",
-        "seller.shop_decoration.write",
-        "seller.promotion.write",
         "serller.product.optimize",
-        "seller.invoice.write",
-        "seller.product.basic",
-        "seller.global_product.category.info",
-        "seller.global_product.write",
-        "seller.shop.info",
-        "seller.authorization.info",
-        "seller.growth.write",
-        "seller.official_messages.read"
-      ]
-    },
-    {
-      "region": "SG",
-      "exchanged": true,
-      "shops": [
-        {
-          "id": "8647030893313557642",
-          "name": "Global Edit Lab",
-          "region": "SG"
-        }
-      ],
-      "credentialNames": [
-        "shop-token-sg-8647030893313557642"
-      ],
-      "pendingCredentialName": null,
-      "shopLookupError": null,
-      "accessTokenPresent": true,
-      "refreshTokenPresent": true,
-      "openIdPresent": true,
-      "sellerNamePresent": true,
-      "grantedScopes": [
-        "seller.global_product.category.info",
-        "seller.authorization.info",
+        "seller.redeem_info.write",
+        "seller.shop_decoration.read",
+        "seller.delivery.status.write",
         "seller.global_product.image_trans_task",
-        "seller.account_health.write",
-        "seller.invoice.write",
-        "seller.fulfillment.basic",
-        "seller.product.write",
-        "data.bestselling.public.read",
-        "seller.shoppable.carousel",
-        "seller.shop_decoration.write",
-        "seller.finance.info",
-        "seller.global_product.write",
-        "seller.promotion.info",
         "seller.growth.read",
         "seller.logistics",
-        "seller.promotion.write",
-        "seller.shop_decoration.read",
+        "seller.shoppable.carousel",
+        "seller.shop_decoration.write",
+        "seller.global_product.category.info",
+        "seller.product.write",
+        "seller.promotion.info",
+        "seller.account_health.write",
+        "seller.order.info",
+        "seller.finance.info",
+        "seller.return_refund.basic",
+        "seller.authorization.info",
+        "data.bestselling.public.read",
         "seller.product.basic",
-        "seller.global_product.info",
-        "seller.product.delete",
-        "serller.product.optimize",
-        "data.shop_analytics.public.read",
-        "seller.account_health.read",
+        "seller.official_messages.read",
+        "seller.fulfillment.basic",
         "seller.shop.info",
         "seller.fulfillment.package.write",
-        "seller.return_refund.basic",
-        "seller.redeem_info.write",
-        "seller.order.info",
+        "seller.product.delete",
+        "seller.account_health.read",
+        "seller.invoice.write",
         "seller.global_product.delete",
-        "seller.delivery.status.write",
-        "seller.growth.write",
-        "seller.official_messages.read"
+        "seller.global_product.info",
+        "seller.global_product.write",
+        "seller.promotion.write",
+        "data.shop_analytics.public.read",
+        "seller.growth.write"
       ]
     }
   ]
