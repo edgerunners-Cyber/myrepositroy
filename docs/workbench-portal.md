@@ -1,0 +1,149 @@
+# 多用户运营工作台
+
+更新时间：2026-12-31
+
+## 目标
+
+在工作流工厂和任务队列之上提供一个人人可登录、按指令执行、任意活跃成员一人
+批准关键节点的业务入口。工作台属于应用层，不绑定具体部署方式；后续可以放在
+公司内网、VPN 后或云端，只需要提供 PostgreSQL、凭据库和 HTTPS 入口。
+
+## 第一阶段范围
+
+- 复用 `workflow_platform.member`，新增独立 `workbench` schema。
+- 登录名与密码、一次性成员邀请、HttpOnly 会话 Cookie、每会话 CSRF Token。
+- 任意 active member 可查看工作台、日报、任务和待审批项，并一人批准关键节点。
+- 上传中心：TAP 支持 CSV、XLSX、XLSM、JSON；输入被规范化为原 TAP 规则桥要求
+  的 pids，继续走现有 `tap.plan`、标准请求、审批和 Worker。
+- 上架第一版支持 ZIP 包安全校验；真正创建图片上传和草稿请求的规则链仍需第二阶段
+  接入，当前会明确返回 `LISTING_PACKAGE_INTAKE_NOT_ENABLED`，不伪装成功。
+- 日报页面直接下载 Word 和 PDF；原始 Markdown/JSON 不作为成员的主要入口。
+- `owner` 专属维护页读取 Git 版本、迁移、控制面健康、采集、维护、Parquet 和备份
+  状态，不提供任意命令执行。
+
+## 身份与安全
+
+- 密码使用 Node 内建 `scrypt`，数据库中只存哈希、盐和参数。
+- 会话 Token、CSRF Token 和邀请 Token 在数据库中只存 SHA-256。
+- 会话 Cookie：`HttpOnly`、`SameSite=Strict`，HTTPS 入口下增加 `Secure`。
+- CSRF Token 通过同站 Cookie 恢复页面刷新，但写请求还必须携带
+  `X-CSRF-Token`。
+- 所有写请求检查 Host、Origin 和当前会话 CSRF。
+- 登录连续失败 5 次锁定 15 分钟；最后一名 active owner 不能停用。
+- 审计事件只追加，不存密码、Token 或原始敏感载荷。
+- 工作流 DTO 不返回 `payload`、`plan`、`result`；店铺 DTO 不返回 cipher、Token
+  密文名称或授权 scope。
+
+## 页面与接口
+
+页面：
+
+- `/`：登录、个人总览、待审批摘要、最新日报。
+- `/invite?token=...`：一次性成员邀请，成员自行设置密码。
+- 上传中心：选择工具、上传表格、查看批次与逐行结果。
+- 审批页：关键节点和异常，任意活跃成员一人批准。
+- 任务页：队列状态和错误码，不展示原始载荷。
+- 日报页：Word/PDF 下载。
+- 维护页：仅 `owner` 可见，只读状态。
+
+主要 API：
+
+```text
+POST /api/session/login
+GET  /api/session
+POST /api/session/logout
+GET  /api/overview
+GET  /api/approvals
+POST /api/approvals/:requestId/approve
+GET  /api/tasks
+POST /api/uploads
+GET  /api/uploads/:batchId
+GET  /api/reports
+GET  /api/reports/files/:fileName
+GET  /api/admin/maintenance
+GET  /api/admin/members
+POST /api/admin/invites
+POST /api/invites/:token/accept
+```
+
+## 运行
+
+首次在本机激活管理员：
+
+```powershell
+npm run workbench:bootstrap-owner
+```
+
+脚本使用隐藏输入读取密码，不再把密码放进命令行参数。
+
+本地启动：
+
+```powershell
+npm run workbench:start
+```
+
+默认只绑定 `127.0.0.1:3211`。这是应用层默认安全边界，不等于最终部署方案。
+
+部署方案确定后可通过环境变量接入：
+
+```text
+WORKBENCH_HOST
+WORKBENCH_PORT
+WORKBENCH_PUBLIC_ORIGIN
+WORKBENCH_ALLOWED_HOSTS
+WORKBENCH_TRUST_PROXY
+WORKBENCH_COOKIE_SECURE
+```
+
+如果绑定非回环地址，但未配置公开 Origin 或允许 Host，服务会拒绝启动。不要直接
+把 HTTP 端口暴露到公网；正式入口应使用 HTTPS 反向代理或受控内网/VPN。
+
+## 上传规则
+
+TAP 表格：
+
+- 必需列：`Shop Code` / `shop_code`、`Product ID` / `product_id`。
+- 可选列：`Record ID` / `record_id`、`Campaign ID` / `campaign_id`。
+- 佣金率使用基点整数，`100 = 1%`，范围 `100-10000`。
+- 默认直接解析并创建标准请求；最终需要审批的异常继续进入全局审批页。
+- 原文件分块加密保存，数据库保存文件哈希、上传者、批次和行级结果。
+- 相同文件可重复上传，但每次都会重新经过规则校验和幂等键判断。
+
+上架规则包：
+
+- 第一阶段只接受 ZIP 并做路径穿越、条目数、解压大小和唯一工作表校验。
+- 第二阶段接入现有 `listing.plan`、图片上传、resume 和草稿请求链后，才把状态
+  改成已排队；在此之前不产生假成功。
+
+## 升级与维护边界
+
+当前维护页只读展示：
+
+- Git HEAD、分支和最近提交。
+- 数据库迁移数量和最近迁移。
+- `ControlPlaneHealth` 快照。
+- 最近采集、维护、Parquet 发布和备份健康。
+
+当前没有把浏览器按钮接成任意 shell。正式升级必须由唯一控制机执行固定流水线：
+
+```text
+读取已批准版本
+→ git fetch 并校验允许的提交
+→ 安装/构建
+→ 备份
+→ 数据库迁移
+→ 重启 Worker/门户
+→ 健康检查
+→ 失败自动回滚
+```
+
+上述升级执行器应在部署形态确定后绑定到唯一控制机或云端发布任务；其他电脑只
+能提交维护指令、查看状态和参与一人审批。
+
+## 验证
+
+```powershell
+npm run workbench:start
+npm run verify:release
+node --test tests/workbench-auth.test.mjs tests/workbench-read.test.mjs tests/workbench-upload.test.mjs tests/workbench-http.test.mjs
+```

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>TikTok Shop 运营工作台</title>
+  <link rel="stylesheet" href="/assets/workbench/styles.css">
+  <script src="/assets/workbench/app.js" defer></script>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <main id="login-view" class="login-shell">
+    <section class="login-card">
+      <div class="brand-mark" aria-hidden="true">TS</div>
+      <p class="eyebrow">TikTok Shop Data Platform</p>
+      <h1>运营工作台</h1>
+      <p class="lead">统一处理日报、表格任务、关键节点审批和系统维护状态。</p>
+      <form id="login-form" class="stack">
+        <label>
+          <span>登录名</span>
+          <input id="login-name" name="loginName" type="text" autocomplete="username" required maxlength="80">
+        </label>
+        <label>
+          <span>密码</span>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+        </label>
+        <button class="button primary wide" type="submit">登录工作台</button>
+      </form>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+      <p class="fine-print">登录后会按成员身份展示任务、审批、日报与维护入口。当前不锁云端部署，页面可接后续内网或云端入口。</p>
+    </section>
+  </main>
+
+  <main id="invite-view" class="login-shell" hidden>
+    <section class="login-card">
+      <div class="brand-mark" aria-hidden="true">TS</div>
+      <p class="eyebrow">Member Invite</p>
+      <h1>加入运营工作台</h1>
+      <p class="lead">设置个人密码后即可使用分配给你的工作台入口。邀请只能使用一次。</p>
+      <form id="invite-form" class="stack">
+        <label>
+          <span>设置密码（至少 12 位）</span>
+          <input id="invite-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+        </label>
+        <label>
+          <span>再次输入密码</span>
+          <input id="invite-password-confirm" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+        </label>
+        <button id="invite-submit" class="button primary wide" type="submit">设置密码并激活账号</button>
+      </form>
+      <p id="invite-error" class="form-error" role="alert" hidden></p>
+      <p class="fine-print">密码不能包含登录名。连续输错 5 次会临时锁定 15 分钟。</p>
+    </section>
+  </main>
+
+  <div id="app-view" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark small" aria-hidden="true">TS</span>
+        <div>
+          <strong>TikTok Shop 运营工作台</strong>
+          <span id="environment-label" class="subline">统一任务入口</span>
+        </div>
+      </div>
+      <div class="user-menu">
+        <div class="user-copy">
+          <strong id="member-name">—</strong>
+          <span id="member-role" class="subline">—</span>
+        </div>
+        <button id="logout-button" class="button ghost" type="button">退出</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="主导航">
+        <nav class="nav-list">
+          <button class="nav-item active" type="button" data-view="overview">总览</button>
+          <button class="nav-item" type="button" data-view="upload">上传工具</button>
+          <button class="nav-item" type="button" data-view="approvals">待审批 <span id="approval-badge" class="badge" hidden>0</span></button>
+          <button class="nav-item" type="button" data-view="tasks">任务</button>
+          <button class="nav-item" type="button" data-view="reports">日报文件</button>
+          <button id="admin-nav" class="nav-item" type="button" data-view="admin" hidden>系统维护</button>
+        </nav>
+        <div class="sidebar-note">
+          <strong>审批规则</strong>
+          <p>关键节点与异常任意活跃成员一人批准即可，普通任务直接排队。</p>
+        </div>
+      </aside>
+
+      <div class="content">
+        <section id="view-overview" class="view active" aria-labelledby="overview-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Workbench</p>
+              <h2 id="overview-title">今日总览</h2>
+            </div>
+            <button id="refresh-button" class="button ghost" type="button">刷新</button>
+          </div>
+          <div id="metric-grid" class="metric-grid"></div>
+          <div class="panel-grid">
+            <article class="panel span-2">
+              <div class="panel-head">
+                <h3>店铺接入状态</h3>
+                <span id="store-summary" class="pill">—</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>地区</th>
+                      <th>店铺</th>
+                      <th>Shop Code</th>
+                      <th>授权</th>
+                      <th>运行档案</th>
+                      <th>核心数据</th>
+                    </tr>
+                  </thead>
+                  <tbody id="store-body"></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="panel-head">
+                <h3>待处理</h3>
+                <button class="text-button" type="button" data-jump="approvals">全部审批</button>
+              </div>
+              <div id="overview-approvals" class="compact-list"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-head">
+                <h3>最新日报</h3>
+                <button class="text-button" type="button" data-jump="reports">全部文件</button>
+              </div>
+              <div id="overview-report" class="report-highlight"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="view-upload" class="view" aria-labelledby="upload-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Table Intake</p>
+              <h2 id="upload-title">上传表格执行工具</h2>
+            </div>
+          </div>
+          <div class="panel-grid">
+            <article class="panel upload-panel">
+              <form id="upload-form" class="stack" enctype="multipart/form-data">
+                <label>
+                  <span>选择工具</span>
+                  <select id="workflow-code" name="workflowCode">
+                    <option value="tap_link_export">TAP 佣金链接生成</option>
+                    <option value="auto_listing">商品自动上架（规则包）</option>
+                  </select>
+                </label>
+
+                <div id="tap-options">
+                  <label>
+                    <span>佣金率（基点，100 = 1%）</span>
+                    <input id="commission-rate" name="rate" type="number" min="100" max="10000" step="1" value="1000">
+                  </label>
+                </div>
+
+                <label>
+                  <span id="file-label">TAP 需求表（CSV / XLSX / JSON）</span>
+                  <input id="upload-file" name="file" type="file" accept=".csv,.xlsx,.xlsm,.json,.zip" required>
+                </label>
+
+                <label class="check-line">
+                  <input id="execute-now" name="execute" type="checkbox" checked>
+                  <span>解析通过后直接提交现有队列；关键节点或异常自动进入审批</span>
+                </label>
+
+                <button id="upload-submit" class="button primary" type="submit">上传并解析</button>
+              </form>
+              <div id="upload-result" class="result-box" hidden></div>
+            </article>
+
+            <article class="panel guide-panel">
+              <h3>表格要求</h3>
+              <div id="tap-guide" class="guide-block">
+                <h4>TAP 佣金链接</h4>
+                <p>CSV、XLSX 或 JSON 至少包含以下列：</p>
+                <ul>
+                  <li><code>Shop Code</code> 或 <code>shop_code</code></li>
+                  <li><code>Product ID</code> 或 <code>product_id</code></li>
+                  <li>可选：<code>Campaign ID</code> 或 <code>campaign_id</code></li>
+                </ul>
+                <p>规则继续由原 TAP 工作流生成精确计划，工作台只负责上传、校验、归属和排队。</p>
+              </div>
+              <div id="listing-guide" class="guide-block" hidden>
+                <h4>商品自动上架</h4>
+                <p>规则包使用 ZIP，包含原上架 Excel 与文案清单 JSON。上传后先安全校验，再进入现有上架规则链。</p>
+                <p>原规则、图片处理和上架字段不会被工作台改写。</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="view-approvals" class="view" aria-labelledby="approvals-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">One-Person Approval</p>
+              <h2 id="approvals-title">关键节点与异常</h2>
+            </div>
+            <button class="button ghost" type="button" data-refresh="approvals">刷新</button>
+          </div>
+          <article class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>工具</th>
+                    <th>节点</th>
+                    <th>店铺</th>
+                    <th>风险</th>
+                    <th>发起人</th>
+                    <th>提交时间</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="approval-body"></tbody>
+              </table>
+            </div>
+            <p id="approval-empty" class="empty" hidden>当前没有待审批项。</p>
+          </article>
+        </section>
+
+        <section id="view-tasks" class="view" aria-labelledby="tasks-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Execution</p>
+              <h2 id="tasks-title">任务队列</h2>
+            </div>
+            <button class="button ghost" type="button" data-refresh="tasks">刷新</button>
+          </div>
+          <article class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>工具</th>
+                    <th>节点</th>
+                    <th>店铺</th>
+                    <th>状态</th>
+                    <th>发起人</th>
+                    <th>更新时间</th>
+                    <th>结果</th>
+                  </tr>
+                </thead>
+                <tbody id="task-body"></tbody>
+              </table>
+            </div>
+            <p id="task-empty" class="empty" hidden>当前没有任务记录。</p>
+          </article>
+        </section>
+
+        <section id="view-reports" class="view" aria-labelledby="reports-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Daily Brief</p>
+              <h2 id="reports-title">日报文件</h2>
+            </div>
+            <button class="button ghost" type="button" data-refresh="reports">刷新</button>
+          </div>
+          <div id="report-list" class="report-grid"></div>
+        </section>
+
+        <section id="view-admin" class="view" aria-labelledby="admin-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Owner Control</p>
+              <h2 id="admin-title">系统维护</h2>
+            </div>
+            <button class="button ghost" type="button" data-refresh="admin">刷新</button>
+          </div>
+          <div class="panel-grid">
+            <article class="panel">
+              <div class="panel-head">
+                <h3>当前版本</h3>
+                <span id="release-health" class="pill">读取中</span>
+              </div>
+              <dl id="release-details" class="detail-list"></dl>
+            </article>
+            <article class="panel span-2">
+              <div class="panel-head">
+                <h3>运行与维护状态</h3>
+              </div>
+              <div id="maintenance-grid" class="maintenance-grid"></div>
+            </article>
+            <article class="panel span-3">
+              <div class="panel-head">
+                <h3>成员与邀请</h3>
+                <button id="create-invite-button" class="button primary small" type="button">生成成员邀请</button>
+              </div>
+              <div id="invite-result" class="invite-box" hidden></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>姓名</th>
+                      <th>登录名</th>
+                      <th>角色</th>
+                      <th>状态</th>
+                      <th>最近登录</th>
+                    </tr>
+                  </thead>
+                  <tbody id="member-body"></tbody>
+                </table>
+              </div>
+              <p class="fine-print">升级与数据迁移只允许由唯一控制机执行。此页面仅展示版本、健康、同步、备份和发布状态，不开放任意命令。</p>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

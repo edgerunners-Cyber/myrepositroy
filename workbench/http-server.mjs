@@ -1,0 +1,832 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+import { projectRoot as defaultProjectRoot } from '../lib/runtime.mjs';
+import {
+  SESSION_COOKIE_NAME,
+  WorkbenchAuthError,
+  WorkbenchAuthService,
+} from './auth-service.mjs';
+import {
+  WorkbenchReadError,
+  WorkbenchReadService,
+} from './read-service.mjs';
+import {
+  WorkbenchUploadService,
+  WorkbenchUploadValidationError,
+  WORKBENCH_UPLOAD_LIMITS,
+} from './upload-service.mjs';
+import { WorkflowRequestService } from '../workflow-platform/service.mjs';
+
+const CSRF_COOKIE_NAME = 'tiktok_workbench_csrf';
+const DEFAULT_PORT = 3211;
+const MAX_JSON_BYTES = 64 * 1024;
+const MAX_MULTIPART_BYTES =
+  WORKBENCH_UPLOAD_LIMITS.maxUploadBytes + 2 * 1024 * 1024;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ASSET_TYPES = Object.freeze({
+  'app.js': 'text/javascript; charset=utf-8',
+  'styles.css': 'text/css; charset=utf-8',
+});
+const SECURITY_HEADERS = Object.freeze({
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+  ].join('; '),
+});
+
+export class WorkbenchHttpError extends Error {
+  constructor(code, httpStatus, message = code) {
+    super(message);
+    this.name = 'WorkbenchHttpError';
+    this.code = code;
+    this.httpStatus = httpStatus;
+  }
+}
+
+function normalizeOrigin(value) {
+  if (!value) return null;
+  const parsed = new URL(String(value));
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error('WORKBENCH_PUBLIC_ORIGIN must use http or https');
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error('WORKBENCH_PUBLIC_ORIGIN must not include credentials or a path');
+  }
+  return parsed.origin;
+}
+
+function hostWithoutPort(hostHeader) {
+  const value = String(hostHeader ?? '').trim().toLowerCase();
+  if (!value) return '';
+  if (value.startsWith('[')) {
+    const end = value.indexOf(']');
+    return end >= 0 ? value.slice(0, end + 1) : value;
+  }
+  return value.split(':')[0];
+}
+
+function isLoopbackHostname(hostname) {
+  return ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(hostname);
+}
+
+function publicMember(member) {
+  return {
+    memberId: String(member.memberId ?? member.member_id),
+    loginName: member.loginName ?? member.login_name ?? null,
+    displayName: String(member.displayName ?? member.display_name),
+    role: String(member.memberRole ?? member.member_role),
+    active: member.active === true,
+    mustChangePassword:
+      member.mustChangePassword === true
+      || member.must_change_password === true,
+  };
+}
+
+function parseCookies(header) {
+  const cookies = new Map();
+  for (const chunk of String(header ?? '').split(';')) {
+    const index = chunk.indexOf('=');
+    if (index <= 0) continue;
+    const name = chunk.slice(0, index).trim();
+    const rawValue = chunk.slice(index + 1).trim();
+    let value = rawValue;
+    try {
+      value = decodeURIComponent(rawValue);
+    } catch {
+      value = rawValue;
+    }
+    if (name) cookies.set(name, decodeURIComponent(value));
+  }
+  return cookies;
+}
+
+function appendCookie(response, cookie) {
+  const existing = response.getHeader('Set-Cookie');
+  const values = existing === undefined
+    ? []
+    : Array.isArray(existing)
+      ? existing
+      : [String(existing)];
+  values.push(cookie);
+  response.setHeader('Set-Cookie', values);
+}
+
+function cookieAttributes({
+  httpOnly,
+  secure,
+  maxAgeSeconds,
+}) {
+  return [
+    'Path=/',
+    'SameSite=Strict',
+    `Max-Age=${Math.max(0, Math.floor(maxAgeSeconds))}`,
+    httpOnly ? 'HttpOnly' : null,
+    secure ? 'Secure' : null,
+  ].filter(Boolean).join('; ');
+}
+
+function setSessionCookies(
+  response,
+  session,
+  { secureCookies },
+) {
+  const remaining = Math.max(
+    0,
+    (Date.parse(session.expiresAt) - Date.now()) / 1000,
+  );
+  appendCookie(
+    response,
+    `${SESSION_COOKIE_NAME}=${session.sessionToken}; ${cookieAttributes({
+      httpOnly: true,
+      secure: secureCookies,
+      maxAgeSeconds: remaining,
+    })}`,
+  );
+  appendCookie(
+    response,
+    `${CSRF_COOKIE_NAME}=${session.csrfToken}; ${cookieAttributes({
+      httpOnly: false,
+      secure: secureCookies,
+      maxAgeSeconds: remaining,
+    })}`,
+  );
+}
+
+function clearSessionCookies(response, { secureCookies }) {
+  for (const [name, httpOnly] of [
+    [SESSION_COOKIE_NAME, true],
+    [CSRF_COOKIE_NAME, false],
+  ]) {
+    appendCookie(
+      response,
+      `${name}=; ${cookieAttributes({
+        httpOnly,
+        secure: secureCookies,
+        maxAgeSeconds: 0,
+      })}`,
+    );
+  }
+}
+
+function sendJson(response, status, document) {
+  const bytes = Buffer.from(`${JSON.stringify(document)}\n`, 'utf8');
+  response.writeHead(status, {
+    ...SECURITY_HEADERS,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': bytes.length,
+  });
+  response.end(bytes);
+}
+
+function sendBytes(response, status, bytes, contentType) {
+  response.writeHead(status, {
+    ...SECURITY_HEADERS,
+    'Content-Type': contentType,
+    'Content-Length': bytes.length,
+  });
+  response.end(bytes);
+}
+
+async function readBody(request, maximumBytes) {
+  const declared = Number(request.headers['content-length']);
+  if (Number.isFinite(declared) && declared > maximumBytes) {
+    throw new WorkbenchHttpError(
+      'WORKBENCH_REQUEST_TOO_LARGE',
+      413,
+      'Request body is too large',
+    );
+  }
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of request) {
+    const bytes = Buffer.from(chunk);
+    total += bytes.length;
+    if (total > maximumBytes) {
+      throw new WorkbenchHttpError(
+        'WORKBENCH_REQUEST_TOO_LARGE',
+        413,
+        'Request body is too large',
+      );
+    }
+    chunks.push(bytes);
+  }
+  return Buffer.concat(chunks, total);
+}
+
+async function readJson(request) {
+  const bytes = await readBody(request, MAX_JSON_BYTES);
+  if (bytes.length === 0) return {};
+  let document;
+  try {
+    document = JSON.parse(bytes.toString('utf8'));
+  } catch {
+    throw new WorkbenchHttpError(
+      'WORKBENCH_JSON_INVALID',
+      400,
+      'Request JSON is invalid',
+    );
+  }
+  if (
+    document === null
+    || typeof document !== 'object'
+    || Array.isArray(document)
+  ) {
+    throw new WorkbenchHttpError(
+      'WORKBENCH_JSON_INVALID',
+      400,
+      'Request JSON must be an object',
+    );
+  }
+  return document;
+}
+
+async function readFormData(request) {
+  const contentType = String(request.headers['content-type'] ?? '');
+  if (!contentType.toLowerCase().startsWith('multipart/form-data;')) {
+    throw new WorkbenchHttpError(
+      'WORKBENCH_MULTIPART_REQUIRED',
+      415,
+      'Upload requires multipart/form-data',
+    );
+  }
+  const bytes = await readBody(request, MAX_MULTIPART_BYTES);
+  let form;
+  try {
+    form = await new Response(bytes, {
+      headers: { 'Content-Type': contentType },
+    }).formData();
+  } catch {
+    throw new WorkbenchHttpError(
+      'WORKBENCH_MULTIPART_INVALID',
+      400,
+      'Multipart body is invalid',
+    );
+  }
+  return form;
+}
+
+function checkedMember(member) {
+  if (!member || !UUID.test(String(member.memberId ?? ''))) {
+    throw new WorkbenchAuthError(
+      'WORKBENCH_SESSION_INVALID',
+      401,
+      'Session is invalid or expired',
+    );
+  }
+  return member;
+}
+
+function shapedReport(report) {
+  if (!report) return null;
+  return {
+    businessDate: report.businessDate,
+    complete: report.complete === true,
+    updatedAt: report.updatedAt ?? null,
+    docxBytes: report.docx?.bytes ?? null,
+    pdfBytes: report.pdf?.bytes ?? null,
+    docxUrl: report.docx?.fileName
+      ? `/api/reports/files/${encodeURIComponent(report.docx.fileName)}`
+      : null,
+    pdfUrl: report.pdf?.fileName
+      ? `/api/reports/files/${encodeURIComponent(report.pdf.fileName)}`
+      : null,
+  };
+}
+
+function shapedOverview(overview, approvals) {
+  return {
+    generatedAt: overview.generatedAt,
+    counts: {
+      authorizedStores: overview.counts?.shopCount ?? 0,
+      taskCount: overview.counts?.taskCount ?? 0,
+      awaitingApprovals: overview.counts?.awaitingApproval ?? 0,
+      queuedTasks: overview.counts?.queued ?? 0,
+      runningTasks: overview.counts?.running ?? 0,
+      succeededTasks: overview.counts?.succeeded ?? 0,
+      blockedTasks: overview.counts?.blocked ?? 0,
+      outcomeUnknownTasks: overview.counts?.outcomeUnknown ?? 0,
+    },
+    stores: overview.shops ?? [],
+    recentApprovals: (approvals?.approvals ?? []).slice(0, 6),
+    latestReport: shapedReport(overview.latestReport),
+    recentReports: (overview.reports ?? []).map(shapedReport),
+  };
+}
+
+async function uploadBatchDetails(pool, member, batchId) {
+  if (!UUID.test(String(batchId ?? ''))) {
+    throw new WorkbenchHttpError(
+      'WORKBENCH_UPLOAD_BATCH_ID_INVALID',
+      400,
+      'Upload batch id invalid',
+    );
+  }
+  const batchResult = await pool.query(
+    `SELECT batch_id::text, actor_member_id::text, workflow_code,
+            source_filename, mime_type, byte_size::text, file_sha256,
+            status, summary, error_code, created_at, updated_at, completed_at
+       FROM workbench.upload_batch
+      WHERE batch_id = $1
+        AND (actor_member_id = $2 OR $3 = true)`,
+    [batchId, member.memberId, member.memberRole === 'owner'],
+  );
+  const batch = batchResult.rows?.[0];
+  if (!batch) {
+    throw new WorkbenchHttpError(
+      'WORKBENCH_UPLOAD_BATCH_NOT_FOUND',
+      404,
+      'Upload batch not found',
+    );
+  }
+  const rows = (await pool.query(
+    `SELECT row_number, shop_code, status, request_id::text,
+            error_code, detail
+       FROM workbench.upload_row_result
+      WHERE batch_id = $1
+      ORDER BY row_number
+      LIMIT 200`,
+    [batchId],
+  )).rows ?? [];
+  return {
+    batchId: batch.batch_id,
+    actorMemberId: batch.actor_member_id,
+    workflowCode: batch.workflow_code,
+    sourceFilename: batch.source_filename,
+    mimeType: batch.mime_type,
+    byteSize: Number(batch.byte_size),
+    fileSha256: batch.file_sha256,
+    status: batch.status,
+    summary: batch.summary,
+    errorCode: batch.error_code,
+    createdAt: new Date(batch.created_at).toISOString(),
+    updatedAt: new Date(batch.updated_at).toISOString(),
+    completedAt: batch.completed_at
+      ? new Date(batch.completed_at).toISOString()
+      : null,
+    rows,
+  };
+}
+
+export function createWorkbenchHttpServer({
+  auth = null,
+  read = null,
+  upload = null,
+  workflowService = null,
+  pool = null,
+  projectRoot = defaultProjectRoot,
+  reportsRoot = null,
+  bindHost = '127.0.0.1',
+  publicOrigin = null,
+  allowedHosts = [],
+  secureCookies = null,
+  trustProxy = false,
+} = {}) {
+  if (!auth || typeof auth.login !== 'function') {
+    throw new Error('Workbench HTTP server requires authentication service');
+  }
+  if (!read || typeof read.getOverview !== 'function') {
+    throw new Error('Workbench HTTP server requires read service');
+  }
+  if (!upload || typeof upload.upload !== 'function') {
+    throw new Error('Workbench HTTP server requires upload service');
+  }
+  const root = path.resolve(projectRoot);
+  const webRoot = path.join(root, 'web', 'workbench');
+  const indexFile = path.join(webRoot, 'index.html');
+  const normalizedOrigin = normalizeOrigin(publicOrigin);
+  const allowedHostSet = new Set(
+    (Array.isArray(allowedHosts) ? allowedHosts : [])
+      .map((value) => String(value).trim().toLowerCase())
+      .filter(Boolean),
+  );
+  if (normalizedOrigin) {
+    allowedHostSet.add(new URL(normalizedOrigin).host.toLowerCase());
+  }
+  const loopbackBind = isLoopbackHostname(
+    hostWithoutPort(bindHost),
+  );
+  const useSecureCookies = secureCookies === null
+    ? normalizedOrigin?.startsWith('https://') === true
+    : secureCookies === true;
+  let boundPort = null;
+
+  function expectedOrigin(request) {
+    if (normalizedOrigin) return normalizedOrigin;
+    let protocol = request.socket.encrypted ? 'https' : 'http';
+    if (trustProxy) {
+      const forwarded = String(
+        request.headers['x-forwarded-proto'] ?? '',
+      ).split(',')[0].trim().toLowerCase();
+      if (forwarded === 'http' || forwarded === 'https') protocol = forwarded;
+    }
+    return `${protocol}://${request.headers.host ?? `127.0.0.1:${boundPort}`}`;
+  }
+
+  function validateHost(request) {
+    const host = String(request.headers.host ?? '').trim().toLowerCase();
+    if (!host) {
+      throw new WorkbenchHttpError(
+        'WORKBENCH_HOST_INVALID',
+        403,
+        'Host header is required',
+      );
+    }
+    if (allowedHostSet.size > 0) {
+      if (!allowedHostSet.has(host)) {
+        throw new WorkbenchHttpError(
+          'WORKBENCH_HOST_INVALID',
+          403,
+          'Host header is not allowed',
+        );
+      }
+      return;
+    }
+    if (!loopbackBind || !isLoopbackHostname(hostWithoutPort(host))) {
+      throw new WorkbenchHttpError(
+        'WORKBENCH_HOST_INVALID',
+        403,
+        'Host header is not allowed',
+      );
+    }
+  }
+
+  function validateOrigin(request) {
+    const origin = String(request.headers.origin ?? '');
+    if (!origin || origin !== expectedOrigin(request)) {
+      throw new WorkbenchHttpError(
+        'WORKBENCH_ORIGIN_INVALID',
+        403,
+        'Origin is invalid',
+      );
+    }
+  }
+
+  async function resolveSession(request, { touch = true } = {}) {
+    const cookies = parseCookies(request.headers.cookie);
+    const sessionToken = cookies.get(SESSION_COOKIE_NAME);
+    if (!sessionToken) {
+      throw new WorkbenchAuthError(
+        'WORKBENCH_SESSION_INVALID',
+        401,
+        'Session is invalid or expired',
+      );
+    }
+    const session = await auth.authenticateSession({ sessionToken, touch });
+    return {
+      ...session,
+      member: checkedMember(session.member),
+      sessionToken,
+      csrfToken: cookies.get(CSRF_COOKIE_NAME) ?? null,
+      cookies,
+    };
+  }
+
+  function requireMutationSecurity(request, session) {
+    validateOrigin(request);
+    const csrfToken = String(request.headers['x-csrf-token'] ?? '');
+    auth.verifyCsrf(session, csrfToken);
+  }
+
+  async function handle(request, response) {
+    validateHost(request);
+    const method = String(request.method ?? 'GET').toUpperCase();
+    const url = new URL(request.url ?? '/', 'http://workbench.local');
+    const pathname = url.pathname;
+
+    if (method === 'GET' && pathname === '/health') {
+      await pool.query('SELECT 1');
+      sendJson(response, 200, { ok: true, service: 'workbench-portal' });
+      return;
+    }
+    if (method === 'GET' && ['/', '/index.html', '/login', '/invite'].includes(pathname)) {
+      const bytes = await fs.readFile(indexFile);
+      sendBytes(response, 200, bytes, 'text/html; charset=utf-8');
+      return;
+    }
+    if (method === 'GET' && pathname.startsWith('/assets/workbench/')) {
+      const name = pathname.slice('/assets/workbench/'.length);
+      if (!Object.hasOwn(ASSET_TYPES, name)) {
+        throw new WorkbenchHttpError(
+          'WORKBENCH_ASSET_NOT_FOUND',
+          404,
+          'Asset not found',
+        );
+      }
+      const bytes = await fs.readFile(path.join(webRoot, name));
+      sendBytes(response, 200, bytes, ASSET_TYPES[name]);
+      return;
+    }
+
+    if (method === 'POST' && pathname === '/api/session/login') {
+      validateOrigin(request);
+      const body = await readJson(request);
+      const session = await auth.login({
+        loginName: body.loginName,
+        password: body.password,
+      });
+      setSessionCookies(response, session, {
+        secureCookies: useSecureCookies,
+      });
+      sendJson(response, 200, {
+        ok: true,
+        member: publicMember(session.member),
+        csrfToken: session.csrfToken,
+        expiresAt: session.expiresAt,
+      });
+      return;
+    }
+
+    const inviteMatch = /^\/api\/invites\/([^/]+)\/accept$/u.exec(pathname);
+    if (method === 'POST' && inviteMatch) {
+      validateOrigin(request);
+      const body = await readJson(request);
+      const member = await auth.acceptInvite({
+        inviteToken: decodeURIComponent(inviteMatch[1]),
+        password: body.password,
+      });
+      sendJson(response, 200, {
+        ok: true,
+        member: publicMember(member),
+      });
+      return;
+    }
+
+    if (method === 'GET' && pathname === '/api/session') {
+      const session = await resolveSession(request, { touch: false });
+      if (!session.csrfToken) {
+        throw new WorkbenchAuthError(
+          'WORKBENCH_SESSION_INVALID',
+          401,
+          'Session CSRF state is missing',
+        );
+      }
+      auth.verifyCsrf(session, session.csrfToken);
+      sendJson(response, 200, {
+        ok: true,
+        authenticated: true,
+        member: publicMember(session.member),
+        csrfToken: session.csrfToken,
+        expiresAt: session.expiresAt,
+      });
+      return;
+    }
+
+    if (method === 'POST' && pathname === '/api/session/logout') {
+      const session = await resolveSession(request);
+      requireMutationSecurity(request, session);
+      await auth.revokeSession({
+        sessionToken: session.sessionToken,
+        actorMemberId: session.member.memberId,
+      });
+      clearSessionCookies(response, { secureCookies: useSecureCookies });
+      sendJson(response, 200, { ok: true });
+      return;
+    }
+
+    const session = await resolveSession(request);
+    const member = session.member;
+    const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
+    if (mutating) requireMutationSecurity(request, session);
+
+    if (method === 'GET' && pathname === '/api/overview') {
+      const [overview, approvals] = await Promise.all([
+        read.getOverview(member),
+        read.listApprovals(member),
+      ]);
+      sendJson(response, 200, {
+        ok: true,
+        overview: shapedOverview(overview, approvals),
+      });
+      return;
+    }
+    if (method === 'GET' && pathname === '/api/approvals') {
+      sendJson(response, 200, {
+        ok: true,
+        ...(await read.listApprovals(member)),
+      });
+      return;
+    }
+    const approveMatch = /^\/api\/approvals\/([^/]+)\/approve$/u.exec(pathname);
+    if (method === 'POST' && approveMatch) {
+      if (!workflowService || typeof workflowService.approveAndQueue !== 'function') {
+        throw new Error('Workflow request service is not configured');
+      }
+      const result = await read.approveRequest({
+        member,
+        requestId: decodeURIComponent(approveMatch[1]),
+        workflowService,
+      });
+      await auth.appendAudit({
+        actorMemberId: member.memberId,
+        action: 'WORKBENCH_APPROVAL_GRANTED',
+        targetType: 'workflow_request',
+        targetId: decodeURIComponent(approveMatch[1]),
+        metadata: { state: result.state },
+      });
+      sendJson(response, 200, { ok: true, result });
+      return;
+    }
+    if (method === 'GET' && pathname === '/api/tasks') {
+      const limit = url.searchParams.has('limit')
+        ? Number(url.searchParams.get('limit'))
+        : 100;
+      sendJson(response, 200, {
+        ok: true,
+        ...(await read.listTasks(member, { limit })),
+      });
+      return;
+    }
+    const taskMatch = /^\/api\/tasks\/([^/]+)$/u.exec(pathname);
+    if (method === 'GET' && taskMatch) {
+      const task = await read.getTask(member, decodeURIComponent(taskMatch[1]));
+      if (!task) {
+        throw new WorkbenchHttpError(
+          'WORKBENCH_TASK_NOT_FOUND',
+          404,
+          'Task not found',
+        );
+      }
+      sendJson(response, 200, { ok: true, task });
+      return;
+    }
+    if (method === 'GET' && pathname === '/api/reports') {
+      const reports = await read.listReports(member, { limit: 14 });
+      sendJson(response, 200, {
+        ok: true,
+        reports: reports.map(shapedReport),
+      });
+      return;
+    }
+    const reportFileMatch = /^\/api\/reports\/files\/([^/]+)$/u.exec(pathname);
+    if (method === 'GET' && reportFileMatch) {
+      const fileName = decodeURIComponent(reportFileMatch[1]);
+      const filePath = await read.resolveReportFile(member, fileName);
+      const bytes = await fs.readFile(filePath);
+      const pdf = fileName.toLowerCase().endsWith('.pdf');
+      response.setHeader(
+        'Content-Disposition',
+        `${pdf ? 'inline' : 'attachment'}; filename="${fileName}"`,
+      );
+      sendBytes(
+        response,
+        200,
+        bytes,
+        pdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      );
+      return;
+    }
+    if (method === 'POST' && pathname === '/api/uploads') {
+      const form = await readFormData(request);
+      const file = form.get('file');
+      if (!file || typeof file === 'string' || typeof file.arrayBuffer !== 'function') {
+        throw new WorkbenchHttpError(
+          'WORKBENCH_UPLOAD_FILE_REQUIRED',
+          400,
+          'Upload file is required',
+        );
+      }
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const fields = {};
+      for (const name of ['rate', 'campaignId']) {
+        const value = form.get(name);
+        if (typeof value === 'string' && value.trim()) {
+          fields[name] = value.trim();
+        }
+      }
+      const result = await upload.upload({
+        actorMemberId: member.memberId,
+        workflowCode: String(form.get('workflowCode') ?? ''),
+        filename: file.name || 'upload.bin',
+        mimeType: file.type || 'application/octet-stream',
+        bytes,
+        fields,
+        dryRun: String(form.get('execute') ?? 'false') !== 'true',
+      });
+      sendJson(response, 200, { ok: true, result });
+      return;
+    }
+    const uploadMatch = /^\/api\/uploads\/([^/]+)$/u.exec(pathname);
+    if (method === 'GET' && uploadMatch) {
+      const details = await uploadBatchDetails(
+        pool,
+        member,
+        decodeURIComponent(uploadMatch[1]),
+      );
+      sendJson(response, 200, { ok: true, batch: details });
+      return;
+    }
+    if (method === 'GET' && pathname === '/api/admin/maintenance') {
+      const snapshot = await read.adminMaintenanceSnapshot(member);
+      sendJson(response, 200, { ok: true, snapshot });
+      return;
+    }
+    if (method === 'GET' && pathname === '/api/admin/members') {
+      const members = await auth.listMembers({
+        actorMemberId: member.memberId,
+      });
+      sendJson(response, 200, {
+        ok: true,
+        members: members.map(publicMember),
+      });
+      return;
+    }
+    if (method === 'POST' && pathname === '/api/admin/invites') {
+      const body = await readJson(request);
+      const invite = await auth.createInvite({
+        actorMemberId: member.memberId,
+        loginName: body.loginName,
+        displayName: body.displayName,
+        memberRole: body.role ?? 'member',
+      });
+      const origin = expectedOrigin(request);
+      sendJson(response, 200, {
+        ok: true,
+        inviteId: invite.inviteId,
+        loginName: invite.loginName,
+        displayName: invite.displayName,
+        role: invite.memberRole,
+        expiresAt: invite.expiresAt,
+        inviteUrl: `${origin}/invite?token=${encodeURIComponent(invite.inviteToken)}`,
+      });
+      return;
+    }
+    const activeMatch =
+      /^\/api\/admin\/members\/([^/]+)\/active$/u.exec(pathname);
+    if (method === 'POST' && activeMatch) {
+      const body = await readJson(request);
+      const result = await auth.setMemberActive({
+        actorMemberId: member.memberId,
+        targetMemberId: decodeURIComponent(activeMatch[1]),
+        active: body.active,
+      });
+      sendJson(response, 200, { ok: true, result });
+      return;
+    }
+
+    throw new WorkbenchHttpError(
+      'WORKBENCH_ROUTE_NOT_FOUND',
+      404,
+      'Route not found',
+    );
+  }
+
+  const server = http.createServer(async (request, response) => {
+    try {
+      await handle(request, response);
+    } catch (error) {
+      const known = Number.isInteger(error?.httpStatus)
+        && typeof error?.code === 'string';
+      if (known) {
+        sendJson(response, error.httpStatus, {
+          ok: false,
+          code: error.code,
+          message: error.message,
+        });
+        return;
+      }
+      process.stderr.write(
+        `Workbench API error: ${error?.code ?? 'WORKBENCH_INTERNAL_ERROR'}\n`,
+      );
+      if (!response.headersSent) {
+        sendJson(response, 500, {
+          ok: false,
+          code: 'WORKBENCH_INTERNAL_ERROR',
+          message: 'Workbench request failed',
+        });
+      } else {
+        response.destroy();
+      }
+    }
+  });
+  server.on('listening', () => {
+    const address = server.address();
+    boundPort = typeof address === 'object' && address
+      ? address.port
+      : null;
+  });
+  return {
+    server,
+    webRoot,
+    defaultPort: DEFAULT_PORT,
+  };
+}
+
+export {
+  CSRF_COOKIE_NAME,
+  DEFAULT_PORT as WORKBENCH_DEFAULT_PORT,
+  shapedReport,
+};
