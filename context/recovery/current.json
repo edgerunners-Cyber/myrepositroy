@@ -1,44 +1,44 @@
 {
   "schema_version": 1,
-  "task_id": "TASK-P1C-PRODUCT-OPTIMIZATION-ALL-001",
-  "status": "seven-day-monitoring-active",
-  "objective": "Optimize all active products in four SG shops and evaluate each published result on user-defined seven-day windows before reoptimizing.",
-  "phase": "d0-baseline-complete-waiting-for-d7",
+  "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
+  "status": "adapter-hardening",
+  "objective": "Bind listing and TAP workflow atoms to exact single-attempt tool-factory adapters with official readback and no workflow orchestration in the factory.",
+  "phase": "listing-adapters-verified-image-and-tap-pending",
   "completed": [
-    "All 653 active products were processed; 652 were accepted and one remained warehouse-blocked",
-    "Official review state is 587 published and 65 pending",
-    "All 652 review rows were backfilled into isolated monitoring experiments",
-    "All 587 published experiments have complete seven-day pre-publication baselines",
-    "Official product performance metrics are stored per shop and isolated experiment",
-    "Seven-day checkpoint rules cover D7, D14, D21 and D30 with a one-day reporting settle",
-    "Improved results remain on hold through D30; no-effect or worse closes the experiment and triggers a fresh round",
-    "The daily scheduled task runs at 05:30 local time"
+    "Seven listing atoms are bound_verified: create, partial_edit, price, inventory, activate, deactivate and delete",
+    "All seven remain proposed with zero executable authority and zero external writes",
+    "Image upload now verifies an approved artifact path, byte size and SHA-256 before multipart send",
+    "Multipart upload signs an empty body, omits shop_cipher and performs no automatic resend on uncertain response",
+    "Control-plane authorizer now signs DELETE and supports explicit shop_cipher omission",
+    "Delete is single-product and confirms success only through official product absence readback",
+    "Catalog 2026-12-31.1 and manifest 72eb2201e03e79734a02dc272d75b2d1779c3a7633e71fc69aab352a8496353d were registered",
+    "Product optimization monitoring remains scheduled with D0 complete for 587 published products"
   ],
   "pending": [
-    "Collect D7 measurements when the first checkpoint becomes due at 2027-01-09 05:30 UTC+8",
-    "Continue read-only platform review reconciliation for the 65 pending experiments",
-    "Backfill D0 baselines for products that publish after this run",
-    "Do not rewrite products before their D7 decision",
-    "Separately decide warehouse handling for product 1731447933702997136"
+    "Bind a separate TAP application credential provider; do not reuse TikTok Shop store tokens",
+    "Resolve image upload official readback after the uploaded URI is attached to a product",
+    "Resolve TAP generated-link official readback without issuing a second generate write",
+    "Complete runtime profiles for 23 stores before any store-dependent execution",
+    "Promote tools from proposed to ready only after exact-plan mapping review and one-person approval"
   ],
   "verification": [
-    "verify:release passed: 752 tests, 751 passed, one PostgreSQL integration skipped, zero failed",
-    "Migrations 010 and 011 applied and safely reapplied",
-    "All 587 current published experiments have complete D0 measurements; 225 absent zero baselines and one unavailable refund guardrail are explicitly flagged",
-    "Official API returned 447 product-performance rows across four stores and seven pages",
-    "Idempotent rerun scheduled zero windows, performed zero reads and zero external writes",
-    "TikTokProductOptimizationMonitorDaily is Ready with next run 2027-01-01 05:30 UTC+8"
+    "verify:release passed: 754 tests, 753 passed, one skipped, zero failed",
+    "workflow official adapters, catalog and product optimization targeted suite passed 25/25",
+    "tool-workflows verify passed with zero unsafe ready atoms, zero write violations and zero external writes",
+    "catalog status reports 0 executable atoms and 0 external writes",
+    "Multipart hash mismatch and unsafe plans fail before network; transport and 5xx paths do not resend"
   ],
   "agent_status": [
-    "Daily deterministic monitoring and automatic no-effect reoptimization are registered",
-    "Existing review worker continues read-only publication reconciliation"
+    "Listing adapter work is committed; automatic product monitoring still waits for D7",
+    "Tool workflow registration remains proposed-only by database guard"
   ],
   "blockers": [
-    "One product still requires a separate warehouse decision",
-    "65 accepted products still await platform publication confirmation"
+    "Image upload has no official URI-only readback endpoint",
+    "TAP requires a separate credential provider and has no official post-generate link readback",
+    "23 stores still need verified runtime profiles"
   ],
-  "next_action": "Wait for the scheduled daily monitor to collect D7 at 2027-01-09 05:30 UTC+8; close only complete no-effect or worse experiments, then start a fresh optimization round for those products.",
-  "updated_at": "2026-12-31T05:56:25.948Z",
-  "latest_commit": "3fe4f147882a0b686aea2d9994e1d41250dca292",
-  "integrity_sha256": "7f79ac062ef4039565331cf47c99a6a265abfac10ac533c58178c0513189893b"
+  "next_action": "Build the TAP credential boundary and fixed plan contract while keeping execution disabled, then resolve image and TAP readback without duplicate external writes.",
+  "updated_at": "2026-12-31T06:01:51.489Z",
+  "latest_commit": "3f2f3caf173fca4d4fc9fbeb4df9e4128be0abba",
+  "integrity_sha256": "e5c818f19c9f2ff4978acf2b3d13496a0986d9404dd37eaa2174d94011bc28ca"
 }
