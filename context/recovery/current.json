@@ -2,42 +2,41 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
   "status": "engineering-verified",
-  "objective": "Operate reviewed listing and TAP tools only for authorized required stores, with registry-gated workers and explicit proposed-to-ready audit.",
-  "phase": "nine-tools-ready-three-warehouse-decisions-pending",
+  "objective": "Operate ready listing and TAP tools through exact plans, authorized-store checks and idempotent workflow queues.",
+  "phase": "nine-tools-ready-tap-intake-bridge-verified",
   "completed": [
-    "All nine workflow tools passed explicit evidence review and were promoted from proposed to ready",
-    "Promotion audit records reviewer local-owner-27896, reason hash, catalog and manifest hashes",
-    "Listing and TAP workers query tool_registry and claim only ready and enabled tools",
-    "Listing worker reports all nine listing nodes registered ready; TAP worker reports registrationReady true",
-    "No-request probes for both workers execute zero requests and zero external writes",
-    "All 15 stores required by current tools are authorized; authorization gaps are zero",
+    "All nine workflow tools are ready and both one-minute workers are registry-gated",
+    "All 15 stores required by current tools are authorized",
     "Seven tools are operationally ready for all 15 required stores",
-    "Create and inventory are operationally ready for 12 stores; Global Edit Lab, JOYRUQO and Polaris Jewelry still need explicit warehouse selection",
-    "Eleven historical-scope stores are outside_required_scope and are not authorization failures",
-    "tool-workflows verify passes after restricting unsafe-ready checks to latest manifests"
+    "Create and inventory remain operationally ready for 12 stores pending three explicit warehouse selections",
+    "TAP tools use independent refreshable application credentials and encrypted official response storage",
+    "TAP intake now runs the fixed planning bridge from a supplied pid file",
+    "TAP intake filters every candidate by the authorized store registry",
+    "Dry-run mode performs no queue writes; execute mode creates idempotent exact requests and submits them to the TAP worker",
+    "Temporary single-product intake preview produced one exact request, zero blocked items and zero external writes",
+    "Temporary preview input and generated workflow-run artifacts were removed"
   ],
   "pending": [
     "Select approved warehouses for Global Edit Lab, JOYRUQO and Polaris Jewelry",
-    "Provide a real listing or TAP requirement table before business execution"
+    "Submit a real TAP pid file or listing requirement table before business execution"
   ],
   "verification": [
-    "verify:release passed: 769 tests, 768 passed, one skipped, zero failed",
-    "promotion result reports nine promoted tools, nine audit events and zero external writes",
-    "listing readiness reports requiredStores 15, requiredAuthorizedStores 15 and authorizationComplete true",
-    "tool-workflows status reports eight executable listing atoms and one executable TAP atom",
-    "tool-workflows verify reports zero unsafe ready atoms, zero write violations and zero external writes"
+    "verify:release passed: 771 tests, 770 passed, one skipped, zero failed",
+    "tap:intake dry-run returned one request, zero queued writes, zero blocked and zero external writes",
+    "listing and TAP workers remain ready and report zero executions without queue input",
+    "tool-workflows verify reports zero unsafe ready atoms and zero write violations"
   ],
   "agent_status": [
-    "Listing and TAP workers remain scheduled and registry-gated",
-    "No real business requirement table has been submitted",
-    "Warehouse selection remains fail-closed only for create and inventory on three stores"
+    "TAP intake, planning, queueing and worker execution are connected",
+    "No real business input table has been submitted",
+    "Workers do not execute proposed or disabled tools"
   ],
   "blockers": [
     "Three required stores need explicit warehouse selection for create/inventory",
-    "No real input table has been submitted"
+    "No real TAP pid file has been submitted for execution"
   ],
-  "next_action": "Keep the ready registry and workers running; resolve the three warehouse selections for warehouse-dependent tools and process real requirement tables through exact plans.",
-  "updated_at": "2026-12-31T06:30:01.621Z",
-  "latest_commit": "19512590079f37cafb7c6e6c7eaa3c9f7a9b0977",
-  "integrity_sha256": "e5823071994ec68a2878240767eafbdbb4a8606af9e0e57d1e3affb90a849fe1"
+  "next_action": "Use tap:intake with a real pid file when supplied; keep listing ready and resolve the three warehouse selections before warehouse-dependent listing work.",
+  "updated_at": "2026-12-31T06:35:40.392Z",
+  "latest_commit": "7d95ed229238ecda6bac749ca6a5dcb0be4e56ab",
+  "integrity_sha256": "2a73482ecfb7f7cf22ddf75f74739a928147a867f4b54036e75c45a5faaf5972"
 }
