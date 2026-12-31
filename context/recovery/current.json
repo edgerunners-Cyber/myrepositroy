@@ -2,19 +2,17 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
   "status": "engineering-verified",
-  "objective": "Operate listing and TAP workflows with approved creation defaults while keeping unsupported platform presale renewal manual.",
-  "phase": "presale-ledger-removed-creation-defaults-preserved",
+  "objective": "Operate listing and TAP workflows with approved creation defaults and a healthy, cleaned backup lifecycle.",
+  "phase": "operations-verified-backup-retention-cleaned",
   "completed": [
     "All nine workflow tools are ready and registry-gated across 15 runtime-ready required stores",
-    "TAP intake and listing intake/worker execution paths are connected",
-    "All listing workflow products default blank inventory to 5",
-    "All listing workflow products default every SKU to PRE_ORDER with handling_duration_days 30",
-    "No official public shop-level monthly presale renewal endpoint exists",
-    "Partial Edit presale fields cannot safely represent monthly platform renewal",
-    "The internal presale renewal ledger had no platform execution value and was removed by DEC-0032",
-    "Renewal registry code, CLI commands, tests, empty tables and daily Windows task were removed",
-    "Migration 014 drops the unused tables; the creation-time 30-day presale default remains intact",
-    "The user retains manual platform-side reopening when a TikTok presale period requires renewal"
+    "Listing and TAP intake plus worker execution paths remain connected",
+    "Listing workflow defaults are stock 5 and SKU PRE_ORDER 30 days",
+    "Unsupported presale renewal ledger was removed without removing creation defaults",
+    "Backup health is healthy for PostgreSQL and object-store backups",
+    "Retention pruning removed one expired PostgreSQL backup and one expired object-store backup",
+    "Retention pruning reclaimed 218,674,530 bytes while protecting one historical incomplete object backup",
+    "Evidence hash and hot summary were updated and release gates remain passing"
   ],
   "pending": [
     "Receive a real TAP pid file or listing requirement plus copy/category manifest",
@@ -22,22 +20,22 @@
   ],
   "verification": [
     "verify:release passed: 778 tests, 777 passed, one skipped, zero failed",
-    "database confirms both presale renewal tables are absent",
-    "Windows confirms TikTokListingPresaleRenewalDaily no longer exists",
-    "listing payload and adapter tests confirm stock 5 and PRE_ORDER 30-day defaults",
-    "all nine tools remain ready across all 15 required stores"
+    "backup:health reports healthy for PostgreSQL and object store",
+    "backup retention report shows two expired backups deleted and one incomplete backup protected",
+    "all nine tools remain ready across all 15 required stores",
+    "external business writes remain zero"
   ],
   "agent_status": [
     "Listing and TAP workers remain ready",
     "No real business requirement file has been submitted",
-    "No internal or external presale renewal automation is active"
+    "Backup cleanup and evidence refresh completed"
   ],
   "blockers": [
     "No real listing or TAP requirement file has been submitted",
     "No verified SG-specific presale reopening API exists"
   ],
-  "next_action": "Process real listing/TAP inputs with creation defaults; handle presale reopening in the platform when needed.",
-  "updated_at": "2026-12-31T07:04:01.534Z",
-  "latest_commit": "9b251d9ad8394f816f360a1ce1beadac2aacdfe2",
-  "integrity_sha256": "ffe8983673d185bb96cec21d65b2fdb7661c2af6da443ce447f5e01d32f61afe"
+  "next_action": "Process real listing/TAP inputs when supplied; retain the protected incomplete backup until a separate recovery decision.",
+  "updated_at": "2026-12-31T07:16:24.381Z",
+  "latest_commit": "202d489338080534b72b2bee214cbd0b0f5c109c",
+  "integrity_sha256": "b79e1f8bf8a9d6a32eea41fbd75e362e3432a628e1d1a7097baaf63cabf4e225"
 }
