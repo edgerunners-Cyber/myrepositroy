@@ -4,7 +4,7 @@
   "status": "engineering-verified",
   "objective": "Build a deployment-independent multiuser workbench for login, uploads, approvals, daily files and maintenance visibility.",
   "phase": "workbench-portal-phase-1-verified",
-  "latest_commit": "fbc2312269349380f71f0de5dbe058b886c9a13d",
+  "latest_commit": "d979152244f79b0bf06023bfe303a5cfcef6dfee",
   "completed": [
     "Applied workbench portal migration with credentials, sessions, invites, uploads and append-only audit",
     "Built login, logout, one-time invites, lockout, session revocation and per-session CSRF",
@@ -13,6 +13,9 @@
     "TAP CSV/XLSX/XLSM/JSON uploads now validate, preview or create standard queued workflow requests",
     "Identical upload bytes use batch-unique encrypted envelopes and failed preview cleanup is idempotent",
     "Portal defaults to loopback boundary until deployment target is chosen",
+    "Local test mode enters as active owner without login, password, logout or invite UI and is enforced loopback-only",
+    "Tool selection is catalog-driven through /api/tools so future features can add catalog entries and upload adapters",
+    "Loopback local test portal task TikTokWorkbenchPortalLocalTest is Running on 127.0.0.1:3211",
     "Daily brief continues to output Word and PDF automatically"
   ],
   "pending": [
@@ -27,17 +30,18 @@
     "real read snapshot: 15 shops, 15 collected, 677 workflow tasks and populated Word/PDF report catalog",
     "real TAP dry-run: one valid row accepted, one plan candidate, zero external writes; repeated identical file also succeeded",
     "observed write-path defects fixed: nonterminal updated_at and duplicate encrypted storage path regression tests added",
-    "workbench targeted tests: 31 passed",
-    "verify:release passed: 828 tests, 827 passed, one skipped, zero failed",
+    "workbench targeted tests: 33 passed",
+    "real local test portal: health 200, session mode local_test as System Owner, tool catalog has 2 entries, listener is 127.0.0.1:3211",
+    "verify:release passed: 830 tests, 829 passed, one skipped, zero failed",
     "external writes are zero"
   ],
   "agent_status": [
-    "Workbench portal phase 1 is implemented and running behind a loopback-only default",
+    "Workbench portal phase 1 is implemented and local-test task is Running behind a loopback-only default",
     "Authentication, workbench read model, TAP uploads and maintenance view are verified",
     "Listing package execution and deployment-bound upgrade executor remain intentionally gated"
   ],
   "blockers": [],
-  "next_action": "Activate the owner login, decide the external access boundary, then connect listing package intake and controlled release execution.",
-  "updated_at": "2026-12-31T08:41:38.823Z",
-  "integrity_sha256": "dbc0dc97d29f6ac20a72a563152e4e16c021c91be30a4e7a6b28a752b534baa6"
+  "next_action": "Open http://127.0.0.1:3211 without login, verify approval navigation, then continue listing package intake and controlled release execution.",
+  "updated_at": "2026-12-31T08:47:01.229Z",
+  "integrity_sha256": "511db40adc50db71e7a5f6885beea69d2fd413c0cc36bea85be590ab246294cf"
 }
