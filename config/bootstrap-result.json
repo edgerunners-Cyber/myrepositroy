@@ -1,19 +1,19 @@
 {
   "credentialsProtected": true,
-  "authorizationCodeCount": 1,
+  "authorizationCodeCount": 2,
   "results": [
     {
       "region": "SG",
       "exchanged": true,
       "shops": [
         {
-          "id": "8647201442757051463",
-          "name": "Jiule Jewelry SG",
+          "id": "7495529187670853668",
+          "name": "Polaris",
           "region": "SG"
         }
       ],
       "credentialNames": [
-        "shop-token-sg-8647201442757051463"
+        "shop-token-sg-7495529187670853668"
       ],
       "pendingCredentialName": null,
       "shopLookupError": null,
@@ -22,38 +22,92 @@
       "openIdPresent": true,
       "sellerNamePresent": true,
       "grantedScopes": [
-        "serller.product.optimize",
+        "seller.official_messages.read",
+        "seller.product.delete",
+        "data.shop_analytics.public.read",
+        "seller.shoppable.carousel",
+        "seller.account_health.write",
+        "seller.logistics",
+        "seller.global_product.write",
+        "seller.growth.write",
+        "seller.fulfillment.basic",
+        "seller.finance.info",
+        "seller.invoice.write",
+        "seller.product.write",
+        "seller.promotion.write",
         "seller.redeem_info.write",
+        "seller.order.info",
+        "seller.global_product.category.info",
+        "seller.fulfillment.package.write",
         "seller.shop_decoration.read",
+        "seller.global_product.delete",
         "seller.delivery.status.write",
         "seller.global_product.image_trans_task",
+        "seller.promotion.info",
         "seller.growth.read",
-        "seller.logistics",
-        "seller.shoppable.carousel",
         "seller.shop_decoration.write",
+        "data.bestselling.public.read",
+        "seller.global_product.info",
+        "seller.shop.info",
+        "seller.authorization.info",
+        "seller.account_health.read",
+        "seller.product.basic",
+        "seller.return_refund.basic",
+        "serller.product.optimize"
+      ]
+    },
+    {
+      "region": "SG",
+      "exchanged": true,
+      "shops": [
+        {
+          "id": "8669199806639212312",
+          "name": "Luxeloop",
+          "region": "SG"
+        }
+      ],
+      "credentialNames": [
+        "shop-token-sg-8669199806639212312"
+      ],
+      "pendingCredentialName": null,
+      "shopLookupError": null,
+      "accessTokenPresent": true,
+      "refreshTokenPresent": true,
+      "openIdPresent": true,
+      "sellerNamePresent": true,
+      "grantedScopes": [
+        "seller.global_product.info",
+        "serller.product.optimize",
+        "seller.global_product.image_trans_task",
+        "data.bestselling.public.read",
+        "seller.official_messages.read",
+        "seller.global_product.delete",
+        "seller.fulfillment.package.write",
+        "data.shop_analytics.public.read",
+        "seller.growth.read",
+        "seller.fulfillment.basic",
         "seller.global_product.category.info",
         "seller.product.write",
-        "seller.promotion.info",
+        "seller.shop_decoration.read",
+        "seller.promotion.write",
         "seller.account_health.write",
+        "seller.global_product.write",
+        "seller.growth.write",
+        "seller.shoppable.carousel",
+        "seller.product.basic",
+        "seller.authorization.info",
+        "seller.redeem_info.write",
+        "seller.shop_decoration.write",
+        "seller.promotion.info",
+        "seller.account_health.read",
         "seller.order.info",
         "seller.finance.info",
-        "seller.return_refund.basic",
-        "seller.authorization.info",
-        "data.bestselling.public.read",
-        "seller.product.basic",
-        "seller.official_messages.read",
-        "seller.fulfillment.basic",
         "seller.shop.info",
-        "seller.fulfillment.package.write",
+        "seller.return_refund.basic",
+        "seller.delivery.status.write",
+        "seller.logistics",
         "seller.product.delete",
-        "seller.account_health.read",
-        "seller.invoice.write",
-        "seller.global_product.delete",
-        "seller.global_product.info",
-        "seller.global_product.write",
-        "seller.promotion.write",
-        "data.shop_analytics.public.read",
-        "seller.growth.write"
+        "seller.invoice.write"
       ]
     }
   ]
