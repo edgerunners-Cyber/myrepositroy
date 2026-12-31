@@ -177,6 +177,42 @@ export function superviseOrchestrationCycle(input = {}) {
       });
     }
   }
+  if (
+    count(health.shopAuthorizationTotal) > 0
+    && count(health.shopAuthorizationPrimary) !== 1
+  ) {
+    decisions.push({
+      stage: 'healthSupervision',
+      code: 'SHOP_AUTHORIZATION_PRIMARY_MISSING',
+      classification: 'human_operations_review',
+      priority: 'critical',
+      automaticRetry: false,
+      externalRetry: false,
+      requiresHuman: true,
+    });
+  }
+  if (count(health.shopAuthorizationRevoked) > 0) {
+    decisions.push({
+      stage: 'healthSupervision',
+      code: 'SHOP_AUTHORIZATION_REVOKED',
+      classification: 'human_operations_review',
+      priority: 'critical',
+      automaticRetry: false,
+      externalRetry: false,
+      requiresHuman: true,
+    });
+  }
+  if (count(health.shopAuthorizationStale24h) > 0) {
+    decisions.push({
+      stage: 'healthSupervision',
+      code: 'SHOP_AUTHORIZATION_STALE_24H',
+      classification: 'human_operations_review',
+      priority: 'high',
+      automaticRetry: false,
+      externalRetry: false,
+      requiresHuman: true,
+    });
+  }
   const reviews = plainObject(input.optimizationReview)
     ? input.optimizationReview
     : {};

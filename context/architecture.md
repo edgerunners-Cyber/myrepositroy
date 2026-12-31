@@ -82,7 +82,7 @@ sourceRegistry
 它会创建匹配受控前缀的临时库、应用全部迁移、运行集成测试，并在结束后强制
 删除临时库；该命令不得指向正式库。
 
-控制面健康快照为 `control-plane-health.v8`。统一接管后，同一物理采集只允许
+控制面健康快照为 `control-plane-health.v9`。统一接管后，同一物理采集只允许
 一个调度所有者；派生任务不独立执行，禁止旧 Windows 任务与统一运行时并行
 采集。详细边界见 `docs/scheduling-platform-architecture.md` 和 `DEC-0015`。
 

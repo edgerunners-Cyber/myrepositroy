@@ -106,6 +106,10 @@ test('chief orchestrator escalates credential and control-plane health risk', ()
       agentCapabilityExpiredRunning: 1,
       agentCapabilityLeaseExpired24h: 1,
       agentCapabilityExternalWriteRuns: 1,
+      shopAuthorizationTotal: 15,
+      shopAuthorizationPrimary: 1,
+      shopAuthorizationRevoked: 1,
+      shopAuthorizationStale24h: 1,
     },
   });
   assert.equal(result.status, 'critical');
@@ -113,7 +117,7 @@ test('chief orchestrator escalates credential and control-plane health risk', ()
     result.decisions.filter(
       (decision) => decision.classification === 'human_operations_review',
     ).length,
-    7,
+    9,
   );
   assert.equal(
     result.decisions.some(

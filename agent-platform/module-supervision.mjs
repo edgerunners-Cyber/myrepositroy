@@ -197,5 +197,12 @@ export function moduleIdForHealthCode(code) {
   ].includes(code)) {
     return 'agent_platform';
   }
+  if ([
+    'SHOP_AUTHORIZATION_PRIMARY_MISSING',
+    'SHOP_AUTHORIZATION_REVOKED',
+    'SHOP_AUTHORIZATION_STALE_24H',
+  ].includes(code)) {
+    return 'workflow_platform';
+  }
   return null;
 }

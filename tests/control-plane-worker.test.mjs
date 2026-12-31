@@ -310,7 +310,7 @@ test('control-plane health normalizes counts and oldest-work ages', async () => 
   assert.equal(snapshot.overdueKnowledgeProposals, 2);
   assert.equal(snapshot.activePolicyVersion, '2026-12-28.1');
   assert.equal(snapshot.activePolicyReleases, 1);
-  assert.equal(snapshot.schemaVersion, 'control-plane-health.v8');
+  assert.equal(snapshot.schemaVersion, 'control-plane-health.v9');
   assert.equal(snapshot.activeSourceCatalogVersion, '2026-12-28.2');
   assert.equal(snapshot.sourceConnectorCount, 3);
   assert.equal(snapshot.sourceEnabledReadCapabilities, 15);

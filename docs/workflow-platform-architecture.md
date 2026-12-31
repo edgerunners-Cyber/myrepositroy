@@ -172,6 +172,10 @@ npm run shops:status
 npm run tool-workflows -- plan-listing --input=<xlsx> --registry
 ```
 
+Windows 计划任务 `TikTokShopAuthorizationSyncDaily` 每日 03:45 执行
+`shops:sync`；超过 24 小时未完成官方核验时，控制面健康 v9 和高优先级运维
+审查会报警。候选仓 `profile_pending` 是用户选择的等待状态，不作为故障。
+
 ## 持久化与单次写回
 
 - `workflow_platform.request/approval/request_event` 保存不可变请求绑定、一次审批
