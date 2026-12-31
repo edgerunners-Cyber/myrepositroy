@@ -2,38 +2,41 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-MULTISTORE-DAILY-BRIEF-001",
   "status": "engineering-verified",
-  "objective": "Produce one concise multistore daily brief with collapsible per-store business analysis.",
-  "phase": "multistore-brief-analysis-folded-sample-verified",
-  "latest_commit": "c21575f968cf083db39aa571905c67be84952643",
+  "objective": "Sync all authorized stores continuously and produce one collapsible multistore daily brief.",
+  "phase": "multistore-full-collection-and-brief-verified",
+  "latest_commit": "cacb521135f8a522e4a50fd443424a73b4a1f2ff",
   "completed": [
-    "One daily report covers all 15 authorized stores and groups them by region",
-    "Pending stores remain explicitly pending collection and are never reported as zero sales",
+    "All 15 authorized ready stores now have collected business data; pending collection is zero",
+    "First full collection completed 15/15 stores and 75/75 collector steps with zero failures",
+    "Current snapshot contains 89,950 orders, 5,756 products, 29,809 finance rows and 587 refunds",
     "Each collected store includes collapsible business analysis using Markdown details and summary",
     "Collapsed summaries retain store name, region, Shop Code and paid GMV change",
     "Analysis covers trend, peak concentration, zero-payment days, order statuses, fulfillment maturity, active-product ratio and recommendations",
     "Currencies are not added across stores and missing ad/WMS scope remains explicit",
-    "Sample 2026-12-30 Markdown and JSON reports were regenerated",
+    "The 2026-12-31 daily brief contains all 15 collected stores with 15 closed details blocks",
+    "TikTokShopMultiStoreCore30m refreshes core content every 30 minutes",
+    "TikTokShopMultiStoreProductsDaily refreshes products, SKUs and inventory at 05:45",
+    "Legacy single-store order, product, after-sales and order-update tasks are Disabled",
     "TikTokMultiStoreDailyBriefDaily remains Ready for daily 10:00 generation"
   ],
   "pending": [
-    "Enable multi-store order, product, finance and refund collection for the 14 authorized stores currently pending",
-    "Review the folded analyzed sample with the user"
+    "Monitor the first scheduled core run at 17:00 and product run at 2027-01-01 05:45"
   ],
   "verification": [
-    "targeted multistore daily brief test passed",
-    "generated sample has one details block for the single collected store and 14 compact pending rows",
-    "verify:release passed: 779 tests, 778 passed, one skipped, zero failed",
+    "real collection report: 15/15 stores succeeded, 75/75 steps succeeded, 0 failed",
+    "current data query: every authorized ready store has orders, products, finance and refund coverage",
+    "2026-12-31 brief: 15 available stores, 0 pending collection, 15 balanced details blocks",
+    "scheduled task readback: core and products tasks Ready, four legacy single-store tasks Disabled",
+    "verify:release passed: 793 tests, 792 passed, one skipped, zero failed",
     "external writes are zero"
   ],
   "agent_status": [
-    "Daily report generator and schedule are ready",
-    "Only the primary SG store currently has collected business data",
-    "No business data collection scope was silently expanded"
+    "All-store collectors resolve region and token source per authorized ready profile",
+    "Core and product schedules are active; the daily brief schedule is ready",
+    "All 15 stores have current collected business data"
   ],
-  "blockers": [
-    "14 authorized stores still need order/product/finance/refund collection"
-  ],
-  "next_action": "Open the folded sample when needed, then connect the remaining stores to collectors.",
-  "updated_at": "2026-12-31T07:32:50.004Z",
-  "integrity_sha256": "f3d93a44e7c52e681eb64088749a79d93826c15bc7f3b65a9e409c3e6cb7b3a7"
+  "blockers": [],
+  "next_action": "Review the 2026-12-31 brief and monitor the first scheduled multistore refresh.",
+  "updated_at": "2026-12-31T08:07:56.138Z",
+  "integrity_sha256": "497bfb6f9558359cc67ec59311e86bc366e20ba5eacfee800c458627105c1f25"
 }
