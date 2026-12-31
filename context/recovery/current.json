@@ -1,44 +1,43 @@
 {
   "schema_version": 1,
-  "task_id": "TASK-P1D-AGENT-PLATFORM-001",
+  "task_id": "TASK-P1C-SHOP-AUTH-INTEGRATION-001",
   "status": "engineering-verified",
-  "objective": "Make the Agent platform executable, supervised, repair-capable and stable under bounded leases, timeouts, recovery and soak testing.",
-  "phase": "orchestration-module-maintenance-and-10-minute-soak-verified",
+  "objective": "Integrate all authorized TikTok Shop identities into one governed runtime directory, per-shop token resolution and runtime listing profiles.",
+  "phase": "15-shop-registry-runtime-plan-and-credential-routing-verified",
   "completed": [
-    "Added deterministic capability execution with fixed catalog and handler bindings, single attempt and zero external writes",
-    "Added sg-chief-orchestrator for control-plane supervision and cross-module escalation",
-    "Added 11 bounded module supervisor agents triggered only by anomaly signals",
-    "Added sg-maintenance-agent for one registered ordinary internal repair with postcondition verification",
-    "Added capability-run lease tokens, heartbeats, 300-second handler timeout, expired-run recovery and late-completion rejection",
-    "Added control-plane orphan run recovery and verified three historical records were marked interrupted without retry",
-    "Added Agent capability health to control-plane v8 and observability catalog 2026-12-31.1",
-    "Added isolated Agent soak tooling and completed a 10-minute PostgreSQL soak",
-    "Updated store authorization to save shop-specific tokens without overwriting the existing regional token",
-    "Restored the original SG regional token and verified it still reaches Beauty with you; new Joyruqo Store token is tracked separately"
+    "Added immutable shop authorization registry migrations for identity, token reference, scopes, runtime profile and warehouse candidates",
+    "Verified and persisted 15 official shops with Shop ID, unique Shop Code, Cipher, scopes and vault references",
+    "Kept the original SG shop as primary for existing single-store operating data",
+    "Kept 15 token identities healthy with per-shop tokens isolated from regional tokens",
+    "Loaded legacy workflow currency and warehouse rules for 12 ready shops",
+    "Stored official TikTok enabled sales warehouse candidates for all 15 shops without guessing defaults for 3 pending shops",
+    "Wired Control Plane and Agent authorizers to resolve Shop Code into shop-specific token and Cipher",
+    "Wired listing planning to consume live ready profiles via PostgreSQL registry",
+    "Verified a real Agent listing plan for Puretune with SGD and warehouse 7369937283767011080, zero blocks and zero external writes",
+    "Verified Global Edit Lab remains blocked with runtime_store_profile_pending until a warehouse is selected"
   ],
   "pending": [
-    "Use the stored Joyruqo Store token only when a workflow explicitly targets shop 8647047710132045762",
-    "Continue real external-write approval rollout, image upload, TAP official readback and Feishu configuration"
+    "Select a warehouse when Global Edit Lab, JOYRUQO or Polaris Jewelry actually needs listing execution",
+    "Continue any separately approved real external-write workflow"
   ],
   "verification": [
-    "verify:release passed: 740 tests, 739 passed, 1 PostgreSQL integration skipped, 0 failed",
-    "10-minute isolated PostgreSQL soak: 5492 cycles, 21968 normal runs, 0 normal failures, 0 running residue, 0 external writes",
-    "Soak p95 9.321 ms, peak RSS 116.2 MB, one expired lease recovered, late completion rejected, attempt count remained 1",
-    "Temporary Agent soak databases remaining after cleanup: 0",
-    "Agent verify passed with active catalog 2026-12-31.4, 20 agents, 22 capabilities and zero external-write runs",
-    "Real control-plane run succeeded with runJournalRecovery stage; three historical orphan runs were recovered and stuckWorkerRuns is 0",
-    "Regional SG token and shop-specific SG token both validated as healthy; token watcher inspected 3 credentials with 0 degraded"
+    "shops:sync passed: 15 inspected identities, 15 verified profiles, 0 failures, 15 authorized, 12 ready, 3 profile_pending, 0 external writes",
+    "Token watcher inspected 15 identities with 0 refreshed and 0 degraded",
+    "verify:release passed: 745 tests, 744 passed, 1 PostgreSQL integration skipped, 0 failed",
+    "Agent capability run 9dca7a88-1460-47f0-a7ce-3080f2128cad succeeded with one attempt and zero external writes",
+    "Real listing plan run 45162b1d-c9b2-4e00-a735-5d048978d4ea normalized one product with SGD, correct warehouse, zero blocks and zero external writes",
+    "Pending profile plan returned runtime_store_profile_pending as designed"
   ],
   "agent_status": [
-    "All requested orchestration, module ownership, maintenance and stability work completed and verified",
-    "No automatic external retry, approval or credential access was granted to functional agents"
+    "Unified multi-shop authorization and runtime profile integration completed",
+    "Operating analytics remain bound to the original SG shop; multi-shop operations use the shared registry"
   ],
   "blockers": [
-    "Real external actions remain separately approval-bound",
-    "Historical migration 027 duplicate-data conflict remains outside this task"
+    "Global Edit Lab, JOYRUQO and Polaris Jewelry have candidate warehouses only until the user selects one",
+    "Real external actions remain approval-bound"
   ],
-  "next_action": "Continue the next approved system-engineering slice; keep functional agents behind fixed capabilities, leases and postcondition checks.",
-  "updated_at": "2026-12-31T01:57:28.889Z",
-  "latest_commit": "801b540a7ba8406d8b7dded2e1560f8c303a7567",
-  "integrity_sha256": "b4020b74fe296d70288dd14820f307517f1b8f3eebdb1e6f777f0924b3c68d85"
+  "next_action": "When a requirement table arrives, resolve each Shop Code through the registry, require ready profiles, plan without external writes, and continue the existing approval and single-send tool-factory path.",
+  "updated_at": "2026-12-31T02:46:44.150Z",
+  "latest_commit": "9ece2972004249cc2f00b771a978ffb8a1363982",
+  "integrity_sha256": "9d66a7c29340ee899a18085aa545af2468470cff5cda12fb2ba00d243a684834"
 }
