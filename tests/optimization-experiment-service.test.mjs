@@ -41,6 +41,7 @@ function normalizeSql(sql) {
 function fakePool() {
   const snapshots = new Map();
   const experiments = new Map();
+  const decisions = new Map();
   let experimentSequence = 0;
 
   async function query(sql, parameters = []) {
@@ -182,6 +183,48 @@ function fakePool() {
         rowCount: experiments.size,
       };
     }
+    if (text.startsWith(
+      'INSERT INTO workflow_platform.optimization_decision',
+    )) {
+      const existing = [...decisions.values()].find((item) => (
+        item.experiment_id === parameters[1]
+        && item.checkpoint_day === parameters[2]
+        && item.baseline_measurement_id === parameters[3]
+        && item.current_measurement_id === parameters[4]
+      ));
+      if (existing) return { rows: [], rowCount: 0 };
+      const row = {
+        decision_id: parameters[0],
+        experiment_id: parameters[1],
+        checkpoint_day: parameters[2],
+        baseline_measurement_id: parameters[3],
+        current_measurement_id: parameters[4],
+        decision: parameters[5],
+        action: parameters[6],
+        basis: JSON.parse(parameters[7]),
+        basis_sha256: parameters[8],
+        created_at: parameters[9],
+      };
+      decisions.set(row.decision_id, row);
+      return {
+        rows: [{
+          decision_id: row.decision_id,
+          created_at: row.created_at,
+        }],
+        rowCount: 1,
+      };
+    }
+    if (text.startsWith(
+      'SELECT decision_id, decision, action FROM workflow_platform.optimization_decision',
+    )) {
+      const row = [...decisions.values()].find((item) => (
+        item.experiment_id === parameters[0]
+        && item.checkpoint_day === parameters[1]
+        && item.baseline_measurement_id === parameters[2]
+        && item.current_measurement_id === parameters[3]
+      ));
+      return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
+    }
     throw new Error(`Unexpected optimization experiment query: ${text}`);
   }
 
@@ -192,6 +235,7 @@ function fakePool() {
   return {
     snapshots,
     experiments,
+    decisions,
     pool: {
       query,
       connect: async () => client,
@@ -333,6 +377,24 @@ test('experiment blocks concurrent rounds and permits a new round after closure'
   });
   assert.equal(closed.state, 'closed');
   assert.equal(closed.outcome, 'no_effect');
+  const decisionInput = {
+    experimentId: first.experimentId,
+    checkpointDay: 7,
+    baselineMeasurementId: '101',
+    currentMeasurementId: '102',
+    decision: 'no_effect',
+    action: 'reoptimize',
+    basis: {
+      gmv_daily_change: 0,
+      reason_codes: ['NO_MEASURABLE_CHANGE'],
+    },
+  };
+  const decision = await service.recordDecision(decisionInput);
+  assert.equal(decision.duplicate, false);
+  assert.equal(decision.action, 'reoptimize');
+  const duplicateDecision = await service.recordDecision(decisionInput);
+  assert.equal(duplicateDecision.duplicate, true);
+  assert.equal(fake.decisions.size, 1);
 
   const next = await service.startExperiment({
     roundId: ROUND_TWO,

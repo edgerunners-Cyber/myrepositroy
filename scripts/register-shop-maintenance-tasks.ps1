@@ -159,6 +159,14 @@ $specifications = @(
         Description = 'Run due read-only collectors through the unified leased scheduler.'
     },
     [pscustomobject]@{
+        Name = 'TikTokProductOptimizationMonitorDaily'
+        Script = 'scripts\product-optimization-monitor.mjs'
+        Arguments = '--execute --reoptimize --user-authorized'
+        Trigger = New-ScheduledTaskTrigger -Daily -At $now.Date.AddHours(5).AddMinutes(30) -ErrorAction Stop
+        Limit = New-TimeSpan -Hours 2
+        Description = 'Collect official product performance, apply seven-day decisions and start a fresh optimization round only for no-effect or worse results.'
+    },
+    [pscustomobject]@{
         Name = 'TikTokControlPlaneOperatorApi'
         Script = 'scripts\operator-api.mjs'
         Arguments = '--port=3210'
@@ -248,7 +256,7 @@ foreach ($enabledTaskName in $continuouslyEnabledTaskNames) {
     }
 }
 
-$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokSchedulingRuntime1m','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
+$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokSchedulingRuntime1m','TikTokProductOptimizationMonitorDaily','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
 
 $operatorTask = Get-ScheduledTask -TaskName 'TikTokControlPlaneOperatorApi' -ErrorAction Stop
 if ($operatorTask.State -ne 'Running') {

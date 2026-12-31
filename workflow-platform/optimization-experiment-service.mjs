@@ -527,6 +527,109 @@ export class OptimizationExperimentService {
     });
   }
 
+  async recordDecision({
+    experimentId,
+    checkpointDay,
+    baselineMeasurementId,
+    currentMeasurementId,
+    decision,
+    action,
+    basis,
+  }) {
+    const id = checkedUuid(
+      experimentId,
+      'OPTIMIZATION_DECISION_EXPERIMENT_INVALID',
+    );
+    if (![7, 14, 21, 30].includes(checkpointDay)) {
+      throw new Error('OPTIMIZATION_DECISION_DAY_INVALID');
+    }
+    const measurementId = (value, code) => {
+      const text = String(value);
+      if (!/^[1-9]\d{0,18}$/.test(text)) throw new Error(code);
+      return text;
+    };
+    const baselineId = measurementId(
+      baselineMeasurementId,
+      'OPTIMIZATION_DECISION_BASELINE_INVALID',
+    );
+    const currentId = measurementId(
+      currentMeasurementId,
+      'OPTIMIZATION_DECISION_CURRENT_INVALID',
+    );
+    const actions = Object.freeze({
+      improved: 'hold',
+      no_effect: 'reoptimize',
+      worse: 'reoptimize',
+      inconclusive: 'manual_review',
+    });
+    if (
+      !Object.hasOwn(actions, decision)
+      || action !== actions[decision]
+      || !plainObject(basis)
+    ) {
+      throw new Error('OPTIMIZATION_DECISION_PAYLOAD_INVALID');
+    }
+    const basisSha256 = sha256Json(basis);
+    const decisionId = this.id();
+    const now = new Date(this.clock()).toISOString();
+    return transact(this.pool, async (client) => {
+      const inserted = (await client.query(
+        `INSERT INTO workflow_platform.optimization_decision (
+             decision_id, experiment_id, checkpoint_day,
+             baseline_measurement_id, current_measurement_id,
+             decision, action, basis, basis_sha256, created_at
+         ) VALUES (
+             $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10
+         )
+         ON CONFLICT (
+             experiment_id, checkpoint_day,
+             baseline_measurement_id, current_measurement_id
+         ) DO NOTHING
+         RETURNING decision_id, created_at`,
+        [
+          decisionId,
+          id,
+          checkpointDay,
+          baselineId,
+          currentId,
+          decision,
+          action,
+          JSON.stringify(basis),
+          basisSha256,
+          now,
+        ],
+      )).rows[0];
+      if (inserted) {
+        return {
+          decisionId: inserted.decision_id,
+          experimentId: id,
+          checkpointDay,
+          decision,
+          action,
+          duplicate: false,
+        };
+      }
+      const existing = (await client.query(
+        `SELECT decision_id, decision, action
+           FROM workflow_platform.optimization_decision
+          WHERE experiment_id = $1
+            AND checkpoint_day = $2
+            AND baseline_measurement_id = $3
+            AND current_measurement_id = $4`,
+        [id, checkpointDay, baselineId, currentId],
+      )).rows[0];
+      if (!existing) throw new Error('OPTIMIZATION_DECISION_WRITE_FAILED');
+      return {
+        decisionId: existing.decision_id,
+        experimentId: id,
+        checkpointDay,
+        decision: existing.decision,
+        action: existing.action,
+        duplicate: true,
+      };
+    });
+  }
+
   async #transition({
     experimentId,
     from,

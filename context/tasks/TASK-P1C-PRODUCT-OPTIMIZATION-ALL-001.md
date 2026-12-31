@@ -8,6 +8,7 @@ decision_files:
   - context/decisions/DEC-0023-product-link-optimization-tool.md
   - context/decisions/DEC-0025-official-market-bestseller-optimization.md
   - context/decisions/DEC-0026-round-fresh-optimization-blueprints.md
+  - context/decisions/DEC-0027-seven-day-product-optimization-monitoring.md
 ---
 
 # 范围
@@ -35,6 +36,12 @@ decision_files:
 - 新轮重新读取官方榜单，并通过不可变快照、商品实验和追加式测量表隔离历史数据。
 - 活跃实验、审核中商品、旧轮阻断/结果未知请求受到保护，不能在新轮自动重复写入。
 - 只有实验关闭且结果为 `no_effect` 或 `worse` 的商品进入下一轮候选。
+- 652 条历史审核已回填为实验：587 条 `monitoring`、65 条 `submitted`；
+  587 个已发布商品全部取得完整 D0 七日前基线。
+- 官方商品表现按店分页采集并写入 `core.commerce_entity_observation`；
+  基线、D+7/D+14/D+21/D+30 判定按实验隔离并追加审计。
+- `TikTokProductOptimizationMonitorDaily` 每日 05:30 运行；D+7 确认
+  `no_effect`/`worse` 后关闭实验并自动用新 `round_id` 重新优化。
 
 # 审核状态
 
@@ -46,5 +53,5 @@ decision_files:
 - 保持审核 Worker 运行，直到652条全部进入 `published` 或 `rejected/expired`。
 - 真正生效时间以官方页面值与新文案完全一致为准，7天效果监测从该时间开始。
 - 独立决定是否更改仓库后处理被阻断的1个商品，不能混入文案优化。
-- 为已发布商品建立 D0 基线和 D+7/D+14/D+21/D+30 测量，再决定保持、继续观察
-  或无效果重优化。
+- 当前最早 D+7 判定时间为 2027-01-09 05:30（UTC+8）；之前只采集，不重写。
+- 新发布商品进入 `monitoring` 后由次日任务补齐其 D0 基线。

@@ -41,6 +41,7 @@ npm run control-plane:status
 npm run scheduling-platform:status
 npm run workflow-platform -- --help
 npm run product-optimization -- --help
+npm run product-optimization:monitor -- --execute
 ```
 
 数据库迁移使用隐藏凭据库：
@@ -83,6 +84,8 @@ npm run postgres:migrate
   DeepSeek 和事实规则生成候选；SG 不支持 `search_terms`，只更新标题和描述。
 - 每次新优化轮次传入新的 `--round-id`，系统会重新读取官方热销榜；同一轮内
   同店同类目的蓝图冻结，旧轮实验与测量不得混算。
+- 链接优化按 SGT 建立 D0 七日前基线和 D+7/D+14/D+21/D+30 测量；无效果或
+  变差时关闭本轮并用新蓝图优化，提升结果保留至少 30 天。
 - Agent：4 个只读提案 Agent + 16 个确定性 Capability Agent、22 个固定
   capability；功能 Agent 只能执行登记 capability 和固定 handler，无自由选工具、
   审批、外写或凭据权。
