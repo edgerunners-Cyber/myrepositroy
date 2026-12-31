@@ -1,43 +1,43 @@
 {
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
-  "status": "adapter-hardening",
-  "objective": "Operate listing and TAP tools only for the stores that actually require each tool and report authorization separately from runtime warehouse readiness.",
-  "phase": "required-store-authorization-complete-three-warehouse-decisions",
+  "status": "engineering-verified",
+  "objective": "Operate reviewed listing and TAP tools only for authorized required stores, with registry-gated workers and explicit proposed-to-ready audit.",
+  "phase": "nine-tools-ready-three-warehouse-decisions-pending",
   "completed": [
-    "All nine workflow atoms are bound_verified in catalog 2026-12-31.3",
-    "Listing and TAP one-minute workers are Ready and no-request probes perform zero external writes",
-    "Readiness scope now uses stores that actually require the tools instead of treating the historical 26-store maximum scope as mandatory",
-    "All 15/15 required stores are authorized; there are zero required-store authorization gaps",
-    "Twelve required stores have complete currency and warehouse runtime profiles",
-    "Three required stores await warehouse selection: Global Edit Lab, JOYRUQO and Polaris Jewelry",
-    "The three warehouse decisions affect only create and inventory; seven other tools are 15/15 operationally ready",
-    "The other 11 historical-scope stores are outside_required_scope and do not block current tools"
+    "All nine workflow tools passed explicit evidence review and were promoted from proposed to ready",
+    "Promotion audit records reviewer local-owner-27896, reason hash, catalog and manifest hashes",
+    "Listing and TAP workers query tool_registry and claim only ready and enabled tools",
+    "Listing worker reports all nine listing nodes registered ready; TAP worker reports registrationReady true",
+    "No-request probes for both workers execute zero requests and zero external writes",
+    "All 15 stores required by current tools are authorized; authorization gaps are zero",
+    "Seven tools are operationally ready for all 15 required stores",
+    "Create and inventory are operationally ready for 12 stores; Global Edit Lab, JOYRUQO and Polaris Jewelry still need explicit warehouse selection",
+    "Eleven historical-scope stores are outside_required_scope and are not authorization failures",
+    "tool-workflows verify passes after restricting unsafe-ready checks to latest manifests"
   ],
   "pending": [
     "Select approved warehouses for Global Edit Lab, JOYRUQO and Polaris Jewelry",
-    "Promote verified tools from proposed to ready after explicit mapping review",
-    "Provide an actual listing or TAP requirement table before business execution"
+    "Provide a real listing or TAP requirement table before business execution"
   ],
   "verification": [
-    "verify:release passed: 767 tests, 766 passed, one skipped, zero failed",
+    "verify:release passed: 769 tests, 768 passed, one skipped, zero failed",
+    "promotion result reports nine promoted tools, nine audit events and zero external writes",
     "listing readiness reports requiredStores 15, requiredAuthorizedStores 15 and authorizationComplete true",
-    "seven tools report 15/15 ready stores; create and inventory report 12/15 because of the three warehouse decisions",
-    "eleven unconfigured stores are marked outside_required_scope with nextAction not_required",
-    "external writes remain zero"
+    "tool-workflows status reports eight executable listing atoms and one executable TAP atom",
+    "tool-workflows verify reports zero unsafe ready atoms, zero write violations and zero external writes"
   ],
   "agent_status": [
-    "Listing and TAP workers remain ready",
-    "No business request table has been submitted",
-    "Warehouse selection remains fail-closed for warehouse-dependent tools"
+    "Listing and TAP workers remain scheduled and registry-gated",
+    "No real business requirement table has been submitted",
+    "Warehouse selection remains fail-closed only for create and inventory on three stores"
   ],
   "blockers": [
     "Three required stores need explicit warehouse selection for create/inventory",
-    "Tool registrations still need proposed-to-ready review",
     "No real input table has been submitted"
   ],
-  "next_action": "Keep all authorized non-warehouse tools available for ready review, resolve the three warehouse selections for create/inventory, and wait for real requirement tables.",
-  "updated_at": "2026-12-31T06:24:30.710Z",
-  "latest_commit": "b8e84940c80d38b41b5a7af149ebfc648911ee2f",
-  "integrity_sha256": "3c54c6c563c9139f784744786a457d39c7c641c025cf28f2bc8ef53a7dc3369e"
+  "next_action": "Keep the ready registry and workers running; resolve the three warehouse selections for warehouse-dependent tools and process real requirement tables through exact plans.",
+  "updated_at": "2026-12-31T06:30:01.621Z",
+  "latest_commit": "19512590079f37cafb7c6e6c7eaa3c9f7a9b0977",
+  "integrity_sha256": "e5823071994ec68a2878240767eafbdbb4a8606af9e0e57d1e3affb90a849fe1"
 }
