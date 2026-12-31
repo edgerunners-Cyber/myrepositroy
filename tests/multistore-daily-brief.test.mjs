@@ -33,6 +33,23 @@ test('multistore daily brief separates regions and never reports pending stores 
         totalProducts: 130,
         financeRows: 20,
         refundRows: 3,
+        daily: [
+          {
+            businessDate: '2026-12-24',
+            createdOrders: 2,
+            paidOrders: 1,
+            paidTotalMinor: 5000,
+          },
+          {
+            businessDate: '2026-12-25',
+            createdOrders: 8,
+            paidOrders: 7,
+            paidTotalMinor: 118450,
+          },
+        ],
+        statusCounts: [
+          { status: 'AWAITING_SHIPMENT', orders: 2 },
+        ],
         latestOrderAt: '2026-12-30T04:00:00.000Z',
         freshnessLabel: '2026-12-30T04:00:00.000Z',
         alerts: ['采集覆盖需要复核'],
@@ -72,6 +89,11 @@ test('multistore daily brief separates regions and never reports pending stores 
   assert.match(markdown, /### MY｜1 店/u);
   assert.match(markdown, /SGD 1,234\.50/u);
   assert.match(markdown, /\+23\.4%/u);
+  assert.match(markdown, /成交趋势：/u);
+  assert.match(markdown, /峰值与连续性：峰值日 2026-12-25/u);
+  assert.match(markdown, /有 5 天零支付/u);
+  assert.match(markdown, /订单状态：近 7 天 待发货 2/u);
+  assert.match(markdown, /建议：/u);
   assert.match(markdown, /New MY Store[^\n]+待接入采集[^\n]+不应写成零销售/u);
   assert.doesNotMatch(
     markdown,

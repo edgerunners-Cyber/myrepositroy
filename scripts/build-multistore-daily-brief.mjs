@@ -110,6 +110,8 @@ async function storeMetrics({
     productRow,
     financeRow,
     refundRow,
+    dailyRow,
+    statusRow,
   ] = await Promise.all([
     orderWindow(pool, profile.shopId, currentStart, nextDay),
     orderWindow(pool, profile.shopId, previousStart, currentStart),
@@ -153,6 +155,49 @@ async function storeMetrics({
         WHERE shop_id = $1`,
       [profile.shopId],
     ),
+    pool.query(
+      `SELECT to_char(
+                (source_created_at AT TIME ZONE '${TIMEZONE}')::date,
+                'YYYY-MM-DD'
+              ) AS business_date,
+              count(*) FILTER (
+                WHERE source_created_at >= $2 AND source_created_at < $3
+              )::int AS created_orders,
+              count(*) FILTER (
+                WHERE source_created_at >= $2 AND source_created_at < $3
+                  AND paid_at IS NOT NULL
+              )::int AS paid_orders,
+              coalesce(sum(payment_total_amount_minor) FILTER (
+                WHERE source_created_at >= $2 AND source_created_at < $3
+                  AND paid_at IS NOT NULL
+              ), 0)::text AS paid_total_minor
+         FROM mart.order_latest
+        WHERE shop_id = $1
+          AND source_created_at >= $4
+          AND source_created_at < $3
+        GROUP BY 1
+        ORDER BY 1`,
+      [
+        profile.shopId,
+        sgtBoundary(currentStart),
+        sgtBoundary(nextDay),
+        sgtBoundary(previousStart),
+      ],
+    ),
+    pool.query(
+      `SELECT status, count(*)::int AS orders
+         FROM mart.order_latest
+        WHERE shop_id = $1
+          AND source_created_at >= $2
+          AND source_created_at < $3
+        GROUP BY status
+        ORDER BY orders DESC, status`,
+      [
+        profile.shopId,
+        sgtBoundary(currentStart),
+        sgtBoundary(nextDay),
+      ],
+    ),
   ]);
   const latestOrderAt = latestOrderRow.rows[0]?.latest_order_at ?? null;
   const latestOrderRunAt =
@@ -161,6 +206,12 @@ async function storeMetrics({
   const activeProducts = number(productRow.rows[0]?.active_products);
   const financeRows = number(financeRow.rows[0]?.finance_rows);
   const refundRows = number(refundRow.rows[0]?.refund_rows);
+  const daily = dailyRow.rows.map((row) => ({
+    businessDate: row.business_date,
+    createdOrders: number(row.created_orders),
+    paidOrders: number(row.paid_orders),
+    paidTotalMinor: number(row.paid_total_minor),
+  }));
   const hasData = Boolean(
     latestOrderAt
     || latestOrderRunAt
@@ -188,6 +239,11 @@ async function storeMetrics({
     totalProducts,
     financeRows,
     refundRows,
+    daily,
+    statusCounts: statusRow.rows.map((row) => ({
+      status: row.status,
+      orders: number(row.orders),
+    })),
     latestOrderAt: latestOrderAt
       ? new Date(latestOrderAt).toISOString()
       : null,

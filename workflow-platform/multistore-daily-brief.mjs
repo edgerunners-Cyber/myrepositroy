@@ -27,6 +27,123 @@ function tableCell(value) {
   return String(value ?? '—').replace(/\|/gu, '\\|').replace(/\r?\n/gu, ' ');
 }
 
+function shiftDate(dateString, days) {
+  return new Date(
+    Date.parse(`${dateString}T00:00:00.000Z`) + days * 86_400_000,
+  ).toISOString().slice(0, 10);
+}
+
+function trendLabel(current, previous) {
+  const currentNumber = Number(current);
+  const previousNumber = Number(previous);
+  if (previousNumber === 0) {
+    return currentNumber > 0 ? '从零起步' : '暂无成交';
+  }
+  const change = (currentNumber - previousNumber) / previousNumber;
+  if (change <= -0.2) return '明显下滑';
+  if (change >= 0.2) return '明显增长';
+  return '基本稳定';
+}
+
+function statusLabel(status) {
+  return {
+    AWAITING_COLLECTION: '待揽收',
+    AWAITING_SHIPMENT: '待发货',
+    IN_TRANSIT: '运输中',
+    DELIVERED: '已送达',
+    COMPLETED: '已完成',
+    CANCELLED: '已取消',
+  }[status] ?? status;
+}
+
+function storeAnalysis(store, businessDate) {
+  const start = shiftDate(businessDate, -6);
+  const currentDaily = (store.daily ?? []).filter((row) => (
+    row.businessDate >= start && row.businessDate <= businessDate
+  ));
+  const currentOrders = Number(store.current.paidOrders ?? 0);
+  const previousOrders = Number(store.previous.paidOrders ?? 0);
+  const currentGmv = Number(store.current.paidTotalMinor ?? 0);
+  const previousGmv = Number(store.previous.paidTotalMinor ?? 0);
+  const orderChange = formatChange(currentOrders, previousOrders);
+  const gmvChange = formatChange(currentGmv, previousGmv);
+  const lines = [
+    `- 成交趋势：近 7 天支付 GMV ${formatMoney(currentGmv, store.currency)}，环比 ${gmvChange}，判定为${trendLabel(currentGmv, previousGmv)}；支付订单 ${formatNumber(currentOrders)} 单，环比 ${orderChange}。`,
+  ];
+  const activeDays = new Map(currentDaily.map((row) => [
+    row.businessDate,
+    row,
+  ]));
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = shiftDate(start, index);
+    return activeDays.get(date) ?? {
+      businessDate: date,
+      createdOrders: 0,
+      paidOrders: 0,
+      paidTotalMinor: 0,
+    };
+  });
+  const zeroPaidDays = days.filter((row) => row.paidOrders === 0);
+  if (currentGmv === 0) {
+    lines.push('- 峰值与连续性：近 7 天没有支付成交，需先确认是真实无单还是采集缺口。');
+  } else {
+    const peak = [...days].sort((left, right) => (
+      right.paidTotalMinor - left.paidTotalMinor
+      || left.businessDate.localeCompare(right.businessDate)
+    ))[0];
+    const share = peak.paidTotalMinor / currentGmv;
+    lines.push(
+      `- 峰值与连续性：峰值日 ${peak.businessDate} 支付 ${formatMoney(peak.paidTotalMinor, store.currency)}，占近 7 天 ${(share * 100).toFixed(1)}%；近 7 天有 ${zeroPaidDays.length} 天零支付。${share >= 0.8 || zeroPaidDays.length >= 5 ? '成交稀疏且集中于少数成交日，单日波动会放大周度变化。' : '成交分布相对分散。'}`,
+    );
+  }
+  if ((store.statusCounts ?? []).length > 0) {
+    const statusText = store.statusCounts
+      .slice(0, 4)
+      .map((row) => `${statusLabel(row.status)} ${row.orders}`)
+      .join('、');
+    lines.push(`- 订单状态：近 7 天 ${statusText}。`);
+  } else {
+    lines.push('- 订单状态：近 7 天没有新建订单。');
+  }
+  const completedOrders = Number(store.current.completedOrders ?? 0);
+  if (currentOrders > 0 && completedOrders === 0) {
+    lines.push(
+      '- 完成度：本窗口完成商业订单为 0，近期订单仍受履约/完成时滞影响；不能把“未完成”写成“已取消”。',
+    );
+  } else if (currentOrders > 0) {
+    lines.push(
+      `- 完成度：完成商业订单 ${formatNumber(completedOrders)} 单，占支付订单 ${(completedOrders / currentOrders * 100).toFixed(1)}%。`,
+    );
+  }
+  const activeProducts = Number(store.activeProducts ?? 0);
+  const totalProducts = Number(store.totalProducts ?? 0);
+  if (totalProducts > 0) {
+    const ratio = activeProducts / totalProducts;
+    lines.push(
+      `- 商品供给：活跃商品 ${formatNumber(activeProducts)}/${formatNumber(totalProducts)}（${(ratio * 100).toFixed(1)}%）。历史非活跃商品不应当作当前可售供给。`,
+    );
+  }
+  if (
+    previousGmv > 0
+    && currentGmv <= previousGmv * 0.8
+    && previousOrders > 0
+    && currentOrders <= previousOrders * 0.8
+  ) {
+    lines.push(
+      '- 建议：优先核对流量、价格、活动和广告变更，再决定是否调整商品；当前数据只能确认成交下滑，不能单独归因到某一项动作。',
+    );
+  } else if (currentGmv >= previousGmv * 1.2 && previousGmv > 0) {
+    lines.push(
+      '- 建议：先确认增长是否由单日大单驱动，再决定是否扩大投入；零星订单不足以证明稳定增长。',
+    );
+  } else {
+    lines.push(
+      '- 建议：保持当前商品与价格策略，继续观察下一周期；样本或变化幅度不足时不急于动作。',
+    );
+  }
+  return lines;
+}
+
 function storeRow(store) {
   if (store.dataStatus === 'pending_collection') {
     return `| ${tableCell(store.shopName)} | \`${store.shopCode}\` | 待接入采集 | — | — | — | — | 不应写成零销售 |`;
@@ -79,6 +196,11 @@ export function renderMultiStoreDailyBrief({
   if (pending.length > 0) {
     lines.push(
       `- 待接入店铺必须显示“未采集”，不能写成零销售。完成采集后再纳入趋势判断。`,
+    );
+  }
+  if (available.length < stores.length) {
+    lines.push(
+      `- 本期数据覆盖 ${available.length}/${stores.length}，全局趋势只代表已接入店铺，不能当作全公司结论。`,
     );
   }
   lines.push(
@@ -135,6 +257,7 @@ export function renderMultiStoreDailyBrief({
         `- 支付 GMV 变化：${formatChange(store.current.paidTotalMinor, store.previous.paidTotalMinor)}；支付订单变化：${formatChange(store.current.paidOrders, store.previous.paidOrders)}。`,
         `- 商品：活跃 ${formatNumber(store.activeProducts)}，全部最新快照 ${formatNumber(store.totalProducts)}；订单最新业务时间：${store.latestOrderAt ?? '—'}。`,
         `- 财务流水：${formatNumber(store.financeRows)} 条；已完成退款记录：${formatNumber(store.refundRows)} 条。`,
+        ...storeAnalysis(store, businessDate),
         ...(store.alerts?.length
           ? [`- 关键提示：${store.alerts.join('；')}。`]
           : ['- 关键提示：未发现新的数据门禁异常。']),
