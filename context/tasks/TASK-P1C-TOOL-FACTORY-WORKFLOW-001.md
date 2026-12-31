@@ -8,7 +8,7 @@ decision_files:
   - context/decisions/DEC-0028-tap-independent-credentials-and-official-response-proof.md
   - context/decisions/DEC-0029-image-upload-official-response-proof.md
   - context/decisions/DEC-0030-listing-stock-and-presale-defaults.md
-  - context/decisions/DEC-0031-manual-monthly-presale-renewal-ledger.md
+  - context/decisions/DEC-0032-revoke-presale-renewal-ledger.md
 ---
 
 # 目标
@@ -68,9 +68,8 @@ decision_files:
   移除旧包无效顶层 `pre_sale`。
 - 官方目录与 `Partial Edit Product` 已复核：没有店铺级预售续开接口，只有 SKU 级
   `pre_sale`；在线预售修改存在明确限制，月度续开不得伪造为商品编辑自动执行。
-- 新上架商品官方创建回读后登记 30 天预售续开台账；每天 09:00 只读检查到期项。
-  人工在 Seller Center 续开后可用 `presale:renewals:confirm` 登记下一周期；
-  确认命令只写内部追加式审计，平台写入 0。
+- 内部预售续开台账不能操作平台，按 DEC-0032 已撤销；代码、命令、空表、每日
+  任务均已删除，保留创建时默认 30 天预售规则。
 - `TikTokListingWorkflowWorker1m` 已注册并每分钟领取 9 个固定上架节点；
   无请求时实测执行 0、过期租约回收 0、外部写入 0。
 - 两个 Worker 执行前都会查询 `tool_registry`；只领取 `registration_status=ready`

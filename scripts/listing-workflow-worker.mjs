@@ -20,9 +20,6 @@ import {
   GlobalSkuIdentityRegistry,
 } from '../workflow-platform/sku-registry.mjs';
 import {
-  ListingPresaleRegistry,
-} from '../workflow-platform/listing-presale-registry.mjs';
-import {
   WorkflowRequestService,
 } from '../workflow-platform/service.mjs';
 import {
@@ -95,7 +92,6 @@ async function main() {
       sender: new WorkflowOfficialToolSender({ authorizeRequest }),
       readback: new WorkflowOfficialToolReadback({ authorizeRequest }),
       skuRegistry: new GlobalSkuIdentityRegistry({ pool }),
-      presaleRegistry: new ListingPresaleRegistry({ pool }),
       encryptedStore,
       pool,
     }),

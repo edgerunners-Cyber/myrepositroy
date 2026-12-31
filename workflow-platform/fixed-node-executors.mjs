@@ -65,7 +65,6 @@ export class FixedWorkflowNodeExecutor {
     sender,
     readback,
     skuRegistry = null,
-    presaleRegistry = null,
     encryptedStore = null,
     pool = null,
     clock = () => new Date(),
@@ -84,7 +83,6 @@ export class FixedWorkflowNodeExecutor {
     this.sender = sender;
     this.readbackAdapter = readback;
     this.skuRegistry = skuRegistry;
-    this.presaleRegistry = presaleRegistry;
     this.encryptedStore = encryptedStore;
     this.pool = pool;
     this.clock = clock;
@@ -122,23 +120,6 @@ export class FixedWorkflowNodeExecutor {
       return {
         outcome: 'blocked',
         errorCode: 'SKU_IDENTITY_REGISTRY_NOT_CONFIGURED',
-        result: {
-          workflow_outcome: 'blocked',
-          tool_name: this.toolName,
-        },
-      };
-    }
-    if (
-      this.nodeCode === 'listing.product.draft.create'
-      && frozen.toolPlan.body?.skus?.some((sku) => sku?.pre_sale)
-      && (
-        !this.presaleRegistry
-        || typeof this.presaleRegistry.registerCreated !== 'function'
-      )
-    ) {
-      return {
-        outcome: 'blocked',
-        errorCode: 'LISTING_PRESALE_REGISTRY_NOT_CONFIGURED',
         result: {
           workflow_outcome: 'blocked',
           tool_name: this.toolName,
@@ -243,16 +224,6 @@ export class FixedWorkflowNodeExecutor {
         reservationOwner: request.plan.reservationOwner,
         productId,
       });
-      const presale = await this.presaleRegistry?.registerCreated({
-        requestId: request.requestId,
-        productId,
-        storeCode: request.plan.toolPlan.storeCode,
-        plan: request.plan.toolPlan,
-      });
-      if (presale?.registered === true) {
-        execution.result.presale_renewal_id = presale.renewalId;
-        execution.result.presale_next_due_at = presale.nextDueAt;
-      }
     }
     if (
       checked?.confirmed === true
@@ -297,7 +268,6 @@ export function createFixedListingExecutors({
   sender,
   readback,
   skuRegistry = null,
-  presaleRegistry = null,
   encryptedStore = null,
   pool = null,
   clock = () => new Date(),
@@ -310,7 +280,6 @@ export function createFixedListingExecutors({
         sender,
         readback,
         skuRegistry,
-        presaleRegistry,
         encryptedStore,
         pool,
         clock,

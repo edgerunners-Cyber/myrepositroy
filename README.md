@@ -46,7 +46,6 @@ npm run shops:listing-readiness
 npm run shops:select-warehouse -- --shop-code=<code> --warehouse-name="Boostware SG" --source=official_boostware
 npm run tap:intake -- --input=<pids.json> --rate=2000
 npm run listing:intake -- --mode=prepare --input=<products.xlsx> --copy-manifest=<copy.json>
-npm run presale:renewals
 ```
 
 数据库迁移使用隐藏凭据库：
