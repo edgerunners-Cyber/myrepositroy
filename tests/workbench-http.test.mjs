@@ -630,7 +630,7 @@ test('feature center and review modification routes merge workflow and Ads capab
     const featureResponse = await fetch(`${fixture.origin}/api/features`);
     const featurePayload = await featureResponse.json();
     assert.equal(featureResponse.status, 200);
-    assert.equal(featurePayload.features.length, 9);
+    assert.equal(featurePayload.features.length, 10);
     assert.equal(
       featurePayload.features.filter((item) => item.domain === 'ads').length,
       3,
@@ -711,6 +711,52 @@ test('feature center and review modification routes merge workflow and Ads capab
     assert.equal(rejected.status, 200);
     assert.equal(adsCalls.length, 4);
     assert.equal(adsCalls.find((item) => item.type === 'deploy').input.instructions.reviewDays, 7);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('manual AI instruction endpoint returns grounded recommendations as approval-gated actions', async () => {
+  const fixture = await startFixture({
+    testMode: true,
+    testMember: MEMBER,
+    aiAnalyst: async ({ event }) => {
+      assert.match(event.payload.instruction, /库存/);
+      return {
+        agentCode: 'business_analyst',
+        model: 'deepseek-chat',
+        promptVersion: 'generic-business-analyst.v1',
+        inputSha256: 'a'.repeat(64),
+        outputSha256: 'b'.repeat(64),
+        analysis: {
+          summary: '需要先补充库存映射后再行动。',
+          keyFindings: ['当前库存映射不完整'],
+          risks: ['直接调整库存会误改数量'],
+          recommendedActions: [{
+            actionType: 'request_mapping_review',
+            targetType: 'wms_mapping',
+            targetId: 'mapping-1',
+            parameters: {},
+            rationale: '先完成映射审批',
+            requiresApproval: true,
+          }],
+          followUp: { reviewInDays: 1, notes: '复核映射' },
+          externalWrites: 0,
+        },
+      };
+    },
+  });
+  try {
+    const response = await fetch(`${fixture.origin}/api/ai/instructions`, {
+      method: 'POST',
+      headers: { Origin: fixture.origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ instruction: '帮我分析当前库存异常' }),
+    });
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload.agentCode, 'business_analyst');
+    assert.equal(payload.analysis.recommendedActions[0].requiresApproval, true);
+    assert.equal(payload.analysis.externalWrites, 0);
   } finally {
     await fixture.close();
   }

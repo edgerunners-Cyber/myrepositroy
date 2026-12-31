@@ -27,6 +27,7 @@
 | KB-LOCAL-001 | 当前广告工具能力矩阵与缺口 | [ad-capability-matrix.md](local/ad-capability-matrix.md) | verified |
 | KB-LOCAL-002 | 平台分层与智能编排边界 | [platform-layering-and-boundaries.md](local/platform-layering-and-boundaries.md) | verified |
 | KB-LOCAL-003 | 预售字段与月度续开能力边界 | [listing-presale-capability.md](local/listing-presale-capability.md) | verified |
+| KB-LOCAL-004 | AI 广告分析决策层 | [ai-ads-decision-layer.md](local/ai-ads-decision-layer.md) | verified |
 
 ## 操作手册
 

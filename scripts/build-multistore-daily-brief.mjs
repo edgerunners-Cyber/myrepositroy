@@ -12,6 +12,9 @@ import {
 import {
   exportMultistoreDailyFiles,
 } from './export-multistore-daily-files.mjs';
+import {
+  analyzeMultiStoreDailyBriefWithAI,
+} from '../workbench/daily-brief-ai.mjs';
 
 const ARGUMENTS = process.argv.slice(2);
 const TIMEZONE = 'Asia/Singapore';
@@ -283,11 +286,31 @@ async function main() {
       previousStart,
     }));
   }
+  let aiAnalysis;
+  try {
+    aiAnalysis = await analyzeMultiStoreDailyBriefWithAI({
+      businessDate,
+      stores,
+    });
+  } catch (error) {
+    const code = String(error?.code ?? 'AI_ANALYSIS_UNAVAILABLE')
+      .toUpperCase()
+      .replace(/[^A-Z0-9_.:-]/gu, '_')
+      .slice(0, 120);
+    aiAnalysis = {
+      available: false,
+      errorCode: /^[A-Z][A-Z0-9_.:-]{2,119}$/u.test(code)
+        ? code
+        : 'AI_ANALYSIS_UNAVAILABLE',
+      externalWrites: 0,
+    };
+  }
   const generatedAt = new Date().toISOString();
   const markdown = renderMultiStoreDailyBrief({
     businessDate,
     generatedAt,
     stores,
+    aiAnalysis,
   });
   const reportsRoot = path.join(projectRoot, 'reports');
   const markdownPath = path.resolve(
@@ -315,6 +338,7 @@ async function main() {
       pendingCollectionCount: stores.filter(
         (store) => store.dataStatus === 'pending_collection',
       ).length,
+      aiAnalysis,
       stores,
     }, null, 2)}\n`,
     'utf8',
@@ -330,6 +354,7 @@ async function main() {
     pendingCollectionCount: stores.filter(
       (store) => store.dataStatus === 'pending_collection',
     ).length,
+    aiAnalysisAvailable: aiAnalysis.available === true,
     markdownPath,
     dataPath,
     docxPath: readableFiles.docxPath,

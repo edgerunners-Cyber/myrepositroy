@@ -127,8 +127,8 @@ test('catalog stats and DTO fields cover every domain for all active members', a
   const catalog = await service().listFeatures({ member: MEMBER });
   assert.equal(catalog.member.memberId, MEMBER_ID);
   assert.equal(catalog.generatedAt, '2026-12-31T08:00:00.000Z');
-  assert.equal(catalog.stats.total, 9);
-  assert.equal(catalog.stats.enabled, 9);
+  assert.equal(catalog.stats.total, 10);
+  assert.equal(catalog.stats.enabled, 10);
   assert.equal(catalog.stats.validationOnly, 0);
   assert.equal(catalog.stats.planned, 0);
   assert.equal(catalog.stats.requiresApproval, 4);

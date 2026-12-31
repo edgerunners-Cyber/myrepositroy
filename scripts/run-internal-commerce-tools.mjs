@@ -13,6 +13,7 @@ import {
 import { buildWmsReconciliationPlan } from '../lib/internal-tools/wms-reconciliation.mjs';
 import { closePool, getPool } from '../lib/postgres.mjs';
 import { projectRoot } from '../lib/runtime.mjs';
+import { emitAiEvent } from '../ai-platform/event-bus.mjs';
 
 function optionValue(argv, name, fallback = null) {
   const prefix = `--${name}=`;
@@ -388,6 +389,32 @@ try {
   }
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  let aiEvent;
+  try {
+    aiEvent = await emitAiEvent(pool, {
+      eventType: 'inventory.reconciliation.completed',
+      domain: 'operations',
+      entityType: 'business_date',
+      entityId: businessDate,
+      dedupeKey: `internal-commerce:${businessDate}:${generatedAt.slice(0, 13)}`,
+      payload: {
+        businessDate,
+        reportOk: report.ok,
+        fulfillmentExceptions: fulfillment.summary.exceptions,
+        inventoryRisks: inventoryRisks.summary.risks,
+        wmsActionCards: wmsReconciliation.totals.action_card_count,
+        refundWorkItems: refundDiagnosis.summary.work_item_count,
+        managementFindings: management.findings.length,
+        checks: report.checks,
+      },
+    });
+  } catch {
+    aiEvent = {
+      emitted: false,
+      eventId: null,
+      errorCode: 'AI_EVENT_EMIT_FAILED',
+    };
+  }
 
   if (argv.includes('--register-evidence') && report.ok) {
     const evidencePath = path.join(projectRoot, 'context', 'evidence-index.json');
@@ -431,6 +458,7 @@ try {
     wms_action_cards: wmsReconciliation.totals.action_card_count,
     refund_work_items: refundDiagnosis.summary.work_item_count,
     management_findings: management.findings.length,
+    ai_event: aiEvent,
     external_writes: 0,
     evidence_registered: argv.includes('--register-evidence'),
   })}\n`);

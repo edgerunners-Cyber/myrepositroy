@@ -169,6 +169,9 @@ function fakePool() {
         rows: row ? [{
           state: row.state,
           lease_token: row.lease_token,
+          workflow_code: row.workflow_code,
+          node_code: row.node_code,
+          shop_code: row.shop_code,
         }] : [],
       };
     }
@@ -184,7 +187,7 @@ function fakePool() {
       row.updated_at = parameters[4];
       return { rows: [] };
     }
-    if (text.startsWith('SELECT request_id FROM workflow_platform.request WHERE state =')) {
+    if (text.startsWith('SELECT request_id, workflow_code, node_code, shop_code FROM workflow_platform.request WHERE state =')) {
       return {
         rows: [...requests.values()]
           .filter((row) => (
@@ -192,7 +195,12 @@ function fakePool() {
             && row.lease_expires_at
             && new Date(row.lease_expires_at) <= new Date(parameters[0])
           ))
-          .map((row) => ({ request_id: row.request_id })),
+          .map((row) => ({
+            request_id: row.request_id,
+            workflow_code: row.workflow_code,
+            node_code: row.node_code,
+            shop_code: row.shop_code,
+          })),
       };
     }
     if (text.startsWith("UPDATE workflow_platform.request SET state = 'outcome_unknown'")) {
@@ -204,6 +212,19 @@ function fakePool() {
       row.error_code = 'WORKER_LEASE_EXPIRED_OUTCOME_UNKNOWN';
       row.finished_at = parameters[1];
       row.updated_at = parameters[1];
+      return { rows: [] };
+    }
+    if (text.startsWith('INSERT INTO ai_platform.event')) {
+      return {
+        rowCount: 1,
+        rows: [{
+          event_id: '1',
+          status: 'pending',
+          created_at: new Date(NOW),
+        }],
+      };
+    }
+    if (text === 'SELECT pg_notify(\'ai_orchestrator\', $1)') {
       return { rows: [] };
     }
     throw new Error(`Unexpected workflow service query: ${text}`);
