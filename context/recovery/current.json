@@ -2,45 +2,44 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
   "status": "adapter-hardening",
-  "objective": "Operate listing and TAP workflow atoms through fixed single-attempt executors, official terminal evidence and encrypted sensitive output.",
-  "phase": "all-nine-atoms-verified-workers-ready",
+  "objective": "Operate listing and TAP workflow atoms through fixed single-attempt executors and reconcile all 26 listing stores against verified runtime profiles.",
+  "phase": "all-nine-atoms-verified-workers-ready-store-readiness-reconciled",
   "completed": [
-    "All eight listing atoms are bound_verified with zero integration blockers",
-    "TAP atom is bound_verified with official_write_response evidence",
-    "Image upload validates workspace path, size and SHA-256, sends multipart once and accepts only a matching official URI response",
-    "Image sync response is encrypted; ordinary results contain hashes and encrypted references only",
-    "Nine fixed listing nodes include image upload, create, partial edit, price, inventory, submit, activate, deactivate and delete",
-    "TikTokListingWorkflowWorker1m is Ready and polls only fixed listing nodes",
-    "No-request listing worker probe completed with zero executions, zero recovered leases and zero external writes",
-    "TikTokTapLinkWorker1m remains Ready with independent refreshable credentials",
+    "All eight listing atoms and the TAP atom are bound_verified with zero integration blockers",
+    "Image upload and TAP link official synchronous responses are encrypted; ordinary results retain hashes and encrypted references",
+    "TikTokListingWorkflowWorker1m and TikTokTapLinkWorker1m are Ready and poll fixed node filters only",
+    "Both no-request worker probes completed with zero executions, zero recovered leases and zero external writes",
     "Catalog 2026-12-31.3 and listing manifest 2026-12-31.2 were registered",
-    "All nine tool registrations remain proposed with zero executable onboarding authority"
+    "All nine tool registrations remain proposed with zero executable onboarding authority",
+    "Store readiness reconciliation is live for all 26 listing stores",
+    "Current store readiness is 12 ready, 3 authorized but awaiting a warehouse decision, and 11 not yet authorized",
+    "The readiness command reports candidate warehouse counts and default candidates without selecting or writing a warehouse"
   ],
   "pending": [
-    "Complete verified runtime profiles for 23 stores",
+    "Authorize the 11 missing listing stores",
+    "Select approved warehouses for Global Edit Lab, JOYRUQO and Polaris Jewelry",
     "Promote verified tools from proposed to ready after explicit mapping review",
-    "Provide an actual listing or TAP requirement table before any business execution",
-    "Keep all external writes disabled until a real queued request exists"
+    "Provide an actual listing or TAP requirement table before any business execution"
   ],
   "verification": [
-    "verify:release passed: 765 tests, 764 passed, one skipped, zero failed",
-    "Listing adapter, exact-plan, catalog and workflow runtime targeted tests passed",
-    "TikTokListingWorkflowWorker1m is Ready with no-request external writes zero",
-    "tool-workflows verify passed with zero unsafe ready atoms and zero write violations",
-    "Image and TAP official response outputs are stored through the tool-factory encrypted payload store"
+    "verify:release passed: 767 tests, 766 passed, one skipped, zero failed",
+    "Store readiness output: 26 total, 15 authorized in scope, 12 ready, 3 warehouse decisions and 11 not authorized",
+    "No authorized shop falls outside the approved 26-store scope",
+    "Listing and TAP worker no-request probes report zero external writes",
+    "tool-workflows verify reports zero unsafe ready atoms and zero write violations"
   ],
   "agent_status": [
-    "Listing and TAP workers are registered and running on one-minute schedules",
-    "Both workers recover expired leases without automatic external retry",
-    "No business request table has been submitted"
+    "Listing and TAP workers remain ready on one-minute schedules",
+    "No business request table has been submitted",
+    "Runtime profile selection remains fail-closed for the three pending warehouses"
   ],
   "blockers": [
-    "23 stores still need verified runtime profiles",
-    "Tool registrations still need explicit proposed-to-ready review",
-    "No business execution may start without a real input table"
+    "11 stores still need official authorization",
+    "Three stores need explicit warehouse selection",
+    "Tool registrations still need proposed-to-ready review"
   ],
-  "next_action": "Keep both workers ready, complete store runtime profiles, perform explicit mapping review for proposed-to-ready promotion, and wait for real requirement tables.",
-  "updated_at": "2026-12-31T06:17:50.610Z",
-  "latest_commit": "d12cafdda4f0e762886a2b4ef850983e3c63b49a",
-  "integrity_sha256": "677eb8a4ba17dfa3087b9afcadd2c786bfb4bbe66214784ab8297e9fcf50debe"
+  "next_action": "Keep both workers running, authorize the 11 missing stores, decide the three warehouses, then perform explicit proposed-to-ready review before accepting real requirement tables.",
+  "updated_at": "2026-12-31T06:20:41.184Z",
+  "latest_commit": "dbe7bce231875a74a5a5ce328fa9e5bf37969687",
+  "integrity_sha256": "4a8fb2a6be1a7262f571bc3151d7332c1c907cafb52d9f2cc800714138a3a57d"
 }
