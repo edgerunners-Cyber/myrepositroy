@@ -1,41 +1,40 @@
 {
   "schema_version": 1,
-  "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
+  "task_id": "TASK-P1C-MULTISTORE-DAILY-BRIEF-001",
   "status": "engineering-verified",
-  "objective": "Operate listing and TAP workflows with approved creation defaults and a healthy, cleaned backup lifecycle.",
-  "phase": "operations-verified-backup-retention-cleaned",
+  "objective": "Produce one concise, clearly region-grouped daily brief covering every authorized store without misreporting missing collection as zero sales.",
+  "phase": "multistore-brief-generated-daily-task-ready",
   "completed": [
-    "All nine workflow tools are ready and registry-gated across 15 runtime-ready required stores",
-    "Listing and TAP intake plus worker execution paths remain connected",
-    "Listing workflow defaults are stock 5 and SKU PRE_ORDER 30 days",
-    "Unsupported presale renewal ledger was removed without removing creation defaults",
-    "Backup health is healthy for PostgreSQL and object-store backups",
-    "Retention pruning removed one expired PostgreSQL backup and one expired object-store backup",
-    "Retention pruning reclaimed 218,674,530 bytes while protecting one historical incomplete object backup",
-    "Evidence hash and hot summary were updated and release gates remain passing"
+    "Multistore daily brief generator covers all 15 authorized stores in one report",
+    "Report structure is top conclusions, required actions, region-grouped store overview, detailed collected-store sections and metric definitions",
+    "Pending stores are shown as pending collection and never as zero sales",
+    "Currencies are not added across stores",
+    "Sample 2026-12-30 Markdown and JSON reports were generated",
+    "Current sample has one collected store and 14 stores pending order/product/finance/refund collection",
+    "TikTokMultiStoreDailyBriefDaily is Ready with a daily 10:00 schedule",
+    "The existing SG single-store brief remains available as a historical specialized report"
   ],
   "pending": [
-    "Receive a real TAP pid file or listing requirement plus copy/category manifest",
-    "Perform platform presale reopening manually when needed"
+    "Enable multi-store order, product, finance and refund collection for the 14 authorized stores currently marked pending",
+    "Review the sample report format with the user before changing collection scope"
   ],
   "verification": [
-    "verify:release passed: 778 tests, 777 passed, one skipped, zero failed",
-    "backup:health reports healthy for PostgreSQL and object store",
-    "backup retention report shows two expired backups deleted and one incomplete backup protected",
-    "all nine tools remain ready across all 15 required stores",
-    "external business writes remain zero"
+    "verify:release passed: 779 tests, 778 passed, one skipped, zero failed",
+    "renderer test verifies region grouping and pending collection never appears as zero sales",
+    "sample output contains all 15 stores",
+    "daily scheduled task is Ready for 2027-01-01 10:00 UTC+8",
+    "external writes are zero"
   ],
   "agent_status": [
-    "Listing and TAP workers remain ready",
-    "No real business requirement file has been submitted",
-    "Backup cleanup and evidence refresh completed"
+    "Daily report generator and schedule are ready",
+    "Only the primary SG store currently has collected business data",
+    "No report data collection scope was silently expanded"
   ],
   "blockers": [
-    "No real listing or TAP requirement file has been submitted",
-    "No verified SG-specific presale reopening API exists"
+    "14 authorized stores still need order/product/finance/refund collection"
   ],
-  "next_action": "Process real listing/TAP inputs when supplied; retain the protected incomplete backup until a separate recovery decision.",
-  "updated_at": "2026-12-31T07:16:24.381Z",
-  "latest_commit": "202d489338080534b72b2bee214cbd0b0f5c109c",
-  "integrity_sha256": "b79e1f8bf8a9d6a32eea41fbd75e362e3432a628e1d1a7097baaf63cabf4e225"
+  "next_action": "Show the sample report, then implement multi-store collectors so the 14 pending rows become collected data in the same report.",
+  "updated_at": "2026-12-31T07:23:27.831Z",
+  "latest_commit": "46b94fc22395414fe36b855bed79a3cabbd5afab",
+  "integrity_sha256": "0b0c2b48ff2edf1bb11826a86c0bc431f526ddd070836e3949caaa5a3983f1d4"
 }
