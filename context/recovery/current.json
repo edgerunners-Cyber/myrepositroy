@@ -2,43 +2,40 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-SHOP-AUTH-INTEGRATION-001",
   "status": "engineering-verified",
-  "objective": "Integrate all authorized TikTok Shop identities into one governed runtime directory, per-shop token resolution, runtime listing profiles and control-plane health monitoring.",
-  "phase": "registry-runtime-plan-health-and-daily-verification-verified",
+  "objective": "Keep the unified multi-shop runtime directory healthy and close ordinary collection incidents without external writes.",
+  "phase": "shop-registry-v9-and-ads-mcp-recovery-verified",
   "completed": [
-    "Verified and persisted 15 official shops with Shop ID, unique Shop Code, Cipher, scopes and vault references",
-    "Kept the original SG shop as primary for existing single-store operating data",
-    "Kept 15 token identities healthy with per-shop tokens isolated from regional tokens",
-    "Loaded legacy workflow currency and warehouse rules for 12 ready shops",
-    "Stored official TikTok enabled sales warehouse candidates for all 15 shops without guessing defaults for 3 pending shops",
-    "Wired Control Plane and Agent authorizers to resolve Shop Code into shop-specific token and Cipher",
-    "Wired listing planning to consume live ready profiles via PostgreSQL registry",
-    "Added control-plane health v9 with total, authorized, ready, pending, revoked, primary and stale shop profile metrics",
-    "Added critical supervision for missing primary or revoked authorization and high-priority review for profiles stale over 24 hours",
-    "Registered daily Windows task TikTokShopAuthorizationSyncDaily at 03:45"
+    "15 official shops and 15 token identities are registered and healthy",
+    "12 runtime profiles are ready and 3 retain explicit official warehouse candidates",
+    "Control-plane health v9 reports shop authorization state and alerts on missing primary, revocation or stale verification",
+    "Daily TikTokShopAuthorizationSyncDaily task is Ready for 03:45 local",
+    "Diagnosed the temporary Ads MCP OAuth metadata transport outage and confirmed DoH/TLS/MCP recovery",
+    "Manually recovered metadata 3/3, entities 3/3 and reports 6/6 with zero failures or warnings and zero external writes",
+    "A1 maintenance closed three Ads run-failure work orders and reduced open work orders to one existing customer-service permission decision",
+    "Control-plane operations resolved two collection-anomaly cases and left only the customer-service permission case",
+    "All 15 shop token identities remained healthy with zero refresh and zero degradation"
   ],
   "pending": [
-    "Select a warehouse when Global Edit Lab, JOYRUQO or Polaris Jewelry actually needs listing execution",
-    "Continue any separately approved real external-write workflow"
+    "Select warehouses when Global Edit Lab, JOYRUQO or Polaris Jewelry actually needs execution",
+    "Customer-service endpoint permission remains an explicit P2 decision block"
   ],
   "verification": [
-    "shops:sync passed: 15 verified profiles, 15 authorized, 12 ready, 3 profile_pending, 0 failures, 0 external writes",
-    "control-plane health v9 reported total 15, authorized 15, ready 12, pending profile 3, revoked 0, primary 1, stale24h 0, stuck workers 0",
-    "Real Agent listing plan normalized one Puretune product with SGD, warehouse 7369937283767011080, zero blocks and zero external writes",
-    "Real pending profile plan returned runtime_store_profile_pending",
-    "TikTokShopAuthorizationSyncDaily task state Ready, next run 2027-01-01 03:45 local",
+    "Ads MCP probe succeeded with authorized_advertisers 22 and response_parseable true",
+    "Successful recovery runs: metadata 3/3, entities 3/3, reports 6/6 with zero failures",
+    "A1 maintenance succeeded with one remaining P2 work order",
     "verify:release passed: 745 tests, 744 passed, 1 PostgreSQL integration skipped, 0 failed",
-    "Pushed commits 669b2ea and prior registry integration 9ece297"
+    "Pushed commit 138daf4"
   ],
   "agent_status": [
-    "Unified multi-shop authorization, runtime profiles, monitoring and scheduled verification completed",
-    "Operating analytics remain bound to the original SG shop; multi-shop operations use the shared registry"
+    "Ordinary Ads transport failure recovered and closed automatically through run recovery and operations handling",
+    "Only explicit customer-service permission decision remains open"
   ],
   "blockers": [
-    "Global Edit Lab, JOYRUQO and Polaris Jewelry have candidate warehouses only until the user selects one",
-    "Real external actions remain approval-bound"
+    "Customer-service API scope/permission remains unresolved",
+    "Three shop runtime profiles remain candidate-only until warehouse selection"
   ],
-  "next_action": "Process requirement tables through the registry, require ready profiles, keep pending warehouse stores blocked, and continue the existing approval and single-send tool-factory path.",
-  "updated_at": "2026-12-31T02:50:09.782Z",
-  "latest_commit": "669b2ea1d303ae45d64cc9f8dcaf7ac1cd25914b",
-  "integrity_sha256": "1f620ca39460955a93f4d0b3c677f52e6beb0c5b23506201e096bc69fd1f2121"
+  "next_action": "Continue monitoring the next scheduled Ads runs for sustained success and proceed with approved workflows when requirement tables arrive.",
+  "updated_at": "2026-12-31T03:07:37.442Z",
+  "latest_commit": "138daf45d231355ae469b9d1dc7654910ebcaed6",
+  "integrity_sha256": "ce1b4372cb9e61d4ee6dc1195d236f17490f09c7829427d9c2f6002a1cfd96ce"
 }
