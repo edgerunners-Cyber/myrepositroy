@@ -34,10 +34,15 @@ export class WorkflowExecutionRuntime {
     });
   }
 
-  async executeNext({ workerId, leaseSeconds } = {}) {
+  async executeNext({
+    workerId,
+    leaseSeconds,
+    nodeCodes = null,
+  } = {}) {
     const claim = await this.requests.claimNext({
       workerId,
       ...(leaseSeconds === undefined ? {} : { leaseSeconds }),
+      nodeCodes,
     });
     if (!claim) return null;
     const executor = this.executors[claim.nodeCode];

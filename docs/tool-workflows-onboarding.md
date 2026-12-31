@@ -22,7 +22,8 @@ D:\codex\projects\tiktok-shop-workflow-imports
 
 - 自动上架：代码来源已绑定，8 个原子动作；7 个 `bound_verified`，图片上传
   仍为 `bound_unverified`；全部保持 `proposed`。
-- TAP 链接导出：代码来源已绑定，1 个原子动作，`bound_unverified`、`proposed`。
+- TAP 链接导出：独立凭据 Provider、固定发送器、加密响应和队列 Worker 已接入；
+  1 个原子 `bound_verified`、`proposed`，证据类型为 `official_write_response`。
 - 可执行原子：`0`。
 - 外部写入：`0`。
 
@@ -139,10 +140,15 @@ POST /affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/pro
 - `tap-回填飞书.py` 按整表位置寻找 pid，缺少 record_id 版本和幂等更新记录。
 - 旧脚本没有成功后的官方只读回读；需要补官方回读契约。
 
-2026-12-31 复核补充：TAP 使用独立应用凭据，不能借用 TikTok Shop 店铺 Token；
-当前控制面凭据代理没有 TAP Provider。官方目录也没有按 campaign/product 查询已生成
-链接的只读接口，生成响应是唯一来链接来源。因此 TAP 保持 `bound_unverified`，
-不得把店铺授权器复用于该原子。
+2026-12-31 复核补充：TAP 已使用独立应用凭据 Provider，不能借用 TikTok Shop
+店铺 Token。Provider 从控制机 DPAPI 隐藏库读取密钥和 Token，在到期前 2 天或
+401 时自动 refresh。官方目录没有按 campaign/product 查询已生成链接的只读接口，
+因此通过完整校验的官方同步 generate 响应作为终态证据，不重复 generate。
+
+TAP manifest 现为 `bound_verified`，证据类型为 `official_write_response`；
+`TikTokTapLinkWorker1m` 每分钟领取 `tap.link.generate` 队列。响应原文进入
+工具工厂加密载荷库，普通请求结果只保留链接 SHA-256 和加密载荷引用。工具仍为
+`proposed`，不会自行创建需求或扫描输入。
 
 正确做法是一次计划只包含一个 `campaign_id`、一个 `product_id`、一个
 `category_asset_cipher` 和一个 `creator_commission_rate`。网络超时记

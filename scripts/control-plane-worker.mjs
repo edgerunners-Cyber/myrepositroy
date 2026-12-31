@@ -50,6 +50,9 @@ import {
   getValidTokenForAccount,
 } from './token-manager.mjs';
 import {
+  TapCredentialProvider,
+} from '../tool-factory/tap-credential-provider.mjs';
+import {
   ProductOptimizationApiClient,
 } from '../workflow-platform/product-optimization-client.mjs';
 import {
@@ -150,6 +153,7 @@ function createRuntime(pool, { runtimeCollectors = false } = {}) {
     business: businessPlatform,
   });
   const wms = createWmsRuntime({ pool });
+  const tapCredentialProvider = new TapCredentialProvider();
   const credentialSources = [{
     name: 'tiktok_shop',
     watch: watchConfiguredShopTokens,
@@ -160,6 +164,10 @@ function createRuntime(pool, { runtimeCollectors = false } = {}) {
       watch: () => wms.tokenManager.watchOnce(),
     });
   }
+  credentialSources.push({
+    name: 'tap_affiliate',
+    watch: () => tapCredentialProvider.watchOnce(),
+  });
   const credentialWatchdog = new CredentialExpiryWatchdog({
     sources: credentialSources,
   });

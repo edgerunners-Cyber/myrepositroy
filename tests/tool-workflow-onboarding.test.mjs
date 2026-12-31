@@ -213,7 +213,7 @@ function serviceFor(fake) {
 test('workflow catalog classifies listing and TAP actions without execution authority', () => {
   const summary = workflowCatalogSummary(WORKFLOW_CATALOG);
   assert.deepEqual(summary, {
-    catalog_version: '2026-12-31.1',
+    catalog_version: '2026-12-31.2',
     catalog_sha256: WORKFLOW_CATALOG.catalog_sha256,
     workflow_count: 2,
     atom_count: 9,
@@ -297,6 +297,9 @@ test('workflow catalog classifies listing and TAP actions without execution auth
     tap.atoms[0].official_path_template,
     '/affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/promotion_link/generate',
   );
+  assert.equal(tap.source_binding_status, 'bound_verified');
+  assert.equal(tap.atoms[0].handler_status, 'bound_verified');
+  assert.equal(tap.atoms[0].readback.status, 'official_write_response');
   assert.equal(tap.store_scope.decision_id, 'DEC-0022');
   assert.equal(tap.store_scope.store_count, 26);
   assert.equal(tap.store_scope.planning_permission, 'approved');
@@ -449,12 +452,12 @@ test('catalog command reports verified and unverified handlers without database'
   assert.equal(statuses['tiktok.product.image.upload'], 'bound_unverified');
   assert.equal(
     statuses['tiktok.affiliate_partner.campaign_product_link.generate'],
-    'bound_unverified',
+    'bound_verified',
   );
   assert.equal(statuses['tiktok.product.delete'], 'bound_verified');
   assert.equal(
     Object.values(statuses).filter((status) => status === 'bound_verified')
       .length,
-    7,
+    8,
   );
 });

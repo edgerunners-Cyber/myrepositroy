@@ -8,7 +8,7 @@ import {
 
 export const WORKFLOW_CATALOG_SCHEMA_VERSION =
   'tool-workflow-catalog.v1';
-export const WORKFLOW_CATALOG_VERSION = '2026-12-31.1';
+export const WORKFLOW_CATALOG_VERSION = '2026-12-31.2';
 
 const CODE = /^[a-z][a-z0-9_.-]{2,79}$/;
 const TOOL_NAME = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,6}$/;
@@ -196,7 +196,11 @@ function validateAtom(atom, index, workflow, errors) {
   validateOfficialBinding(atom.official, atom, errors, label);
   if (
     !plainObject(atom.readback)
-    || !['not_bound', 'verified'].includes(atom.readback.status)
+    || ![
+      'not_bound',
+      'verified',
+      'official_write_response',
+    ].includes(atom.readback.status)
   ) {
     errors.push(`${label}: readback state invalid`);
   }
@@ -589,8 +593,8 @@ const autoListingManifest = {
 const tapManifest = {
   workflow_code: 'tap_link_export',
   display_name: 'TAP 链接自动导出',
-  manifest_version: '2026-12-30.3',
-  source_binding_status: 'bound_unverified',
+  manifest_version: '2026-12-31.1',
+  source_binding_status: 'bound_verified',
   source_project_ref:
     'tiktok-shop-workflow-imports/TAP佣金链接-迁移包-20261218/TAP佣金链接-迁移包-20261218',
   orchestration_owner: 'business_platform',
@@ -612,15 +616,9 @@ const tapManifest = {
       method: 'POST',
       pathTemplate: '/affiliate_partner/202405/campaigns/{campaign_id}/products/{product_id}/promotion_link/generate',
       sensitiveOutputs: ['product_promotion_link'],
-      handlerStatus: 'bound_unverified',
-      handlerRef: 'tiktokshop-佣金链接.py:generate_one',
-      integrationBlockers: [
-        'legacy_multi_cipher_attempts',
-        'legacy_threadpool_concurrency',
-        'feishu_token_registry_must_be_removed',
-        'store_campaign_cipher_profiles_pending',
-        'official_readback_not_bound',
-      ],
+      handlerStatus: 'bound_verified',
+      handlerRef: 'tool-factory/tap-affiliate-adapter.mjs:TapAffiliateToolSender',
+      readbackStatus: 'official_write_response',
     }),
   ],
   non_factory_steps: [
@@ -661,7 +659,7 @@ if (validationErrors.length > 0) {
   throw new Error(`workflow catalog invalid: ${validationErrors.join('; ')}`);
 }
 if (content.workflows.some((workflow) => (
-  workflow.source_binding_status !== 'bound_unverified'
+  workflow.source_binding_status === 'not_bound'
   || workflow.source_project_ref === 'unavailable-in-current-workspace'
 ))) {
   throw new Error('built-in workflow source binding invalid');

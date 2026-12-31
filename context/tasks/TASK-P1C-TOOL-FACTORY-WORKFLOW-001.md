@@ -4,6 +4,8 @@ title: 自动上架与 TAP 链接工作流接入工具工厂
 status: adapter-hardening
 started_at: 2026-12-30T07:36:00Z
 priority: P1C-engineering
+decision_files:
+  - context/decisions/DEC-0028-tap-independent-credentials-and-official-response-proof.md
 ---
 
 # 目标
@@ -39,8 +41,14 @@ priority: P1C-engineering
 - 图片上传已改为批准工作区制品：校验相对路径、大小和 SHA-256 后发送
   multipart；签名 body 为空、不带 `shop_cipher`、禁止 5xx 自动重发。
 - DELETE 已得到控制面签名支持；删除成功以官方商品详情返回不存在确认。
-- 2026-12-31.1 manifest 已重新登记；7 个原子 `bound_verified`、图片和 TAP
-  保持 `bound_unverified`，全部仍为 proposed，可执行数 0。
+- 2026-12-31.2 catalog 已登记；8 个原子 `bound_verified`，图片保持
+  `bound_unverified`；全部仍为 proposed，可执行数 0。
+- TAP 独立 Provider 已从隐藏 DPAPI 读取应用密钥、refresh token 并自动续期；
+  access token 续期后，只读 `category_assets` 实测 HTTP 200、API code 0、3 个资产。
+- TAP 固定发送器只接受单 store/Campaign/Product/Region/Cipher/佣金率精确计划。
+  5xx、超时和非法成功包不重发；生成的 promotion link 只进入加密载荷库。
+- `TikTokTapLinkWorker1m` 已注册并每分钟领取 `tap.link.generate`；无请求时
+  实测执行 0、过期租约回收 0、外部写入 0。
 
 # 当前阻塞
 
@@ -52,13 +60,12 @@ priority: P1C-engineering
 - TAP `generate_one` 对一个商品遍历多个 cipher，并使用 8 路并发，可能进行多次
   外部写尝试。
 - 旧飞书输入同步先清空整表再创建；Token 注册表直接存飞书并使用个人 `lark-cli`。
-- TAP 生成没有成功后官方只读回读绑定；返回的 `product_promotion_link` 需要加密。
+- TAP 没有生成后的官方 GET 回读；官方同步成功响应作为终态证据，原文进入
+  工具工厂加密库，普通结果只存链接哈希和加密载荷引用。
 - 当前主机未安装 `lark-cli`，TAP 飞书输入/回填仍未接入；上架主链路不依赖飞书。
 - 图片上传当前没有可按 URI 查询的官方回读接口，必须等创建/编辑绑定到商品后
   才能以官方商品详情确认；因此图片原子保持 `bound_unverified`。
-- TAP 使用独立应用凭据，不能复用 TikTok Shop 店铺 Token；控制面尚无 TAP
-  Provider。官方目录也没有按 campaign/product 查询已生成链接的只读接口，
-  不能把再次 generate 当作回读。
+- TAP 独立 Provider 已解决；不得把店铺 Token 或店铺授权器复用于 TAP。
 
 全量 `postgres:migrate` 当前会在已应用的历史 `027_wms_runtime_support.sql`
 重建唯一索引时，被现有重复记录阻断；本轮未修改或删除这些数据，只单独应用了新增
@@ -66,9 +73,9 @@ priority: P1C-engineering
 
 # 下一步
 
-逐个拆出固定写入适配器并补齐字段白名单、计划哈希、预检查、幂等键、单次发送、
-官方回读、失败映射和加密输出。26 店执行许可全部开放；先建立 23 店运行档案，
-所有 9 个原子在适配器验收前继续保持 proposed。
+补齐图片绑定商品后的官方回读，建立剩余 23 店运行时档案；TAP 与 7 个已验收
+上架原子在完成明确 map/review 后由 owner 从 proposed 升级为 ready。任何真实
+需求表尚未提交时，不主动生成外部任务。
 
 # 证据
 

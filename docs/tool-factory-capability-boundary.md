@@ -58,9 +58,10 @@
 - 本地分析导出属于本地制品工具，不需要外部写审批，但必须记录输入数据版本和
   生成文件哈希。
 
-TAP 的 Affiliate Partner Campaign Product Link 生成接口已纳入官方目录，当前
-登记为 `proposed`，等待绑定现有工作流适配器。通用 `Create Product Link`
-202612 文档在目录中只有空内容，未注册为可执行工具。
+TAP 的 Affiliate Partner Campaign Product Link 生成接口已绑定独立凭据
+Provider 和单商品发送器，manifest 为 `bound_verified`，证据类型为官方同步写
+响应。工具仍登记为 `proposed`，队列 Worker 只处理明确需求表生成的精确计划。
+通用 `Create Product Link` 202612 文档在目录中只有空内容，未注册为可执行工具。
 
 ## 旧工具迁移
 

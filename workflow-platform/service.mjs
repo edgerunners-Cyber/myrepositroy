@@ -276,7 +276,11 @@ export class WorkflowRequestService {
     });
   }
 
-  async claimNext({ workerId, leaseSeconds = this.leaseSeconds } = {}) {
+  async claimNext({
+    workerId,
+    leaseSeconds = this.leaseSeconds,
+    nodeCodes = null,
+  } = {}) {
     if (
       typeof workerId !== 'string'
       || !/^[A-Za-z0-9_.:-]{3,120}$/.test(workerId)
@@ -290,6 +294,23 @@ export class WorkflowRequestService {
     ) {
       throw new Error('Workflow lease seconds invalid');
     }
+    if (
+      nodeCodes !== null
+      && (
+        !Array.isArray(nodeCodes)
+        || nodeCodes.length < 1
+        || nodeCodes.length > 50
+        || nodeCodes.some((nodeCode) => (
+          typeof nodeCode !== 'string'
+          || !/^[a-z][a-z0-9_.-]{2,119}$/.test(nodeCode)
+        ))
+      )
+    ) {
+      throw new Error('Workflow worker node filter invalid');
+    }
+    const nodeFilter = nodeCodes === null
+      ? null
+      : [...new Set(nodeCodes)];
     const now = new Date(this.clock());
     const expiresAt = new Date(now.getTime() + leaseSeconds * 1000);
     const leaseToken = this.id();
@@ -298,9 +319,11 @@ export class WorkflowRequestService {
         `SELECT *
            FROM workflow_platform.request
           WHERE state = 'queued'
+            AND ($1::text[] IS NULL OR node_code = ANY($1::text[]))
           ORDER BY created_at, request_id
           FOR UPDATE SKIP LOCKED
           LIMIT 1`,
+        [nodeFilter],
       )).rows[0];
       if (!row) return null;
       await client.query(

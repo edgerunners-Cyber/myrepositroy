@@ -231,12 +231,15 @@ WMS 账号或历史时间：
   `partial_edit` + `LISTING`，只允许标题、描述和搜索词。
 - 价格、库存：固定单商品 body，SKU ID、币种、仓库与数量严格校验。
 - 提交/激活、停用：固定单商品 `product_ids`，计划只能来自对应节点。
+- 删除：固定单商品 `product_ids`，以官方商品不存在确认终态。
+- TAP：固定单店、单 Campaign、单商品、单 Cipher、单佣金率；独立凭据 Provider，
+  官方同步成功响应加密保存，5xx/超时不得重发。
 
 发送器只接受控制面返回的已签名 query 和短期 Token header，不接收 App Secret，
 不返回长期凭证。明确 401 最多刷新授权一次；5xx、429、超时发送未知均只发送一次。
 成功必须由 `GET /product/202309/products/{product_id}` 确认草稿内容、价格、库存或
-商品状态。图片上传、删除和 TAP 生成仍因 multipart 或官方回读策略未闭环而不注册
-固定执行器，运行时直接 blocked。
+商品状态。图片上传仍因缺 URI 级官方回读而不注册固定执行器；TAP 由
+`TikTokTapLinkWorker1m` 使用独立固定执行器处理，不借用店铺执行器。
 
 ## 状态
 

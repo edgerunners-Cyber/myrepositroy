@@ -147,6 +147,18 @@ $specifications = @(
         Description = 'Run the fast governed control plane once a minute without long collectors.'
     },
     [pscustomobject]@{
+        Name = 'TikTokTapLinkWorker1m'
+        Script = 'scripts\tap-link-worker.mjs'
+        Arguments = '--limit=100'
+        Trigger = New-ScheduledTaskTrigger `
+            -Once `
+            -At $controlPlaneStart `
+            -RepetitionInterval (New-TimeSpan -Minutes 1) `
+            -ErrorAction Stop
+        Limit = New-TimeSpan -Seconds 55
+        Description = 'Execute exact queued TAP link requests with independent credentials, single-attempt sender and encrypted output.'
+    },
+    [pscustomobject]@{
         Name = 'TikTokSchedulingRuntime1m'
         Script = 'scripts\scheduling-runtime-worker.mjs'
         Arguments = '--once'
@@ -242,6 +254,7 @@ foreach ($retiredTaskName in $singleOwnerRetiredTaskNames) {
 
 $continuouslyEnabledTaskNames = @(
     'TikTokControlPlaneWorker1m',
+    'TikTokTapLinkWorker1m',
     'TikTokSchedulingRuntime1m',
     'TikTokSystemAutoPublish15m'
 )
@@ -256,7 +269,7 @@ foreach ($enabledTaskName in $continuouslyEnabledTaskNames) {
     }
 }
 
-$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokSchedulingRuntime1m','TikTokProductOptimizationMonitorDaily','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
+$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokTapLinkWorker1m','TikTokSchedulingRuntime1m','TikTokProductOptimizationMonitorDaily','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
 
 $operatorTask = Get-ScheduledTask -TaskName 'TikTokControlPlaneOperatorApi' -ErrorAction Stop
 if ($operatorTask.State -ne 'Running') {
