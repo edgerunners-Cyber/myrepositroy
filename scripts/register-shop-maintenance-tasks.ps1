@@ -191,6 +191,14 @@ $specifications = @(
         Description = 'Collect official product performance, apply seven-day decisions and start a fresh optimization round only for no-effect or worse results.'
     },
     [pscustomobject]@{
+        Name = 'TikTokMultiStoreDailyBriefDaily'
+        Script = 'scripts\build-multistore-daily-brief.mjs'
+        Arguments = ''
+        Trigger = New-ScheduledTaskTrigger -Daily -At $now.Date.AddHours(10) -ErrorAction Stop
+        Limit = New-TimeSpan -Minutes 10
+        Description = 'Build one region-grouped daily brief covering every authorized store while distinguishing collected data from pending collection.'
+    },
+    [pscustomobject]@{
         Name = 'TikTokControlPlaneOperatorApi'
         Script = 'scripts\operator-api.mjs'
         Arguments = '--port=3210'
@@ -268,6 +276,7 @@ $continuouslyEnabledTaskNames = @(
     'TikTokControlPlaneWorker1m',
     'TikTokTapLinkWorker1m',
     'TikTokListingWorkflowWorker1m',
+    'TikTokMultiStoreDailyBriefDaily',
     'TikTokSchedulingRuntime1m',
     'TikTokSystemAutoPublish15m'
 )
@@ -282,7 +291,7 @@ foreach ($enabledTaskName in $continuouslyEnabledTaskNames) {
     }
 }
 
-$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokTapLinkWorker1m','TikTokListingWorkflowWorker1m','TikTokSchedulingRuntime1m','TikTokProductOptimizationMonitorDaily','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
+$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokTapLinkWorker1m','TikTokListingWorkflowWorker1m','TikTokMultiStoreDailyBriefDaily','TikTokSchedulingRuntime1m','TikTokProductOptimizationMonitorDaily','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
 
 $operatorTask = Get-ScheduledTask -TaskName 'TikTokControlPlaneOperatorApi' -ErrorAction Stop
 if ($operatorTask.State -ne 'Running') {

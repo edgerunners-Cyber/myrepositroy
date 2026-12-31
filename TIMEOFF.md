@@ -40,6 +40,8 @@
 - 商品优化监测已启用：587 个已发布实验均有完整 D0 基线，65 个审核中实验
   等待官方发布回读。`TikTokProductOptimizationMonitorDaily` 每日 05:30 运行，
   D+7 后按 no_effect/worse 关闭实验并自动开启新轮，improved 保留至 D+30。
+- 多店日报已改为一份文件覆盖 15 个授权店铺，按地区分组；缺采集店铺明确显示
+  待接入，不写成零销售。`TikTokMultiStoreDailyBriefDaily` 每日 10:00 运行。
 - 上架 8 个原子、TAP 1 个原子均已 `bound_verified`；上架与 TAP 每分钟 Worker
   已注册。图片 URI 和 TAP 链接都来自官方同步写响应并加密保存；无需求表时执行 0。
   `tap:intake` 已支持 pids 文件到幂等队列的预览/入队；`listing:intake` 已支持
