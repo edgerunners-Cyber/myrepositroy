@@ -281,6 +281,23 @@ def main():
         payload["category_id"] = item["product"]["category_id"]
         payload["save_mode"] = "AS_DRAFT"
         payload.pop("pre_sale", None)
+        payload_skus = payload.get("skus") or []
+        if not payload_skus or any(
+            not isinstance(sku, dict) for sku in payload_skus
+        ):
+            blocked.append({
+                "index": item["index"],
+                "reason": "product_payload_build_failed",
+            })
+            blocked_indices.add(item["index"])
+            continue
+        for sku in payload_skus:
+            sku["pre_sale"] = {
+                "type": "PRE_ORDER",
+                "fulfillment_type": {
+                    "handling_duration_days": 30,
+                },
+            }
         seller_skus = []
         for sku_index, sku in enumerate(payload.get("skus") or []):
             seller_sku = sku.get("seller_sku")

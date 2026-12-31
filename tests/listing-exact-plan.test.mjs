@@ -113,8 +113,13 @@ test('exact listing payload bridge builds multi-store draft plans with global un
     false,
   );
   assert.equal(
-    Object.hasOwn(document.products[0].payload.skus[0], 'pre_sale'),
-    false,
+    document.products[0].payload.skus[0].pre_sale.type,
+    'PRE_ORDER',
+  );
+  assert.equal(
+    document.products[0].payload.skus[0].pre_sale.fulfillment_type
+      .handling_duration_days,
+    30,
   );
 });
 

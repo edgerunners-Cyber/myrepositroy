@@ -274,7 +274,8 @@ npm run tool-workflows -- plan-tap `
 上架 payload 默认值按 DEC-0030：
 
 - 库存单元格缺失或为空时，每个未填写 SKU 默认 `5`；显式值保持。
-- 普通商品不自动写 SKU `pre_sale`，并移除旧包无效顶层字段。
+- 所有由工具工厂流程上架的商品，每个 SKU 默认
+  `pre_sale.type=PRE_ORDER` 和 `handling_duration_days=30`；移除旧包无效顶层字段。
 
 官方公开 API 目录未提供“店铺级预售活动”或“每月续开预售”的独立接口。
 `Create Product` 和 `Partial Edit Product` 只有 SKU 级 `pre_sale` 字段；官方错误码

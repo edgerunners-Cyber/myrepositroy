@@ -36,6 +36,7 @@ review_after: 2027-01-31
 
 # 系统处理
 
-- 新上架普通商品不自动写 `pre_sale`。
+- 只要商品由工具工厂上架流程创建，每个 SKU 默认写入
+  `PRE_ORDER` + `handling_duration_days=30`（DEC-0030）。
 - 月度续开保持人工 Seller Center 操作或等待官方确认专用入口。
 - 如未来获得 SG 专用预售活动接口，再新增独立精确计划、审批、单次发送和回读。
