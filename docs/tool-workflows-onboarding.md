@@ -271,6 +271,16 @@ npm run tool-workflows -- plan-tap `
 全局唯一 SKU 计划并排队草稿创建。任一图片未成功、文案缺失或 payload/SKU blocked
 时不会继续创建商品。
 
+上架 payload 默认值按 DEC-0030：
+
+- 库存单元格缺失或为空时，每个未填写 SKU 默认 `5`；显式值保持。
+- 普通商品不自动写 SKU `pre_sale`，并移除旧包无效顶层字段。
+
+官方公开 API 目录未提供“店铺级预售活动”或“每月续开预售”的独立接口。
+`Create Product` 和 `Partial Edit Product` 只有 SKU 级 `pre_sale` 字段；官方错误码
+同时明确在线预售信息不能随意修改、普通商品不能转预售、预售商品不能转普通商品。
+因此月度续开暂不自动化，必须先在 SG 店铺实时验证专用入口或接口。
+
 外部桥接位于 `tool-factory/bridges/`，只允许固定命令。运行环境不继承项目凭据，
 代理被强制指向不可用本地端口，结果会校验输入哈希、大小、凭证字段和零执行权限。
 便携 Python 3.12、`openpyxl`、`Pillow` 位于平台工具目录，不修改系统 PATH。

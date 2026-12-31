@@ -7,6 +7,7 @@ priority: P1C-engineering
 decision_files:
   - context/decisions/DEC-0028-tap-independent-credentials-and-official-response-proof.md
   - context/decisions/DEC-0029-image-upload-official-response-proof.md
+  - context/decisions/DEC-0030-listing-stock-and-presale-defaults.md
 ---
 
 # 目标
@@ -61,6 +62,10 @@ decision_files:
   payload 桥、冻结全局唯一 SKU 计划并排队草稿创建。
 - 临时 Excel+图片+文案清单只读预演通过：1 个商品、1 个图片上传计划、0 blocked、
   0 外部写入；临时工作簿、图片、文案和 workflow-run 已清理。
+- 上架 payload 默认库存改为 5：网络为空时填 5，显式库存（含 0）保持。
+- 普通商品移除旧包无效顶层 `pre_sale`，不自动把新上架商品设成预售。
+- 官方目录与 `Partial Edit Product` 已复核：没有店铺级预售续开接口，只有 SKU 级
+  `pre_sale`；在线预售修改存在明确限制，月度续开不得伪造为商品编辑自动执行。
 - `TikTokListingWorkflowWorker1m` 已注册并每分钟领取 9 个固定上架节点；
   无请求时实测执行 0、过期租约回收 0、外部写入 0。
 - 两个 Worker 执行前都会查询 `tool_registry`；只领取 `registration_status=ready`

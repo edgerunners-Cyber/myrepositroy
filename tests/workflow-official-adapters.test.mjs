@@ -88,9 +88,14 @@ function createBody() {
         name: 'Pack',
         value_name: '1 Pack',
       }],
+      pre_sale: {
+        type: 'PRE_ORDER',
+        fulfillment_type: {
+          handling_duration_days: 30,
+        },
+      },
     }],
     category_version: 'v2',
-    pre_sale: { is_presale: false },
     package_weight: {
       unit: 'KILOGRAM',
       value: '0.5',

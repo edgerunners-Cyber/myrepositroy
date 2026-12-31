@@ -24,13 +24,14 @@ function product({
   shopCode,
   productName,
   skuLine,
+  stockLines = '8',
 }) {
   return {
     index,
     shop_code: shopCode,
     product_name: productName,
     sku_price_lines: skuLine,
-    stock_lines: '8',
+    stock_lines: stockLines,
     remark: '',
     brand_id: '0',
     category_id: '601611',
@@ -106,6 +107,42 @@ test('exact listing payload bridge builds multi-store draft plans with global un
   );
   assert.ok(
     document.products.every((item) => item.payload.save_mode === 'AS_DRAFT'),
+  );
+  assert.equal(
+    Object.hasOwn(document.products[0].payload, 'pre_sale'),
+    false,
+  );
+  assert.equal(
+    Object.hasOwn(document.products[0].payload.skus[0], 'pre_sale'),
+    false,
+  );
+});
+
+test('listing payload defaults blank stock to five and preserves explicit stock', async (t) => {
+  const { document } = await bridgeResult(t, planInput([
+    product({
+      index: 0,
+      shopCode: 'CNSGCBCPLLCV',
+      productName: 'Blank Stock Product',
+      skuLine: 'STOCK-DEFAULT-001:19.90',
+      stockLines: '',
+    }),
+    product({
+      index: 1,
+      shopCode: 'CNSGCBCPLLCV',
+      productName: 'Explicit Stock Product',
+      skuLine: 'STOCK-EXPLICIT-002:29.90',
+      stockLines: '0',
+    }),
+  ]));
+  assert.equal(document.ok, true);
+  assert.equal(
+    document.products[0].payload.skus[0].inventory[0].quantity,
+    5,
+  );
+  assert.equal(
+    document.products[1].payload.skus[0].inventory[0].quantity,
+    0,
   );
 });
 

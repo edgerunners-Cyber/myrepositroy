@@ -132,6 +132,7 @@ function validateCreateSku(sku) {
     'price',
     'inventory',
     'sales_attributes',
+    'pre_sale',
   ], 'workflow create sku');
   if (sku.id !== '') throw new Error('WORKFLOW_TOOL_CREATE_SKU_ID_INVALID');
   checkedSellerSku(sku.seller_sku);
@@ -152,6 +153,46 @@ function validateCreateSku(sku) {
   checkedWarehouseId(sku.inventory[0].warehouse_id);
   if (!Array.isArray(sku.sales_attributes)) {
     throw new Error('WORKFLOW_TOOL_SALES_ATTRIBUTES_INVALID');
+  }
+  if (sku.pre_sale !== undefined) {
+    onlyKeys(
+      sku.pre_sale,
+      ['type', 'fulfillment_type'],
+      'sku pre_sale',
+    );
+    if (sku.pre_sale.type !== 'PRE_ORDER') {
+      throw new Error('WORKFLOW_TOOL_PRE_SALE_TYPE_INVALID');
+    }
+    onlyKeys(
+      sku.pre_sale.fulfillment_type,
+      ['handling_duration_days', 'release_date'],
+      'sku pre_sale fulfillment',
+    );
+    const fields = Object.keys(sku.pre_sale.fulfillment_type);
+    if (fields.length !== 1) {
+      throw new Error('WORKFLOW_TOOL_PRE_SALE_FULFILLMENT_INVALID');
+    }
+    if (
+      fields[0] === 'handling_duration_days'
+      && (
+        !Number.isSafeInteger(
+          sku.pre_sale.fulfillment_type.handling_duration_days,
+        )
+        || sku.pre_sale.fulfillment_type.handling_duration_days < 1
+        || sku.pre_sale.fulfillment_type.handling_duration_days > 365
+      )
+    ) {
+      throw new Error('WORKFLOW_TOOL_PRE_SALE_DURATION_INVALID');
+    }
+    if (
+      fields[0] === 'release_date'
+      && (
+        !Number.isSafeInteger(sku.pre_sale.fulfillment_type.release_date)
+        || sku.pre_sale.fulfillment_type.release_date < 1
+      )
+    ) {
+      throw new Error('WORKFLOW_TOOL_PRE_SALE_RELEASE_INVALID');
+    }
   }
 }
 
@@ -180,7 +221,6 @@ function validateCreateBody(body) {
     'main_images',
     'skus',
     'category_version',
-    'pre_sale',
     'package_weight',
     'package_dimensions',
     'product_attributes',
@@ -196,6 +236,14 @@ function validateCreateBody(body) {
     throw new Error('WORKFLOW_TOOL_SKUS_INVALID');
   }
   body.skus.forEach(validateCreateSku);
+  const preSaleTypes = new Set(
+    body.skus
+      .map((sku) => sku.pre_sale?.type)
+      .filter(Boolean),
+  );
+  if (preSaleTypes.size > 1) {
+    throw new Error('WORKFLOW_TOOL_PRE_SALE_TYPE_CONFLICT');
+  }
   return body;
 }
 

@@ -69,7 +69,11 @@ def parse_skus(product):
         stock = (
             stock_lines[index]
             if index < len(stock_lines) and stock_lines[index]
-            else (stock_lines[0] if stock_lines else "0")
+            else (
+                stock_lines[0]
+                if stock_lines and stock_lines[0]
+                else "5"
+            )
         )
         skus.append({"code": code, "price": price, "stock": stock or "0"})
     if not skus:
@@ -276,6 +280,7 @@ def main():
             continue
         payload["category_id"] = item["product"]["category_id"]
         payload["save_mode"] = "AS_DRAFT"
+        payload.pop("pre_sale", None)
         seller_skus = []
         for sku_index, sku in enumerate(payload.get("skus") or []):
             seller_sku = sku.get("seller_sku")

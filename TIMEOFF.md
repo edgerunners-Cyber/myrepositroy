@@ -43,7 +43,8 @@
 - 上架 8 个原子、TAP 1 个原子均已 `bound_verified`；上架与 TAP 每分钟 Worker
   已注册。图片 URI 和 TAP 链接都来自官方同步写响应并加密保存；无需求表时执行 0。
   `tap:intake` 已支持 pids 文件到幂等队列的预览/入队；`listing:intake` 已支持
-  Excel+文案清单到图片上传、payload 冻结和草稿队列的两阶段受控编排。
+  Excel+文案清单到图片上传、payload 冻结和草稿队列的两阶段受控编排。新上架
+  空白库存默认 5；月度预售续开无公开店铺级 API，保持人工，避免误改在线 SKU。
   9 个工具已完成显式 review 并提升为 ready。当前需要的 15/15 店铺均已授权且
   运行档案 ready；Global Edit Lab、JOYRUQO、Polaris Jewelry 已临时选择官方
   Boostware SG 并留下选择审计；历史最大范围中其余 11 店为可选未使用店铺。
