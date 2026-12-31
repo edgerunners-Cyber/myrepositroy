@@ -2,41 +2,41 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-TOOL-FACTORY-WORKFLOW-001",
   "status": "engineering-verified",
-  "objective": "Operate ready listing and TAP tools through exact plans, authorized-store checks and idempotent workflow queues.",
-  "phase": "nine-tools-ready-tap-intake-bridge-verified",
+  "objective": "Operate all ready listing and TAP tools across their fully authorized and runtime-ready required stores.",
+  "phase": "fifteen-required-stores-ready-boostware-selections-audited",
   "completed": [
     "All nine workflow tools are ready and both one-minute workers are registry-gated",
     "All 15 stores required by current tools are authorized",
-    "Seven tools are operationally ready for all 15 required stores",
-    "Create and inventory remain operationally ready for 12 stores pending three explicit warehouse selections",
-    "TAP tools use independent refreshable application credentials and encrypted official response storage",
-    "TAP intake now runs the fixed planning bridge from a supplied pid file",
-    "TAP intake filters every candidate by the authorized store registry",
-    "Dry-run mode performs no queue writes; execute mode creates idempotent exact requests and submits them to the TAP worker",
-    "Temporary single-product intake preview produced one exact request, zero blocked items and zero external writes",
-    "Temporary preview input and generated workflow-run artifacts were removed"
+    "All 15 required stores now have complete currency and warehouse runtime profiles",
+    "Global Edit Lab selected official Boostware SG candidate 7327903513727305474",
+    "JOYRUQO selected official BOOSTWARE SG candidate 7610979290595755796",
+    "Polaris Jewelry selected official BOOSTWARE SG candidate 7613962177678231303",
+    "Each selection is temporary and recorded in append-only warehouse selection audit with operator, reason and candidate snapshot hash",
+    "Warehouse override provenance is preserved by subsequent authorization registry upserts",
+    "TAP intake, exact plan queueing and TAP worker execution are connected",
+    "No real business input table has been submitted"
   ],
   "pending": [
-    "Select approved warehouses for Global Edit Lab, JOYRUQO and Polaris Jewelry",
-    "Submit a real TAP pid file or listing requirement table before business execution"
+    "Receive and process a real TAP pid file or listing requirement table",
+    "Replace temporary warehouse choices only through a new explicit audited selection"
   ],
   "verification": [
-    "verify:release passed: 771 tests, 770 passed, one skipped, zero failed",
-    "tap:intake dry-run returned one request, zero queued writes, zero blocked and zero external writes",
-    "listing and TAP workers remain ready and report zero executions without queue input",
-    "tool-workflows verify reports zero unsafe ready atoms and zero write violations"
+    "verify:release passed: 773 tests, 772 passed, one skipped, zero failed",
+    "listing readiness reports authorizationComplete true, operationalReady true, readyStores 15 and pendingStores 0",
+    "all nine tools report 15/15 ready stores",
+    "three warehouse selection audit events exist and profiles show official_boostware provenance",
+    "external writes remain zero"
   ],
   "agent_status": [
-    "TAP intake, planning, queueing and worker execution are connected",
-    "No real business input table has been submitted",
-    "Workers do not execute proposed or disabled tools"
+    "Listing and TAP workers remain ready and registry-gated",
+    "No business request table has been submitted",
+    "All required-store blockers are cleared"
   ],
   "blockers": [
-    "Three required stores need explicit warehouse selection for create/inventory",
-    "No real TAP pid file has been submitted for execution"
+    "No real TAP pid file or listing requirement table has been submitted"
   ],
-  "next_action": "Use tap:intake with a real pid file when supplied; keep listing ready and resolve the three warehouse selections before warehouse-dependent listing work.",
-  "updated_at": "2026-12-31T06:35:40.392Z",
-  "latest_commit": "7d95ed229238ecda6bac749ca6a5dcb0be4e56ab",
-  "integrity_sha256": "2a73482ecfb7f7cf22ddf75f74739a928147a867f4b54036e75c45a5faaf5972"
+  "next_action": "Keep workers running, remove the need for further configuration work, and process a real requirement table through exact plans when supplied.",
+  "updated_at": "2026-12-31T06:38:50.631Z",
+  "latest_commit": "4a1f563b88790b1dcd349425c1e8558976d795b7",
+  "integrity_sha256": "2a702d4d73f05db1ac4f30eb14a54130fa3d9e442386286b6a2adf4209d85f57"
 }
