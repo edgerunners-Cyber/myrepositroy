@@ -282,6 +282,21 @@ npm run tool-workflows -- plan-tap `
 同时明确在线预售信息不能随意修改、普通商品不能转预售、预售商品不能转普通商品。
 因此月度续开暂不自动化，必须先在 SG 店铺实时验证专用入口或接口。
 
+流程上架商品创建确认后自动登记 30 天预售续开台账：
+
+```powershell
+npm run presale:renewals
+
+npm run presale:renewals:confirm -- `
+  --renewal-id=<uuid> `
+  --actor=local-owner-27896 `
+  --reason="Renewed manually in TikTok Shop Seller Center"
+```
+
+第一条命令只读查看到期项。人工完成 Seller Center 续开后才运行第二条，登记
+下一周期；第二条不调用 TikTok API。`TikTokListingPresaleRenewalDaily` 每日
+09:00 检查到期项。
+
 外部桥接位于 `tool-factory/bridges/`，只允许固定命令。运行环境不继承项目凭据，
 代理被强制指向不可用本地端口，结果会校验输入哈希、大小、凭证字段和零执行权限。
 便携 Python 3.12、`openpyxl`、`Pillow` 位于平台工具目录，不修改系统 PATH。

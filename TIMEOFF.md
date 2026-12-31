@@ -45,6 +45,7 @@
   `tap:intake` 已支持 pids 文件到幂等队列的预览/入队；`listing:intake` 已支持
   Excel+文案清单到图片上传、payload 冻结和草稿队列的两阶段受控编排。流程上架
   空白库存默认 5、SKU 默认预售 30 天；月度续开无公开店铺级 API，保持人工。
+  创建成功登记 30 天到期台账，每日 09:00 检查；人工续开后再登记下一周期。
   9 个工具已完成显式 review 并提升为 ready。当前需要的 15/15 店铺均已授权且
   运行档案 ready；Global Edit Lab、JOYRUQO、Polaris Jewelry 已临时选择官方
   Boostware SG 并留下选择审计；历史最大范围中其余 11 店为可选未使用店铺。

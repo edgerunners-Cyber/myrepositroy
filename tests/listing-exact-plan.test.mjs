@@ -243,6 +243,7 @@ test('exact plan builder reserves global SKU identities and preserves per-row st
 
 test('draft executor requires SKU reservation and binds only after confirmed readback', async () => {
   const bindings = [];
+  const presales = [];
   let sends = 0;
   const registry = {
     async confirmBinding(input) {
@@ -252,6 +253,16 @@ test('draft executor requires SKU reservation and binds only after confirmed rea
   };
   const executors = createFixedListingExecutors({
     skuRegistry: registry,
+    presaleRegistry: {
+      async registerCreated(input) {
+        presales.push(input);
+        return {
+          registered: true,
+          renewalId: '00000000-0000-4000-8000-000000000901',
+          nextDueAt: '2027-01-30T00:00:00.000Z',
+        };
+      },
+    },
     sender: {
       async send() {
         sends += 1;
@@ -287,7 +298,13 @@ test('draft executor requires SKU reservation and binds only after confirmed rea
         storeCode: 'CNSGCBCPLLCV',
         body: {
           save_mode: 'AS_DRAFT',
-          skus: [{ seller_sku: 'RESERVED-001' }],
+          skus: [{
+            seller_sku: 'RESERVED-001',
+            pre_sale: {
+              type: 'PRE_ORDER',
+              fulfillment_type: { handling_duration_days: 30 },
+            },
+          }],
         },
       },
       reservationOwner: 'sku-reservation:run-exact-002:0',
@@ -305,6 +322,9 @@ test('draft executor requires SKU reservation and binds only after confirmed rea
     reservationOwner: 'sku-reservation:run-exact-002:0',
     productId: '1729384000000000001',
   }]);
+  assert.equal(presales.length, 1);
+  assert.equal(presales[0].productId, '1729384000000000001');
+  assert.equal(execution.result.presale_renewal_id, '00000000-0000-4000-8000-000000000901');
 
   const unreserved = await executors['listing.product.draft.create'].execute({
     ...claim,

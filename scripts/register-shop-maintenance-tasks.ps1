@@ -191,6 +191,14 @@ $specifications = @(
         Description = 'Collect official product performance, apply seven-day decisions and start a fresh optimization round only for no-effect or worse results.'
     },
     [pscustomobject]@{
+        Name = 'TikTokListingPresaleRenewalDaily'
+        Script = 'scripts\listing-presale-renewals.mjs'
+        Arguments = '--mode=status'
+        Trigger = New-ScheduledTaskTrigger -Daily -At $now.Date.AddHours(9) -ErrorAction Stop
+        Limit = New-TimeSpan -Minutes 5
+        Description = 'Check manual monthly presale renewal deadlines; never modifies online SKU presale fields.'
+    },
+    [pscustomobject]@{
         Name = 'TikTokControlPlaneOperatorApi'
         Script = 'scripts\operator-api.mjs'
         Arguments = '--port=3210'
@@ -268,6 +276,7 @@ $continuouslyEnabledTaskNames = @(
     'TikTokControlPlaneWorker1m',
     'TikTokTapLinkWorker1m',
     'TikTokListingWorkflowWorker1m',
+    'TikTokListingPresaleRenewalDaily',
     'TikTokSchedulingRuntime1m',
     'TikTokSystemAutoPublish15m'
 )
@@ -282,7 +291,7 @@ foreach ($enabledTaskName in $continuouslyEnabledTaskNames) {
     }
 }
 
-$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokTapLinkWorker1m','TikTokListingWorkflowWorker1m','TikTokSchedulingRuntime1m','TikTokProductOptimizationMonitorDaily','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
+$registered = @(Get-ScheduledTask -TaskName 'TikTokShopMaintenance15m','TikTokParquetExportDaily','TikTokWmsMaintain15m','TikTokControlPlaneWorker1m','TikTokTapLinkWorker1m','TikTokListingWorkflowWorker1m','TikTokListingPresaleRenewalDaily','TikTokSchedulingRuntime1m','TikTokProductOptimizationMonitorDaily','TikTokControlPlaneOperatorApi','TikTokSystemAutoPublish15m' -ErrorAction Stop)
 
 $operatorTask = Get-ScheduledTask -TaskName 'TikTokControlPlaneOperatorApi' -ErrorAction Stop
 if ($operatorTask.State -ne 'Running') {
