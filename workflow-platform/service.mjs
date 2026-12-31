@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 
+import { emitAiEvent } from '../ai-platform/event-bus.mjs';
 import {
   assertNoCredentialFields,
   normalizeWorkflowRequest,
@@ -581,7 +582,7 @@ export class WorkflowRequestService {
     const now = new Date(this.clock());
     return inTransaction(this.pool, null, async (client) => {
       const current = (await client.query(
-        `SELECT state, lease_token
+        `SELECT state, lease_token, workflow_code, node_code, shop_code
            FROM workflow_platform.request
           WHERE request_id = $1
           FOR UPDATE`,
@@ -607,6 +608,26 @@ export class WorkflowRequestService {
           WHERE request_id = $1`,
         [id, outcome, encodePayload(result), normalizedError, now],
       );
+      if (outcome !== 'succeeded') {
+        await emitAiEvent(
+          this.pool,
+          {
+            eventType: 'workflow.result.review',
+            domain: 'workflow',
+            entityType: 'request',
+            entityId: id,
+            dedupeKey: `workflow:${id}:${outcome}`,
+            payload: {
+              workflowCode: current.workflow_code,
+              nodeCode: current.node_code,
+              shopCode: current.shop_code,
+              state: outcome,
+              errorCode: normalizedError,
+            },
+          },
+          client,
+        );
+      }
       return {
         requestId: id,
         state: outcome,
@@ -620,7 +641,7 @@ export class WorkflowRequestService {
     const now = new Date(this.clock());
     return inTransaction(this.pool, null, async (client) => {
       const rows = (await client.query(
-        `SELECT request_id
+        `SELECT request_id, workflow_code, node_code, shop_code
            FROM workflow_platform.request
           WHERE state = 'running'
             AND lease_expires_at <= $1
@@ -639,6 +660,24 @@ export class WorkflowRequestService {
                   updated_at = $2
             WHERE request_id = $1`,
           [row.request_id, now],
+        );
+        await emitAiEvent(
+          this.pool,
+          {
+            eventType: 'workflow.result.review',
+            domain: 'workflow',
+            entityType: 'request',
+            entityId: row.request_id,
+            dedupeKey: `workflow:${row.request_id}:lease-expired:${now.toISOString()}`,
+            payload: {
+              workflowCode: row.workflow_code,
+              nodeCode: row.node_code,
+              shopCode: row.shop_code,
+              state: 'outcome_unknown',
+              errorCode: 'WORKER_LEASE_EXPIRED_OUTCOME_UNKNOWN',
+            },
+          },
+          client,
         );
       }
       return {

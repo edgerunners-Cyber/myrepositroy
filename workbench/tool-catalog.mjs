@@ -734,6 +734,16 @@ const BUSINESS_FEATURES = Object.freeze([
     description: '查看多服务商库存、映射、差异和异常，不把成本或利润写成已知。',
   }),
   feature({
+    code: 'ai.operations.assistant',
+    name: 'AI 经营与运维助手',
+    domain: 'platform',
+    category: 'AI Agent',
+    entryMode: 'readonly',
+    access: 'read',
+    workbenchActionable: true,
+    description: '用自然语言提出经营、数据或运维问题，AI基于当前系统事实给出判断、风险和建议动作；执行仍走审批。',
+  }),
+  feature({
     code: 'system.maintenance',
     name: '系统维护与备份',
     domain: 'maintenance',

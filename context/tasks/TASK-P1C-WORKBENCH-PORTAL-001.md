@@ -22,8 +22,11 @@ priority: P1C-workbench
   止损条件与后续操作指令，同意后单次执行并自动监控。
 - `workbench:start` 提供仅 loopback 的免登录本机测试模式；安全模式仍保留登录与密码。
 - 工具选择由 `workbench/tool-catalog.mjs` 和 `/api/tools` 动态驱动，便于继续加功能。
-- 功能中心只展示 9 个完整业务场景；底层 80 项工具和节点留在后端，不再逐项
+- 功能中心只展示 10 个完整业务场景；底层工具和节点留在后端，不再逐项
   暴露给审批者。广告只保留新广告投放、在投广告调整和广告止损三个入口。
+- 广告监控后接入真实 DeepSeek 决策；日报接入真实 AI 经营分析；工作流失败、
+  内部经营工具完成和手工经营指令接通用 AI 事件 Agent。
+- 生产支持 PostgreSQL LISTEN/NOTIFY 事件监听；测试阶段定时器只负责唤醒验证。
 - `TikTokAdsPlanAutomation15m` 每 15 分钟执行到期计划的只读自动监控。
 - 总览、待审批、任务、日报 Word/PDF 下载和只读维护面板。
 - TAP 支持 CSV/XLSX/XLSM/JSON 上传、只读预演或进入标准队列，原文件分块加密保存。

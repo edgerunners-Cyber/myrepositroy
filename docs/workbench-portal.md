@@ -16,7 +16,7 @@
 - 工作流审批支持同意、要求修改和拒绝。退回后会阻断原请求并关联新修订。
 - 广告审批支持“审批并投放”“调整后投放”和拒绝。审批时可直接下达监控周期、
   复盘天数和后续操作指令；同意后按精确计划执行一次并启动自动监控。
-- 功能中心只展示完整业务场景，共 9 项；底层 80 项工具、工作流节点和原子能力
+- 功能中心只展示完整业务场景，共 10 项；底层工具、工作流节点和原子能力
   留在后端，不再逐条铺给使用者。
 - 上传中心：TAP 支持 CSV、XLSX、XLSM、JSON；输入被规范化为原 TAP 规则桥要求
   的 pids，继续走现有 `tap.plan`、标准请求、审批和 Worker。
@@ -137,8 +137,10 @@ npm run workbench:start:secure
 新精确计划，再审批并投放新计划，原计划和原审批意见保留。
 
 `TikTokAdsPlanAutomation15m` 每 15 分钟检查一次已批准并启用监控的计划，按新加坡
-时间执行只读 `monitor-cycle` 并生成日报/止损建议。执行结果未知不重试，监控失败
-不使用广告写操作补偿。
+时间执行只读 `monitor-cycle`，保存官方快照与日报，再调用 AI 广告分析 Agent。
+AI 输出 `observe / hold / increase_budget / decrease_budget / set_target_roas /
+stop_campaign / refresh_creative / check_tracking`，受控动作只生成新的 draft 计划
+供人审批。执行结果未知不重试，监控失败不使用广告写操作补偿。
 
 部署方案确定后可通过环境变量接入：
 

@@ -401,11 +401,19 @@ const ADS_PLAN_FEATURE_CODES = new Set([
 function renderAdsOverview() {
   const ads = state.adsOverview ?? {};
   const counts = ads.counts ?? {};
+  const ai = ads.latestAiAnalysis ?? null;
+  const aiDecision = ai?.status === 'failed'
+    ? `失败 ${ai.errorCode ?? ''}`.trim()
+    : text(ai?.decision, '暂无');
+  const aiNote = ai?.summary
+    ? ai.summary.slice(0, 70)
+    : '启用自动监控后由模型分析';
   $('#ads-overview-grid').replaceChildren(
     metric('广告计划', counts.totalPlans ?? 0, '精确计划与审批分离'),
     metric('待审批草稿', counts.draftPlans ?? 0, '进入统一审批页'),
     metric('已批准', counts.approvedPlans ?? 0, '不等于已执行'),
     metric('已核验', counts.verifiedPlans ?? 0, ads.latestMonitor?.businessDate ? `最近监控 ${ads.latestMonitor.businessDate}` : '等待监控数据'),
+    metric('AI 最近决策', aiDecision, aiNote),
   );
 }
 
@@ -435,6 +443,10 @@ function renderFeatureFilters() {
 }
 
 function openFeature(feature) {
+  if (feature.code === 'ai.operations.assistant') {
+    void runAiAssistant();
+    return;
+  }
   if (feature.entryMode === 'upload' && feature.uploadEnabled) {
     switchView('upload');
     if (state.tools.some((tool) => tool.code === feature.code)) {
@@ -457,11 +469,35 @@ function openFeature(feature) {
 
 function featureAction(feature) {
   if (feature.status === 'planned') return null;
+  if (feature.code === 'ai.operations.assistant') return 'AI 分析';
   if (feature.entryMode === 'upload' && feature.uploadEnabled) return '去上传';
   if (feature.entryMode === 'report') return '查看日报';
   if (feature.entryMode === 'approval') return '查看审批';
   if (ADS_PLAN_FEATURE_CODES.has(feature.code)) return '创建计划';
   return null;
+}
+
+async function runAiAssistant() {
+  const instruction = window.prompt('请输入需要 AI 分析或规划的运营问题（最多 2000 字）');
+  if (!instruction || !instruction.trim()) return;
+  showToast('AI 正在分析，请稍候…');
+  try {
+    const payload = await api('/api/ai/instructions', {
+      method: 'POST',
+      body: { instruction: instruction.trim() },
+    });
+    const analysis = payload.analysis;
+    const lines = [
+      analysis.summary,
+      ...(analysis.keyFindings?.length ? ['', '发现：', ...analysis.keyFindings.map((item) => `- ${item}`)] : []),
+      ...(analysis.recommendedActions?.length ? ['', '建议动作（均需审批）：', ...analysis.recommendedActions.map((item) => `- ${item.actionType}: ${item.rationale}`)] : []),
+      ...(analysis.risks?.length ? ['', '风险：', ...analysis.risks.map((item) => `- ${item}`)] : []),
+    ];
+    window.alert(lines.join('\n'));
+    showToast('AI 分析已完成，建议动作仍需审批。');
+  } catch (error) {
+    showToast(`AI 分析失败：${error.message}`, 'error');
+  }
 }
 
 function renderFeatures() {

@@ -20,6 +20,7 @@ import {
 import { listToolCatalog } from './tool-catalog.mjs';
 import { WorkbenchAdsService } from './ads-service.mjs';
 import { WorkbenchFeatureService } from './feature-service.mjs';
+import { analyzeGenericAiEvent } from '../ai-platform/generic-analyst.mjs';
 import { WorkflowRequestService } from '../workflow-platform/service.mjs';
 
 const CSRF_COOKIE_NAME = 'tiktok_workbench_csrf';
@@ -419,6 +420,7 @@ export function createWorkbenchHttpServer({
   workflowService = null,
   adsService = null,
   featureService = null,
+  aiAnalyst = analyzeGenericAiEvent,
   pool = null,
   projectRoot = defaultProjectRoot,
   reportsRoot = null,
@@ -711,6 +713,42 @@ export function createWorkbenchHttpServer({
         ok: true,
         ...(await features.listFeatures({ member })),
       });
+      return;
+    }
+    if (method === 'POST' && pathname === '/api/ai/instructions') {
+      const body = await readJson(request);
+      const instruction = String(body.instruction ?? '').trim();
+      if (!instruction || instruction.length > 2_000) {
+        throw new WorkbenchHttpError(
+          'WORKBENCH_AI_INSTRUCTION_INVALID',
+          400,
+          'AI instruction must be 1-2000 characters',
+        );
+      }
+      const analysis = await aiAnalyst({
+        event: {
+          event_id: `manual-${member.memberId}`,
+          event_type: 'commerce.instruction.requested',
+          domain: 'business',
+          entity_type: 'member',
+          entity_id: member.memberId,
+          payload: {
+            instruction,
+            requestedByName: member.displayName,
+          },
+        },
+      });
+      await auth.appendAudit({
+        actorMemberId: member.memberId,
+        action: 'WORKBENCH_AI_INSTRUCTION_ANALYZED',
+        targetType: 'member',
+        targetId: member.memberId,
+        metadata: {
+          agent_code: analysis.agentCode,
+          action_count: analysis.analysis.recommendedActions.length,
+        },
+      });
+      sendJson(response, 200, { ok: true, ...analysis });
       return;
     }
     if (method === 'GET' && pathname === '/api/overview') {

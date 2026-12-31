@@ -1551,6 +1551,7 @@ export class WorkbenchAdsService {
       dailyRows,
       weeklyRows,
       controlRows,
+      aiRows,
     ] = await Promise.all([
       this.pool.query(
         `SELECT state, count(*)::int AS plans
@@ -1586,6 +1587,14 @@ export class WorkbenchAdsService {
           ORDER BY created_at DESC
           LIMIT 1`,
       ),
+      this.pool.query(
+        `SELECT analysis_id::text, plan_id, campaign_id, business_date,
+                model, status, decision, confidence, summary, analysis,
+                error_code, created_at
+           FROM ad_workflow.ai_analysis
+          ORDER BY created_at DESC, analysis_id DESC
+          LIMIT 1`,
+      ),
     ]);
     const counts = Object.fromEntries(
       stateRows.rows.map((row) => [row.state, Number(row.plans)]),
@@ -1594,6 +1603,7 @@ export class WorkbenchAdsService {
     const daily = dailyRows.rows[0] ?? null;
     const weekly = weeklyRows.rows[0] ?? null;
     const control = controlRows.rows[0] ?? null;
+    const ai = aiRows.rows[0] ?? null;
     return {
       generatedAt: this.now().toISOString(),
       counts: {
@@ -1645,6 +1655,30 @@ export class WorkbenchAdsService {
           materializedStopPlanId:
             control.materialized_stop_plan_id ?? null,
           createdAt: iso(control.created_at),
+        }
+        : null,
+      latestAiAnalysis: ai
+        ? {
+          analysisId: ai.analysis_id,
+          planId: ai.plan_id,
+          campaignId: ai.campaign_id ?? null,
+          businessDate:
+            iso(ai.business_date)?.slice(0, 10) ?? null,
+          model: ai.model,
+          status: ai.status,
+          decision: ai.decision ?? null,
+          confidence:
+            ai.confidence === null || ai.confidence === undefined
+              ? null
+              : Number(ai.confidence),
+          summary: ai.summary ?? null,
+          followUp: ai.analysis?.follow_up ?? null,
+          recommendedAction: ai.analysis?.recommended_action ?? null,
+          risks: Array.isArray(ai.analysis?.risks)
+            ? ai.analysis.risks.slice(0, 20)
+            : [],
+          errorCode: ai.error_code ?? null,
+          createdAt: iso(ai.created_at),
         }
         : null,
       externalWrites: 0,

@@ -167,6 +167,7 @@ export function renderMultiStoreDailyBrief({
   businessDate,
   generatedAt,
   stores,
+  aiAnalysis = null,
 }) {
   const available = stores.filter(
     (store) => store.dataStatus === 'available',
@@ -202,6 +203,34 @@ export function renderMultiStoreDailyBrief({
     lines.push(
       `- 本期数据覆盖 ${available.length}/${stores.length}，全局趋势只代表已接入店铺，不能当作全公司结论。`,
     );
+  }
+  if (aiAnalysis) {
+    lines.push('## AI 经营分析', '');
+    if (aiAnalysis.available === true) {
+      lines.push(
+        `- 综合判断：${aiAnalysis.executiveSummary}`,
+      );
+      for (const finding of aiAnalysis.crossStoreFindings ?? []) {
+        lines.push(`- 跨店发现：${finding}`);
+      }
+      for (const action of aiAnalysis.priorityActions ?? []) {
+        const shop = action.shopCode ? `（${action.shopCode}）` : '';
+        lines.push(`- 优先行动${shop}：${action.action}；依据：${action.reason}。`);
+      }
+      for (const risk of aiAnalysis.risks ?? []) {
+        lines.push(`- 风险提示：${risk}`);
+      }
+      if (aiAnalysis.followUp?.notes) {
+        lines.push(
+          `- 后续复盘：建议 ${aiAnalysis.followUp.reviewInDays} 天后复盘；${aiAnalysis.followUp.notes}`,
+        );
+      }
+    } else {
+      lines.push(
+        `- 本期 AI 分析暂不可用（${aiAnalysis.errorCode ?? 'AI_ANALYSIS_UNAVAILABLE'}）；确定性指标、采集结果和日报文件不受影响。`,
+      );
+    }
+    lines.push('');
   }
   lines.push(
     '- 广告与 WMS 不按全部店铺可用口径混入分店 GMV；未绑定广告账户或缺店内库存映射时保持缺失。',

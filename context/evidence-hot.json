@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_index": "context/evidence-index.json",
-  "index_updated_at": "2026-12-31T01:55:48.369Z",
+  "index_updated_at": "2026-12-31T09:39:17.793Z",
   "policy": {
     "active_evidence_must_match_hash": true,
     "conclusions_require_data_as_of": true,
@@ -82,6 +82,69 @@
   },
   "recent_active": [
     {
+      "id": "EV-ENG-PAGINATION-FAULTS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-pagination-faults-v1.json",
+      "generated_at": "2026-12-31T09:34:55.315Z",
+      "validation_status": "passed",
+      "summary": "分页故障注入 8/8 通过；覆盖超时重试、重复身份、缺失身份、总数漂移、缺页、并发失败、页上限和适配器重复页拒绝"
+    },
+    {
+      "id": "EV-ENG-HA-CONSENSUS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-ha-consensus-v1.json",
+      "generated_at": "2026-12-31T09:34:55.131Z",
+      "validation_status": "passed",
+      "summary": "隔离文件 quorum 共识演练 9/9 通过：3 见证、2 票 quorum、term 2、fencing token 2，无双主"
+    },
+    {
+      "id": "EV-ENG-NODE-FAILOVER-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-node-failover-v1.json",
+      "generated_at": "2026-12-31T09:34:55.052Z",
+      "validation_status": "passed",
+      "summary": "多进程节点强杀与数据库连接中断演练：60 任务，58 成功，2 outcome_unknown，0 重复领取，0 外部写入，临时库已删除"
+    },
+    {
+      "id": "EV-ENG-MULTINODE-SOAK-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-multinode-soak-v1.json",
+      "generated_at": "2026-12-31T09:34:54.583Z",
+      "validation_status": "passed",
+      "summary": "真实 120 秒 4 独立进程长稳：120 轮、7200 次领取完成、0 重复、0 失败、0 外部写入；临时库已删除"
+    },
+    {
+      "id": "EV-AGENT-PLATFORM-SOAK-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/agent-platform-soak-v1.json",
+      "generated_at": "2026-12-31T09:34:50.590Z",
+      "validation_status": "passed",
+      "summary": "120 秒真实 PostgreSQL Agent 长稳：1096 轮、4384 次正常运行、0 失败、0 外写；租约过期回收、迟到完成拒绝、单次尝试不变；临时库已删除"
+    },
+    {
+      "id": "EV-ENG-SOAK-CHAOS-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-soak-chaos-v1.json",
+      "generated_at": "2026-12-31T09:32:43.320Z",
+      "validation_status": "passed",
+      "summary": "120 秒 soak：469 轮、37520 次领取全部完成、0 重复、0 外部写入；过期/迟到/未知结果混沌全部通过，临时库已删"
+    },
+    {
+      "id": "EV-ENG-LOAD-EXTREME-001",
+      "kind": "report",
+      "status": "active",
+      "path": "reports/engineering-load-baseline-v1.json",
+      "generated_at": "2026-12-31T09:32:29.577Z",
+      "validation_status": "passed",
+      "summary": "extreme 已测包络通过：2000 任务、48 Worker 445.543 领取/秒、p99 undefined ms、0 重复领取；1000000 行 WMS 合成页并发 4 完整有序；0 外部写入、临时库已删除"
+    },
+    {
       "id": "EV-BACKUP-RETENTION-001",
       "kind": "report",
       "status": "active",
@@ -89,69 +152,6 @@
       "generated_at": "2026-12-31T07:14:32.106Z",
       "validation_status": "passed",
       "summary": "保留 7 天且至少 3 份；清理 1 份旧 PG 与 1 个旧对象目录，回收 218,674,530 字节；1 个缺清单旧目录继续保护"
-    },
-    {
-      "id": "EV-AGENT-PLATFORM-SOAK-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/agent-platform-soak-v1.json",
-      "generated_at": "2026-12-31T01:55:48.369Z",
-      "validation_status": "passed",
-      "summary": "10分钟真实PostgreSQL Agent长稳：5492轮、21968次正常运行0失败、0残留、0外写，p95 9.321ms，峰值RSS 116.2MB；租约过期回收1次、迟到完成拒绝、单次尝试不变；临时库已删除"
-    },
-    {
-      "id": "EV-ENG-LOAD-EXTREME-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-load-baseline-v1.json",
-      "generated_at": "2026-12-31T01:15:35.615Z",
-      "validation_status": "passed",
-      "summary": "extreme 已测包络通过：2,000 任务、48 Worker 约 529.3 领取/秒、p99 111 ms、0 重复领取；1,000,000 行 WMS 合成页并发 4 完整有序；0 外部写入、临时库已删除"
-    },
-    {
-      "id": "EV-SYS-ENG-READINESS-2026-12-30-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/system-engineering-readiness-2026-12-30.json",
-      "generated_at": "2026-12-30T07:24:40.425Z",
-      "validation_status": "passed",
-      "summary": "系统工程就绪门禁通过当前 SG 范围；证据、运行态、备份、长稳、HA、分页、内部工具均已核验，生产级阻塞保持显式声明"
-    },
-    {
-      "id": "EV-INTERNAL-COMMERCE-TOOLS-2026-12-30-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/internal-commerce-tools-2026-12-30.json",
-      "generated_at": "2026-12-30T04:36:13.809Z",
-      "validation_status": "passed",
-      "summary": "五个内部只读电商工具：履约异常、库存风险、WMS对账映射、退款诊断、经营管理监控；仅生成内部待办草案，外部写入0"
-    },
-    {
-      "id": "EV-ENG-HA-CONSENSUS-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-ha-consensus-v1.json",
-      "generated_at": "2026-12-30T03:46:52.735Z",
-      "validation_status": "passed",
-      "summary": "隔离文件 quorum 共识演练 9/9：3 见证、2 票 quorum、term 2 切换、fencing token 2、旧 leader 与伪造 lease 被拒绝、无双主"
-    },
-    {
-      "id": "EV-ENG-MULTINODE-SOAK-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-multinode-soak-v1.json",
-      "generated_at": "2026-12-30T03:45:57.474Z",
-      "validation_status": "passed",
-      "summary": "真实两小时4独立进程长稳：7138轮、71380次领取完成、0重复、0失败、0未知、0外部写入；峰值RSS约62.25MB/节点；临时库已删除"
-    },
-    {
-      "id": "EV-ENG-POSTGRES-HA-FAILOVER-001",
-      "kind": "report",
-      "status": "active",
-      "path": "reports/engineering-postgres-ha-failover-v1.json",
-      "generated_at": "2026-12-30T03:32:54.958Z",
-      "validation_status": "passed",
-      "summary": "隔离 PostgreSQL 18.7 流复制、主备提升、原子端点世代切换、旧主库降级为从库与重建从库：13/13 通过，生产端口未触碰，临时集群已删除"
     }
   ],
   "query": {
