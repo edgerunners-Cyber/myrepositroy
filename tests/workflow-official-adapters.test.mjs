@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
 import {
@@ -29,12 +33,26 @@ function authorizationRecorder() {
   const calls = [];
   return {
     calls,
-    authorize: async ({ storeCode, method, path: requestPath, body }) => {
-      calls.push({ storeCode, method, path: requestPath, body });
+    authorize: async ({
+      storeCode,
+      method,
+      path: requestPath,
+      body,
+      omitShopCipher = false,
+    }) => {
+      calls.push({
+        storeCode,
+        method,
+        path: requestPath,
+        body,
+        omitShopCipher,
+      });
       return {
         query: {
           app_key: 'test-app-key',
-          shop_cipher: 'TEST-CIPHER-ONLY',
+          ...(!omitShopCipher
+            ? { shop_cipher: 'TEST-CIPHER-ONLY' }
+            : {}),
           timestamp: '1798611600',
           sign: SIGNATURE,
         },
@@ -254,6 +272,149 @@ test('workflow partial edit, price and inventory adapters preserve exact single-
   );
 });
 
+test('workflow image upload sends verified multipart bytes once without shop_cipher', async (t) => {
+  const artifactRoot = await fs.mkdtemp(
+    path.join(os.tmpdir(), 'tiktok-workflow-image-'),
+  );
+  t.after(() => fs.rm(artifactRoot, { recursive: true, force: true }));
+  const relativePath = 'run-123/input/product.png';
+  const target = path.join(artifactRoot, ...relativePath.split('/'));
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  const image = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3]);
+  await fs.writeFile(target, image);
+  const sha256 = crypto.createHash('sha256').update(image).digest('hex');
+  const plan = {
+    storeCode: STORE,
+    imageUpload: {
+      relativePath,
+      sha256,
+      bytes: image.length,
+      fileName: 'product.png',
+      useCase: 'MAIN_IMAGE',
+    },
+  };
+  const requests = [];
+  const authorization = authorizationRecorder();
+  const sender = new WorkflowOfficialToolSender({
+    authorizeRequest: authorization.authorize,
+    artifactRoot,
+    fetchImpl: async (url, options) => {
+      requests.push({ url: new URL(url), options });
+      return jsonResponse(200, {
+        code: 0,
+        data: { uri: 'tos-product-image-uri', width: 800, height: 800 },
+      });
+    },
+    tiktokBaseUrl: 'https://example.invalid',
+  });
+  const sent = await sender.send({
+    toolName: 'tiktok.product.image.upload',
+    plan,
+  });
+  assert.equal(sent.kind, 'accepted');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].options.method, 'POST');
+  assert.equal(requests[0].url.pathname, '/product/202309/images/upload');
+  assert.equal(requests[0].url.searchParams.has('shop_cipher'), false);
+  assert.equal(requests[0].options.headers['Content-Type'], undefined);
+  assert.equal(requests[0].options.body instanceof FormData, true);
+  assert.equal(requests[0].options.body.get('use_case'), 'MAIN_IMAGE');
+  const uploaded = requests[0].options.body.get('data');
+  assert.equal(uploaded.name, 'product.png');
+  assert.equal(uploaded.type, 'image/png');
+  assert.equal(uploaded.size, image.length);
+  assert.equal(authorization.calls[0].omitShopCipher, true);
+  assert.equal(authorization.calls[0].body, '');
+
+  let changedCalls = 0;
+  const changed = new WorkflowOfficialToolSender({
+    authorizeRequest: authorization.authorize,
+    artifactRoot,
+    fetchImpl: async () => {
+      changedCalls += 1;
+      return jsonResponse(200, { code: 0, data: { uri: 'unused' } });
+    },
+    tiktokBaseUrl: 'https://example.invalid',
+  });
+  const rejected = await changed.send({
+    toolName: 'tiktok.product.image.upload',
+    plan: {
+      ...plan,
+      imageUpload: {
+        ...plan.imageUpload,
+        sha256: 'f'.repeat(64),
+      },
+    },
+  });
+  assert.equal(rejected.kind, 'rejected');
+  assert.equal(rejected.errorCode, 'WORKFLOW_TOOL_IMAGE_ARTIFACT_CHANGED');
+  assert.equal(changedCalls, 0);
+});
+
+test('workflow delete sends one product id and confirms absence by official readback', async () => {
+  const requests = [];
+  const authorization = authorizationRecorder();
+  const fetchImpl = async (url, options) => {
+    requests.push({ url: new URL(url), options });
+    if (options.method === 'DELETE') {
+      return jsonResponse(200, { code: 0, data: {} });
+    }
+    return jsonResponse(404, {
+      code: 12052032,
+      message: 'The product does not exist',
+      data: {},
+    });
+  };
+  const sender = new WorkflowOfficialToolSender({
+    authorizeRequest: authorization.authorize,
+    fetchImpl,
+    tiktokBaseUrl: 'https://example.invalid',
+  });
+  const readback = new WorkflowOfficialToolReadback({
+    authorizeRequest: authorization.authorize,
+    fetchImpl,
+    tiktokBaseUrl: 'https://example.invalid',
+  });
+  const plan = { storeCode: STORE, productId: PRODUCT_ID };
+  const sent = await sender.send({
+    toolName: 'tiktok.product.delete',
+    plan,
+  });
+  assert.equal(sent.kind, 'accepted');
+  assert.equal(requests[0].options.method, 'DELETE');
+  assert.equal(requests[0].url.pathname, '/product/202309/products');
+  assert.deepEqual(JSON.parse(requests[0].options.body), {
+    product_ids: [PRODUCT_ID],
+  });
+  const checked = await readback.read({
+    toolName: 'tiktok.product.delete',
+    plan,
+    sent,
+  });
+  assert.equal(checked.confirmed, true);
+  assert.equal(checked.payload.absent, true);
+  assert.equal(requests[1].options.method, 'GET');
+
+  const perItemFailure = await new WorkflowOfficialToolSender({
+    authorizeRequest: authorization.authorize,
+    fetchImpl: async () => jsonResponse(200, {
+      code: 0,
+      data: {
+        errors: [{
+          code: 12052901,
+          message: 'Product status unavailable',
+          detail: { product_id: PRODUCT_ID },
+        }],
+      },
+    }),
+    tiktokBaseUrl: 'https://example.invalid',
+  }).send({
+    toolName: 'tiktok.product.delete',
+    plan,
+  });
+  assert.equal(perItemFailure.kind, 'rejected');
+});
+
 test('workflow price, inventory and status readbacks confirm official state', async () => {
   const requests = [];
   const authorization = authorizationRecorder();
@@ -363,7 +524,7 @@ test('workflow sender rejects unsafe plans before network and classifies uncerta
   assert.equal(calls, 0);
 
   const unknownTool = await sender.send({
-    toolName: 'tiktok.product.delete',
+    toolName: 'tiktok.product.unknown',
     plan: { storeCode: STORE, productId: PRODUCT_ID },
   });
   assert.equal(unknownTool.kind, 'rejected');
@@ -445,6 +606,25 @@ test('control-plane authorizer signs with central token and never returns app se
   );
   assert.equal(brokerCalls[0][0], 'get');
 
+  const deleted = await authorizer.authorizeRequest({
+    storeCode: STORE,
+    method: 'DELETE',
+    path: '/product/202309/products',
+    body: `{"product_ids":["${PRODUCT_ID}"]}`,
+  });
+  assert.equal(deleted.query.shop_cipher, 'TEST-CIPHER-ONLY');
+  assert.match(deleted.query.sign, /^[0-9a-f]{64}$/u);
+
+  const multipart = await authorizer.authorizeRequest({
+    storeCode: STORE,
+    method: 'POST',
+    path: '/product/202309/images/upload',
+    body: '',
+    omitShopCipher: true,
+  });
+  assert.equal(Object.hasOwn(multipart.query, 'shop_cipher'), false);
+  assert.match(multipart.query.sign, /^[0-9a-f]{64}$/u);
+
   const refreshed = await authorizer.authorizeRequest({
     storeCode: STORE,
     method: 'GET',
@@ -457,8 +637,8 @@ test('control-plane authorizer signs with central token and never returns app se
     refreshed.headers['x-tts-access-token'],
     'refreshed-short-token',
   );
-  assert.equal(brokerCalls[1][0], 'unauthorized');
-  assert.equal(brokerCalls[1][1].rejectedVersion, 3);
+  assert.equal(brokerCalls[3][0], 'unauthorized');
+  assert.equal(brokerCalls[3][1].rejectedVersion, 3);
 });
 
 test('401 refreshes authorization once while 500 remains outcome_unknown without retry', async () => {

@@ -1,4 +1,9 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
 import { canonicalJson } from '../workflow-platform/catalog.mjs';
+import { platformRoot } from '../lib/runtime.mjs';
 import {
   PRODUCT_OPTIMIZATION_TOOL_NAME,
   validateOptimizationDescription,
@@ -7,6 +12,7 @@ import {
 
 const TIKTOK_BASE_URL = 'https://open-api.tiktokglobalshop.com';
 const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const STORE_CODE = /^[A-Z0-9]{8,32}$/;
 const PRODUCT_ID = /^\d{1,30}$/;
 const SKU_ID = /^\d{1,30}$/;
@@ -22,12 +28,14 @@ const ALLOWED_AUTH_HEADERS = new Set([
 ]);
 
 export const WORKFLOW_TIKTOK_TOOL_NAMES = Object.freeze([
+  'tiktok.product.image.upload',
   'tiktok.product.create',
   'tiktok.product.partial_edit',
   'tiktok.product.price.update',
   'tiktok.product.inventory.update',
   'tiktok.product.activate',
   'tiktok.product.deactivate',
+  'tiktok.product.delete',
   PRODUCT_OPTIMIZATION_TOOL_NAME,
 ]);
 
@@ -323,11 +331,98 @@ function validateListingOptimizationBody(body) {
   return body;
 }
 
+const IMAGE_USE_CASES = new Set([
+  'MAIN_IMAGE',
+  'ATTRIBUTE_IMAGE',
+  'DESCRIPTION_IMAGE',
+  'CERTIFICATION_IMAGE',
+  'SIZE_CHART_IMAGE',
+  'CUSTOMIZATION_IMAGE',
+]);
+const IMAGE_MEDIA_TYPES = Object.freeze({
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.heic': 'image/heic',
+  '.bmp': 'image/bmp',
+});
+
+function safeArtifactRelativePath(value) {
+  if (
+    typeof value !== 'string'
+    || value.length < 3
+    || value.length > 300
+    || value.includes('\\')
+    || path.posix.isAbsolute(value)
+  ) {
+    throw new Error('WORKFLOW_TOOL_IMAGE_PATH_INVALID');
+  }
+  const segments = value.split('/');
+  if (
+    segments.length < 2
+    || segments.some((segment) => (
+      !segment
+      || segment === '.'
+      || segment === '..'
+      || !/^[A-Za-z0-9._-]{1,180}$/.test(segment)
+    ))
+  ) {
+    throw new Error('WORKFLOW_TOOL_IMAGE_PATH_INVALID');
+  }
+  return segments;
+}
+
+function validateImageUpload(value) {
+  onlyKeys(
+    value,
+    ['relativePath', 'sha256', 'bytes', 'fileName', 'useCase'],
+    'image upload plan',
+  );
+  const segments = safeArtifactRelativePath(value.relativePath);
+  if (
+    typeof value.sha256 !== 'string'
+    || !/^[0-9a-f]{64}$/.test(value.sha256)
+    || !Number.isSafeInteger(value.bytes)
+    || value.bytes < 1
+    || value.bytes > MAX_IMAGE_BYTES
+    || typeof value.fileName !== 'string'
+    || value.fileName !== segments.at(-1)
+    || !IMAGE_USE_CASES.has(value.useCase)
+  ) {
+    throw new Error('WORKFLOW_TOOL_IMAGE_PLAN_INVALID');
+  }
+  const extension = path.extname(value.fileName).toLowerCase();
+  if (!Object.hasOwn(IMAGE_MEDIA_TYPES, extension)) {
+    throw new Error('WORKFLOW_TOOL_IMAGE_TYPE_INVALID');
+  }
+  return {
+    relativePath: value.relativePath,
+    sha256: value.sha256,
+    bytes: value.bytes,
+    fileName: value.fileName,
+    useCase: value.useCase,
+    mediaType: IMAGE_MEDIA_TYPES[extension],
+  };
+}
+
 function checkedPlan(toolName, plan) {
   if (!TOOL_NAMES.has(toolName)) {
     throw new Error(`WORKFLOW_TOOL_NOT_REGISTERED:${toolName}`);
   }
   const storeCode = checkedStoreCode(plan?.storeCode);
+  if (toolName === 'tiktok.product.image.upload') {
+    onlyKeys(plan, ['storeCode', 'imageUpload'], 'image upload plan');
+    return {
+      storeCode,
+      method: 'POST',
+      path: '/product/202309/images/upload',
+      body: null,
+      transport: 'multipart',
+      imageUpload: validateImageUpload(plan.imageUpload),
+      omitShopCipher: true,
+    };
+  }
   if (toolName === 'tiktok.product.create') {
     onlyKeys(plan, ['storeCode', 'body'], 'create plan');
     return {
@@ -386,6 +481,16 @@ function checkedPlan(toolName, plan) {
       productId,
     };
   }
+  if (toolName === 'tiktok.product.delete') {
+    onlyKeys(plan, ['storeCode', 'productId'], 'delete plan');
+    return {
+      storeCode,
+      method: 'DELETE',
+      path: '/product/202309/products',
+      body: { product_ids: [productId] },
+      productId,
+    };
+  }
   onlyKeys(plan, ['storeCode', 'productId'], 'status plan');
   return {
     storeCode,
@@ -404,7 +509,9 @@ export function validateWorkflowToolPlan(toolName, plan) {
     storeCode: checked.storeCode,
     method: checked.method,
     path: checked.path,
-    body: checked.body,
+    ...(checked.transport === 'multipart'
+      ? { multipart: checked.imageUpload }
+      : { body: checked.body }),
     ...(checked.productId ? { productId: checked.productId } : {}),
   };
 }
@@ -519,6 +626,19 @@ function responseResult(response, bytes, accepted, rejectedCode) {
       errorCode: rejectedCode,
     };
   }
+  if (
+    payload?.code === 0
+    && Array.isArray(payload?.data?.errors)
+    && payload.data.errors.length > 0
+  ) {
+    return {
+      kind: 'rejected',
+      httpStatus: response.status,
+      apiCode,
+      responseBytes: bytes,
+      errorCode: rejectedCode,
+    };
+  }
   if (!payload || !accepted(payload)) {
     return {
       kind: 'unknown',
@@ -543,11 +663,34 @@ function mutationAccepted(payload) {
       || payload.data.errors.length === 0);
 }
 
+async function verifiedImageArtifact(artifactRoot, upload) {
+  const root = await fs.realpath(artifactRoot);
+  const target = path.resolve(root, ...upload.relativePath.split('/'));
+  if (!target.startsWith(`${root}${path.sep}`)) {
+    throw new Error('WORKFLOW_TOOL_IMAGE_PATH_INVALID');
+  }
+  const stat = await fs.lstat(target);
+  if (stat.isSymbolicLink() || !stat.isFile() || stat.size !== upload.bytes) {
+    throw new Error('WORKFLOW_TOOL_IMAGE_ARTIFACT_INVALID');
+  }
+  const resolvedTarget = await fs.realpath(target);
+  if (!resolvedTarget.startsWith(`${root}${path.sep}`)) {
+    throw new Error('WORKFLOW_TOOL_IMAGE_PATH_INVALID');
+  }
+  const bytes = await fs.readFile(resolvedTarget);
+  const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+  if (bytes.length !== upload.bytes || sha256 !== upload.sha256) {
+    throw new Error('WORKFLOW_TOOL_IMAGE_ARTIFACT_CHANGED');
+  }
+  return bytes;
+}
+
 export class WorkflowOfficialToolSender {
   constructor({
     authorizeRequest,
     fetchImpl = fetch,
     tiktokBaseUrl = TIKTOK_BASE_URL,
+    artifactRoot = path.join(platformRoot, 'workflow-runs'),
   } = {}) {
     if (typeof authorizeRequest !== 'function') {
       throw new Error('Workflow tool sender requires control-plane authorization');
@@ -559,6 +702,7 @@ export class WorkflowOfficialToolSender {
     this.authorizeRequest = authorizeRequest;
     this.fetchImpl = fetchImpl;
     this.tiktokBaseUrl = base.origin;
+    this.artifactRoot = path.resolve(artifactRoot);
   }
 
   async send({ toolName, plan }) {
@@ -574,7 +718,39 @@ export class WorkflowOfficialToolSender {
         responseBytes: null,
       };
     }
-    const serializedBody = JSON.stringify(checked.body);
+    const multipart = checked.transport === 'multipart';
+    let imageBytes = null;
+    if (multipart) {
+      try {
+        imageBytes = await verifiedImageArtifact(
+          this.artifactRoot,
+          checked.imageUpload,
+        );
+      } catch (error) {
+        return {
+          kind: 'rejected',
+          errorCode: safeCode(
+            error?.message,
+            'WORKFLOW_TOOL_IMAGE_ARTIFACT_INVALID',
+          ),
+          httpStatus: null,
+          apiCode: null,
+          responseBytes: null,
+        };
+      }
+    }
+    const serializedBody = multipart ? '' : JSON.stringify(checked.body);
+    const requestPayload = () => {
+      if (!multipart) return serializedBody;
+      const form = new FormData();
+      form.append('use_case', checked.imageUpload.useCase);
+      form.append(
+        'data',
+        new Blob([imageBytes], { type: checked.imageUpload.mediaType }),
+        checked.imageUpload.fileName,
+      );
+      return form;
+    };
     const authorize = async (rejectedCredentialVersion = null) => (
       validateAuthorization(await this.authorizeRequest({
         storeCode: checked.storeCode,
@@ -582,6 +758,7 @@ export class WorkflowOfficialToolSender {
         path: checked.path,
         body: serializedBody,
         rejectedCredentialVersion,
+        omitShopCipher: checked.omitShopCipher === true,
       }))
     );
     let authorization;
@@ -597,6 +774,18 @@ export class WorkflowOfficialToolSender {
       };
     }
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (
+        multipart
+        && Object.hasOwn(authorization.query, 'shop_cipher')
+      ) {
+        return {
+          kind: 'rejected',
+          errorCode: 'WORKFLOW_TOOL_MULTIPART_SCOPE_INVALID',
+          httpStatus: null,
+          apiCode: null,
+          responseBytes: null,
+        };
+      }
       const url = new URL(checked.path, this.tiktokBaseUrl);
       for (const [key, value] of Object.entries(authorization.query)) {
         url.searchParams.set(key, value);
@@ -608,10 +797,12 @@ export class WorkflowOfficialToolSender {
           method: checked.method,
           headers: {
             Accept: 'application/json',
-            'Content-Type': 'application/json; charset=utf-8',
+            ...(!multipart
+              ? { 'Content-Type': 'application/json; charset=utf-8' }
+              : {}),
             ...authorization.headers,
           },
-          body: serializedBody,
+          body: requestPayload(),
           redirect: 'error',
           signal: AbortSignal.timeout(30_000),
         });
@@ -645,12 +836,19 @@ export class WorkflowOfficialToolSender {
       return responseResult(
         response,
         bytes,
-        toolName === 'tiktok.product.create'
+        toolName === 'tiktok.product.image.upload'
           ? (payload) => (
             payload.code === 0
-            && PRODUCT_ID.test(String(payload?.data?.product_id ?? ''))
+            && typeof payload?.data?.uri === 'string'
+            && payload.data.uri.length > 0
+            && payload.data.uri.length <= 1000
           )
-          : mutationAccepted,
+          : toolName === 'tiktok.product.create'
+            ? (payload) => (
+              payload.code === 0
+              && PRODUCT_ID.test(String(payload?.data?.product_id ?? ''))
+            )
+            : mutationAccepted,
         'TIKTOK_WORKFLOW_WRITE_REJECTED',
       );
     }
@@ -822,7 +1020,9 @@ export class WorkflowOfficialToolReadback {
     this.tiktokBaseUrl = base.origin;
   }
 
-  async readProduct(storeCode, productId) {
+  async readProduct(storeCode, productId, {
+    allowNotFound = false,
+  } = {}) {
     const checkedStore = checkedStoreCode(storeCode);
     const checkedProduct = checkedProductId(productId);
     const path = `/product/202309/products/${checkedProduct}`;
@@ -862,6 +1062,15 @@ export class WorkflowOfficialToolReadback {
       });
     }
     const payload = parseJson(bytes);
+    const apiCode = integerOrNull(payload?.code);
+    const notFound = response.status === 404 || apiCode === 12052032;
+    if (allowNotFound && notFound) {
+      return {
+        product: null,
+        bytes,
+        notFound: true,
+      };
+    }
     if (
       !response.ok
       || !payload
@@ -875,6 +1084,7 @@ export class WorkflowOfficialToolReadback {
     return {
       product: productRecord(payload),
       bytes,
+      notFound: false,
     };
   }
 
@@ -892,6 +1102,23 @@ export class WorkflowOfficialToolReadback {
       if (PRODUCT_ID.test(candidate)) productId = candidate;
     }
     if (!productId) return { confirmed: false };
+    if (toolName === 'tiktok.product.delete') {
+      const result = await this.readProduct(
+        checked.storeCode,
+        productId,
+        { allowNotFound: true },
+      );
+      return {
+        confirmed: result.notFound,
+        payload: {
+          tool_name: toolName,
+          product_id: productId,
+          confirmed: result.notFound,
+          absent: result.notFound,
+        },
+        rawBytes: result.bytes,
+      };
+    }
     const { product, bytes } = await this.readProduct(
       checked.storeCode,
       productId,
