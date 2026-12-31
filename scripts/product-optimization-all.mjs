@@ -19,6 +19,8 @@ import {
 import {
   buildProductLinkOptimizationProposal,
   createProductOptimizationPublishPlan,
+  validateOptimizationDescription,
+  validateOptimizationTitle,
 } from '../workflow-platform/product-link-optimization.mjs';
 import {
   buildExternalProductStyleProfile,
@@ -49,7 +51,7 @@ const STORES = Object.freeze([
   'SGSGLCFVLL93',
   'SGSGLCJVLL6X',
 ]);
-const BATCH_ID = 'product-optimization-active-four-sg-20261231-v1';
+const BATCH_ID = 'product-optimization-active-four-sg-20261231-v2';
 const OWNER_SUBJECT = 'local-owner-27896';
 const DEEPSEEK_ENDPOINT = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-chat';
@@ -313,7 +315,6 @@ async function buildBestsellerProfiles({
         market: 'SG',
         categoryId,
         title: item.name,
-        description: '',
         salesSignal: gmvSignal(item.gmvRange),
         rank: item.rank ?? 1_000_000,
         observedAt: `${bestsellers.date}T00:00:00.000+08:00`,
@@ -322,15 +323,19 @@ async function buildBestsellerProfiles({
       profiles.set(categoryId, null);
       continue;
     }
-    profiles.set(
-      categoryId,
-      buildExternalProductStyleProfile({
-        references,
-        market: 'SG',
+    try {
+      profiles.set(
         categoryId,
-        signalType: 'tiktok-official-bestselling-7d',
-      }),
-    );
+        buildExternalProductStyleProfile({
+          references,
+          market: 'SG',
+          categoryId,
+          signalType: 'tiktok-official-bestselling-7d',
+        }),
+      );
+    } catch {
+      profiles.set(categoryId, null);
+    }
   }
   return profiles;
 }
@@ -364,6 +369,7 @@ function safeGeneratedCandidate(productDetail, platform, referenceProfile) {
     .map((term) => term.trim())
     .filter((term) => term.length >= 2 && term.length <= 100);
   const ownCorpus = `${title} ${visible}`.toLowerCase();
+  const ownWords = new Set(ownCorpus.match(/[a-z][a-z'-]{2,}/gu) ?? []);
   const referenceTerms = [
     ...(referenceProfile.title.keywordCandidates ?? []),
     ...(referenceProfile.title.phraseCandidates ?? []),
@@ -373,7 +379,11 @@ function safeGeneratedCandidate(productDetail, platform, referenceProfile) {
     .filter((term) => (
       typeof term === 'string'
       && term.length >= 3
-      && ownCorpus.includes(term.toLowerCase())
+      && (
+        ownCorpus.includes(term.toLowerCase())
+        || (term.match(/[a-z][a-z'-]{2,}/gu) ?? [])
+          .every((word) => ownWords.has(word))
+      )
     ));
   let styledTitle = title;
   for (const term of [...new Set(referenceTerms)]) {
@@ -386,6 +396,20 @@ function safeGeneratedCandidate(productDetail, platform, referenceProfile) {
     const next = `${styledTitle} ${term}`.trim();
     if (next.length <= 255) styledTitle = next;
   }
+  if (styledTitle === title) {
+    const cleaned = title
+      .replace(/[【】]/gu, ' ')
+      .replace(/[（(]\s*([^)）]+?)\s*[)）]/gu, (_, inner) => (
+        `, ${inner.replace(/\s*([+*])\s*/gu, ' $1 ')}`
+      ))
+      .replace(/\s+-\s+/gu, ', ')
+      .replace(/\s+and\s+/giu, ', ')
+      .replace(/([A-Za-z0-9)\]])\s+(\d+(?:\.\d+)?\s*(?:g|kg|ml|l|pcs|pieces|sheets|sets|boxes)\b)/iu, '$1, $2')
+      .replace(/\s+/gu, ' ')
+      .replace(/\s+,/gu, ',')
+      .replace(/^[,\s]+|[,\s]+$/gu, '');
+    if (cleaned !== title) styledTitle = cleaned;
+  }
   const searchTerms = [...new Set([
     ...referenceTerms,
     ...(platform.seoWords ?? []),
@@ -393,9 +417,16 @@ function safeGeneratedCandidate(productDetail, platform, referenceProfile) {
     ...titleWords,
   ])].slice(0, 15);
   return {
-    titleCandidates: [styledTitle],
-    descriptionCandidates: [structuredDescription],
+    titleCandidates: validateOptimizationTitle(styledTitle, 'SG').ok
+      ? [styledTitle]
+      : [],
+    descriptionCandidates:
+      validateOptimizationDescription(structuredDescription).ok
+        ? [structuredDescription]
+        : [],
     searchTerms,
+    referenceProfileSha256: referenceProfile.profileSha256,
+    generationMode: 'deterministic_style_blueprint',
   };
 }
 
@@ -406,6 +437,71 @@ function plainText(value, maximum = 1800) {
     .replace(/\s+/gu, ' ')
     .trim()
     .slice(0, maximum);
+}
+
+const GENERIC_WORDS = new Set([
+  'about', 'after', 'also', 'and', 'are', 'before', 'between', 'both',
+  'can', 'daily', 'each', 'every', 'for', 'from', 'has', 'have', 'into',
+  'its', 'made', 'more', 'most', 'not', 'only', 'other', 'our', 'out',
+  'over', 'plus', 'same', 'such', 'than', 'that', 'the', 'their', 'them',
+  'then', 'there', 'these', 'they', 'this', 'those', 'through', 'use',
+  'used', 'using', 'very', 'was', 'when', 'where', 'which', 'while',
+  'with', 'without', 'you', 'your',
+]);
+
+function groundedGeneratedCandidate(item, generated) {
+  if (
+    !generated
+    || !Array.isArray(generated.titleCandidates)
+    || !Array.isArray(generated.descriptionCandidates)
+  ) return null;
+  const title = generated.titleCandidates[0];
+  let description = generated.descriptionCandidates[0];
+  if (typeof title !== 'string' || typeof description !== 'string') return null;
+  const currentDescription = String(item.productDetail.description ?? '');
+  const source = [
+    item.productDetail.title,
+    plainText(currentDescription, 10_000),
+    ...(item.platform.suggestions?.TITLE ?? []),
+    ...(item.platform.suggestions?.DESCRIPTION ?? []).map(
+      (value) => plainText(value, 10_000),
+    ),
+    ...(item.platform.seoWords ?? []),
+  ].join(' ');
+  const sourceLower = source.toLowerCase();
+  const sourceNumbers = new Set(source.match(/\d+(?:[.,]\d+)?/gu) ?? []);
+  const sourceWords = new Set(sourceLower.match(/[a-z][a-z'-]{2,}/gu) ?? []);
+  const grounded = (value) => {
+    const lower = String(value).toLowerCase();
+    const numbers = lower.match(/\d+(?:[.,]\d+)?/gu) ?? [];
+    if (numbers.some((number) => !sourceNumbers.has(number))) return false;
+    const words = lower.match(/[a-z][a-z'-]{2,}/gu) ?? [];
+    return !words.some((word) => (
+      word.length >= 4
+      && !GENERIC_WORDS.has(word)
+      && !sourceWords.has(word)
+    ));
+  };
+  const groundedTitle = grounded(title);
+  let groundedDescription = (
+    !/<(?!(?:p|ul|ol|li|strong|em|br)\b)[a-z]/iu.test(description)
+    && grounded(plainText(description, 10_000))
+  );
+  if (groundedDescription) {
+    const images = currentDescription.match(/<img\b[^>]*>/giu) ?? [];
+    description = description.replace(/<img\b[^>]*>/giu, '');
+    if (images.length > 0) description += images.join('');
+  } else {
+    groundedDescription = false;
+  }
+  if (!groundedTitle && !groundedDescription) return null;
+  return {
+    titleCandidates: groundedTitle ? [title] : [],
+    descriptionCandidates: groundedDescription ? [description] : [],
+    searchTerms: generated.searchTerms.filter((term) => typeof term === 'string'),
+    referenceProfileSha256: item.referenceProfile.profileSha256,
+    generationMode: 'injected_copy_generator',
+  };
 }
 
 async function generateDeepSeekCandidates(items, apiKey) {
@@ -476,6 +572,7 @@ async function generateDeepSeekCandidates(items, apiKey) {
       if (typeof content !== 'string') throw new Error('DeepSeek content missing');
       const parsed = JSON.parse(content);
       if (!Array.isArray(parsed?.items)) throw new Error('DeepSeek JSON invalid');
+      const byId = new Map(items.map((item) => [item.productId, item]));
       return new Map(parsed.items
         .filter((item) => (
           typeof item?.product_id === 'string'
@@ -483,13 +580,17 @@ async function generateDeepSeekCandidates(items, apiKey) {
           && typeof item?.description === 'string'
           && Array.isArray(item?.search_terms)
         ))
-        .map((item) => [item.product_id, {
-          titleCandidates: [item.title],
-          descriptionCandidates: [item.description],
-          searchTerms: item.search_terms.filter(
-            (term) => typeof term === 'string',
-          ),
-        }]));
+        .map((item) => {
+          const input = byId.get(item.product_id);
+          if (!input) return null;
+          const grounded = groundedGeneratedCandidate(input, {
+            titleCandidates: [item.title],
+            descriptionCandidates: [item.description],
+            searchTerms: item.search_terms,
+          });
+          return grounded ? [item.product_id, grounded] : null;
+        })
+        .filter(Boolean));
     } catch {
       if (attempt < 3) await sleep(attempt * 1000);
     }
@@ -542,6 +643,12 @@ async function main() {
   const limit = optionValue('limit')
     ? checkedInteger(optionValue('limit'), 'limit', 1, 10_000)
     : null;
+  const offset = checkedInteger(
+    optionValue('offset', '0'),
+    'offset',
+    0,
+    10_000,
+  );
   const concurrency = checkedInteger(
     optionValue('concurrency', '4'),
     'concurrency',
@@ -570,6 +677,20 @@ async function main() {
         AND credential_status = 'authorized'`,
     [selectedStores],
   )).rows.map((row) => row.shop_id));
+  const acceptedProducts = new Set((await pool.query(
+    `SELECT shop_code || ':' || (plan->'toolPlan'->>'productId') AS key
+       FROM workflow_platform.request
+      WHERE workflow_code = 'product_link_optimization'
+        AND (
+          state = 'succeeded'
+          OR (
+            state = 'outcome_unknown'
+            AND result->>'send_kind' = 'accepted'
+            AND (result->>'send_api_code') = '0'
+            AND result->>'submission_state' = 'accepted'
+          )
+        )`,
+  )).rows.map((row) => row.key));
   let ownerId = null;
   let requests = null;
   let runtime = null;
@@ -615,9 +736,13 @@ async function main() {
   };
   for (const storeCode of selectedStores) {
     const inventory = await listActiveProducts(pool, storeCode);
-    const products = limit
-      ? inventory.products.slice(0, limit)
-      : inventory.products;
+    const availableProducts = inventory.products.filter(
+      (item) => !acceptedProducts.has(`${storeCode}:${item.id}`),
+    );
+    const products = availableProducts.slice(
+      offset,
+      limit === null ? undefined : offset + limit,
+    );
     const storeSummary = {
       shopCode: storeCode,
       shopId: inventory.shopId,
@@ -632,6 +757,7 @@ async function main() {
       created: 0,
       duplicates: 0,
       failures: [],
+      noSafeProducts: [],
       modelCandidates: 0,
       localCandidates: 0,
       officialCandidates: 0,
@@ -675,6 +801,9 @@ async function main() {
             productId,
             ok: false,
             errorCode: error?.code ?? 'PRODUCT_OPTIMIZATION_EVALUATION_FAILED',
+            errorMessage: String(error?.message ?? 'evaluation failed')
+              .replace(/\s+/gu, ' ')
+              .slice(0, 220),
           };
         }
       });
@@ -693,6 +822,9 @@ async function main() {
         storeSummary.failures.push({
           stage: 'official_bestseller_references',
           errorCode: error?.code ?? 'BESTSELLER_REFERENCE_FAILED',
+          errorMessage: String(error?.message ?? 'bestseller failed')
+            .replace(/\s+/gu, ' ')
+            .slice(0, 220),
         });
         referenceProfiles = new Map();
       }
@@ -803,11 +935,30 @@ async function main() {
         }
       }
       for (const item of unavailable) {
+        storeSummary.noSafeProducts.push({
+          productId: item.productId,
+          reasonCode: !item.ok
+            ? item.errorCode
+            : (!item.referenceProfile
+              ? 'NO_EXTERNAL_BESTSELLER_REFERENCE'
+              : 'NO_SAFE_OPTIMIZATION_CANDIDATE'),
+          changedFields: item.ok
+            ? item.proposal.recommended.changedFields
+            : [],
+          rejectedReasons: item.ok
+            ? [...new Set(
+              (item.proposal.rejectedCandidates ?? [])
+                .map((candidate) => candidate.reason)
+                .filter(Boolean),
+            )]
+            : [],
+        });
         if (!item.ok) {
           storeSummary.failures.push({
             stage: 'evaluation',
             productId: item.productId,
             errorCode: item.errorCode,
+            errorMessage: item.errorMessage ?? null,
           });
         }
       }

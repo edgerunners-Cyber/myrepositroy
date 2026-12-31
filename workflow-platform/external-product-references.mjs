@@ -247,6 +247,7 @@ export function buildExternalProductStyleProfile({
   references,
   market,
   categoryId,
+  signalType = 'operator_supplied_unverified',
 }) {
   if (
     !Array.isArray(references)
@@ -256,6 +257,8 @@ export function buildExternalProductStyleProfile({
     || !MARKET.test(market)
     || typeof categoryId !== 'string'
     || !CATEGORY_ID.test(categoryId)
+    || typeof signalType !== 'string'
+    || !SOURCE_REF.test(signalType)
   ) {
     throw new Error('EXTERNAL_REFERENCE_COLLECTION_INVALID');
   }
@@ -308,7 +311,7 @@ export function buildExternalProductStyleProfile({
     sourceCount: retained.length,
     rawReferenceTextRetained: false,
     evidence: {
-      signalType: 'operator_supplied_unverified',
+      signalType,
       observedAtRange: {
         earliest: retained.map((item) => item.observedAt)
           .filter(Boolean).sort()[0] ?? null,

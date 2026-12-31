@@ -79,6 +79,8 @@ npm run postgres:migrate
 - PostgreSQL 租约调度、控制面 Worker、本地审批 API 与自动发布门禁。
 - 商品链接优化：官方标题/描述建议、SEO 词、商品诊断、外部爆款风格蓝图、
   本品事实重写、单人审批和仅文本字段 LISTING 局部更新。
+- SG 全量链接优化可用官方市场热销榜按一级类目构建同类爆款蓝图，再由
+  DeepSeek 和事实规则生成候选；SG 不支持 `search_terms`，只更新标题和描述。
 - Agent：4 个只读提案 Agent + 16 个确定性 Capability Agent、22 个固定
   capability；功能 Agent 只能执行登记 capability 和固定 handler，无自由选工具、
   审批、外写或凭据权。

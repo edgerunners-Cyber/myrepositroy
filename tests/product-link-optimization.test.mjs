@@ -271,7 +271,7 @@ test('control-plane signature includes product_ids query parameters', async () =
 test('proposal builder validates official and generated text and derives consistent search terms', () => {
   const proposal = buildProductLinkOptimizationProposal({
     storeCode: STORE,
-    region: 'SG',
+    region: 'US',
     product: {
       productId: PRODUCT_ID,
       status: 'ACTIVATE',
@@ -354,7 +354,7 @@ test('proposal builder accepts an image-only live description but redacts signed
 test('optimization publish plan contains only approved text fields and requires one approval', () => {
   const proposal = buildProductLinkOptimizationProposal({
     storeCode: STORE,
-    region: 'SG',
+    region: 'US',
     product: {
       productId: PRODUCT_ID,
       status: 'ACTIVATE',

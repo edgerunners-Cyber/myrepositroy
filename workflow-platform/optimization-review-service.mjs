@@ -183,10 +183,27 @@ export class OptimizationReviewService {
         [request],
       )).rows[0];
       if (!parent) throw new Error('OPTIMIZATION_REVIEW_REQUEST_NOT_FOUND');
+      const acceptedSubmission = (
+        (
+          parent.state === 'running'
+        )
+        || (
+          parent.state === 'outcome_unknown'
+          && parent.result?.send_kind === 'accepted'
+          && parent.result?.send_api_code === 0
+          && parent.result?.submission_state === 'accepted'
+        )
+      );
       if (
-        parent.state !== 'succeeded'
+        (
+          parent.state !== 'succeeded'
+          && !acceptedSubmission
+        )
         || parent.shop_code !== storeCode
-        || parent.result?.platform_review_pending !== true
+        || (
+          parent.state === 'succeeded'
+          && parent.result?.platform_review_pending !== true
+        )
       ) {
         throw new Error('OPTIMIZATION_REVIEW_REQUEST_NOT_PENDING');
       }

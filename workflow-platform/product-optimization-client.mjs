@@ -283,6 +283,7 @@ function normalizedProductDetail(data) {
       )).filter(Boolean)
       : [],
     categoryId: leaf?.id ?? null,
+    levelOneCategoryId: categoryChain[0]?.id ?? null,
   };
 }
 
@@ -409,6 +410,9 @@ export class ProductOptimizationApiClient {
         error.code = 'OPTIMIZATION_API_REJECTED';
         error.httpStatus = response.status;
         error.apiCode = Number.isInteger(payload?.code) ? payload.code : null;
+        error.apiMessage = typeof payload?.message === 'string'
+          ? payload.message.slice(0, 500)
+          : null;
         throw error;
       }
       return payload;
@@ -527,5 +531,88 @@ export class ProductOptimizationApiClient {
         ? payload.request_id
         : null,
     };
+  }
+
+  async getBestsellingProducts({
+    storeCode,
+    categoryId,
+    date,
+    timeSlot = '7D',
+    currency = 'LOCAL',
+  }) {
+    const category = checked(
+      categoryId,
+      CATEGORY_ID,
+      'OPTIMIZATION_CATEGORY_ID_INVALID',
+    );
+    if (!['1D', '7D', '30D'].includes(timeSlot)) {
+      throw new Error('OPTIMIZATION_BESTSELLING_TIME_INVALID');
+    }
+    if (!['USD', 'LOCAL'].includes(currency)) {
+      throw new Error('OPTIMIZATION_BESTSELLING_CURRENCY_INVALID');
+    }
+    let selectedDate = date;
+    if (
+      typeof selectedDate !== 'string'
+      || !/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)
+    ) {
+      throw new Error('OPTIMIZATION_BESTSELLING_DATE_INVALID');
+    }
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        const payload = await this.requestJson({
+          storeCode,
+          method: 'GET',
+          path: '/analytics/202511/products/bestselling',
+          query: {
+            category_id: category,
+            date: selectedDate,
+            time_slot: timeSlot,
+            currency,
+          },
+        });
+        return {
+          date: selectedDate,
+          timeSlot,
+          currency,
+          products: Array.isArray(payload.data?.products)
+            ? payload.data.products.map((product) => ({
+              rank: Number.isSafeInteger(product?.rank)
+                ? product.rank
+                : null,
+              productId: typeof product?.id === 'string'
+                ? product.id
+                : null,
+              name: typeof product?.name === 'string'
+                ? product.name.slice(0, 500)
+                : null,
+              gmvRange: typeof product?.gmv_range === 'string'
+                ? product.gmv_range.slice(0, 120)
+                : null,
+              rating: typeof product?.rating === 'string'
+                ? product.rating.slice(0, 40)
+                : null,
+              shopId: typeof product?.shop_id === 'string'
+                ? product.shop_id
+                : null,
+              shopName: typeof product?.shop_name === 'string'
+                ? product.shop_name.slice(0, 200)
+                : null,
+            })).filter((product) => product.productId && product.name)
+            : [],
+          requestId: typeof payload.request_id === 'string'
+            ? payload.request_id
+            : null,
+        };
+      } catch (error) {
+        const latest = /on or before (\d{4}-\d{2}-\d{2})/
+          .exec(error?.apiMessage ?? '')?.[1];
+        if (error?.apiCode !== 28001022 || !latest || latest === selectedDate) {
+          throw error;
+        }
+        selectedDate = latest;
+      }
+    }
+    throw new Error('OPTIMIZATION_BESTSELLING_DATE_UNRESOLVED');
   }
 }

@@ -907,7 +907,13 @@ export class WorkflowOfficialToolReadback {
       confirmed = inventoryReadbackMatches(checked.body, product);
     } else if (toolName === PRODUCT_OPTIMIZATION_TOOL_NAME) {
       confirmed = optimizationReadbackMatches(checked.body, product);
-      if (!confirmed && submittedAuditStatus(sent) === 'AUDITING') {
+      if (
+        !confirmed
+        && (
+          submittedAuditStatus(sent) === 'AUDITING'
+          || (sent.kind === 'accepted' && sent.apiCode === 0)
+        )
+      ) {
         return {
           confirmed: true,
           payload: {

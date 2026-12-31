@@ -31,6 +31,21 @@ const HARD_BANNED = [
   'medical grade',
 ];
 
+function hasHardBannedClaim(text) {
+  const lower = String(text).toLowerCase();
+  return HARD_BANNED.some((word) => {
+    const normalized = word.toLowerCase();
+    if (!/^[a-z][a-z ]*$/u.test(normalized)) {
+      return lower.includes(normalized);
+    }
+    const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(
+      `(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`,
+      'u',
+    ).test(lower);
+  });
+}
+
 function plainObject(value) {
   return value !== null
     && typeof value === 'object'
@@ -89,7 +104,7 @@ export function validateOptimizationTitle(value, region) {
     }
   }
   const lower = title.toLowerCase();
-  if (HARD_BANNED.some((word) => lower.includes(word.toLowerCase()))) {
+  if (hasHardBannedClaim(lower)) {
     return { ok: false, reason: 'title_banned_claim' };
   }
   return { ok: true, value: title };
@@ -117,7 +132,7 @@ export function validateOptimizationDescription(value) {
     return { ok: false, reason: 'description_empty' };
   }
   const lower = visible.toLowerCase();
-  if (HARD_BANNED.some((word) => lower.includes(word.toLowerCase()))) {
+  if (hasHardBannedClaim(lower)) {
     return { ok: false, reason: 'description_banned_claim' };
   }
   return { ok: true, value: description };
@@ -174,7 +189,12 @@ function platformValues(platform) {
 
 function generatedValues(generated) {
   if (!plainObject(generated)) {
-    return { titles: [], descriptions: [], searchTerms: [] };
+    return {
+      titles: [],
+      descriptions: [],
+      searchTerms: [],
+      referenceProfileSha256: null,
+    };
   }
   return {
     titles: Array.isArray(generated.titleCandidates)
@@ -186,6 +206,9 @@ function generatedValues(generated) {
     searchTerms: Array.isArray(generated.searchTerms)
       ? generated.searchTerms
       : [],
+    referenceProfileSha256: typeof generated.referenceProfileSha256 === 'string'
+      ? generated.referenceProfileSha256
+      : null,
   };
 }
 
@@ -195,11 +218,15 @@ function scoredTitleCandidates({
   generated,
   region,
   seoWords,
+  preferredGenerated,
 }) {
   const rejected = [];
   const candidates = [];
   const inputs = [
-    ...generated.titles.map((text) => ({ text, source: 'local_generator' })),
+    ...generated.titles.map((text) => ({
+      text,
+      source: preferredGenerated ? 'reference_generator' : 'local_generator',
+    })),
     ...platform.titles.map((text) => ({ text, source: 'platform_ai' })),
   ];
   const seen = new Set();
@@ -217,7 +244,9 @@ function scoredTitleCandidates({
       (word) => lower.includes(word.toLowerCase()),
     ).length;
     const score = (
-      (candidate.source === 'platform_ai' ? 20 : 10)
+      (candidate.source === 'reference_generator'
+        ? 30
+        : (candidate.source === 'platform_ai' ? 20 : 10))
       + Math.min(seoMatches, 10) * 3
       + (checked.value.length >= 40 ? 5 : 0)
       + (checked.value !== current ? 2 : 0)
@@ -241,11 +270,15 @@ function scoredDescriptionCandidates({
   current,
   platform,
   generated,
+  preferredGenerated,
 }) {
   const rejected = [];
   const candidates = [];
   const inputs = [
-    ...generated.descriptions.map((text) => ({ text, source: 'local_generator' })),
+    ...generated.descriptions.map((text) => ({
+      text,
+      source: preferredGenerated ? 'reference_generator' : 'local_generator',
+    })),
     ...platform.descriptions.map((text) => ({ text, source: 'platform_ai' })),
   ];
   const seen = new Set();
@@ -264,7 +297,9 @@ function scoredDescriptionCandidates({
     seen.add(key);
     const visibleLength = descriptionText(checked.value).length;
     const score = (
-      (candidate.source === 'platform_ai' ? 20 : 10)
+      (candidate.source === 'reference_generator'
+        ? 30
+        : (candidate.source === 'platform_ai' ? 20 : 10))
       + (visibleLength >= 300 ? 10 : 0)
       + Math.min(Math.floor(visibleLength / 300), 5)
       + (checked.value !== current ? 2 : 0)
@@ -357,6 +392,13 @@ export function buildProductLinkOptimizationProposal({
   }
   const p = platformValues(platform);
   const g = generatedValues(generated);
+  if (
+    g.referenceProfileSha256 !== null
+    && g.referenceProfileSha256 !== referenceStyle?.profileSha256
+  ) {
+    throw new Error('PRODUCT_OPTIMIZATION_GENERATION_REFERENCE_MISMATCH');
+  }
+  const preferredGenerated = g.referenceProfileSha256 !== null;
   const seoWords = uniqueStrings([
     ...p.seoWords,
     ...g.searchTerms,
@@ -367,20 +409,27 @@ export function buildProductLinkOptimizationProposal({
     generated: g,
     region,
     seoWords,
+    preferredGenerated,
   });
   const descriptions = scoredDescriptionCandidates({
     current: current.description,
     platform: p,
     generated: g,
+    preferredGenerated,
   });
   const recommendedTitle = titles.candidates[0]?.text ?? current.title;
   const recommendedDescription =
     descriptions.candidates[0]?.text ?? current.description;
-  const recommendedSearchTerms = safeSearchTerms(
-    seoWords,
-    recommendedDescription,
-  );
+  const searchTermsSupported = String(region).toUpperCase() !== 'SG';
+  const recommendedSearchTerms = searchTermsSupported
+    ? safeSearchTerms(
+      seoWords,
+      recommendedDescription,
+    )
+    : current.searchTerms;
   const searchTermsChanged =
+    searchTermsSupported
+    &&
     recommendedSearchTerms.join('\u0000')
     !== current.searchTerms.join('\u0000')
     && recommendedSearchTerms.length > 0;

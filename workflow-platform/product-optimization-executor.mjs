@@ -22,6 +22,41 @@ function responseSha256(bytes) {
   return crypto.createHash('sha256').update(bytes).digest('hex');
 }
 
+function responseFailureSummary(sent) {
+  let payload;
+  try {
+    payload = Buffer.isBuffer(sent?.responseBytes)
+      ? JSON.parse(sent.responseBytes.toString('utf8'))
+      : null;
+  } catch {
+    payload = null;
+  }
+  const errors = Array.isArray(payload?.data?.errors)
+    ? payload.data.errors
+    : [];
+  const codes = [...new Set(errors
+    .map((item) => item?.code)
+    .filter((code) => code !== null && code !== undefined)
+    .map((code) => String(code).replace(/[^A-Za-z0-9_.:-]/g, '_'))
+    .slice(0, 10))];
+  const message = typeof payload?.message === 'string'
+    ? payload.message
+      .replace(/https?:\/\/\S+/giu, '[redacted-url]')
+      .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/giu, '[redacted]')
+      .replace(/token\s*=\s*\S+/giu, 'token=[redacted]')
+      .replace(/signature\s*=\s*\S+/giu, 'signature=[redacted]')
+      .replace(/\s+/gu, ' ')
+      .trim()
+      .slice(0, 200)
+    : null;
+  return {
+    send_api_code: Number.isInteger(sent?.apiCode) ? sent.apiCode : null,
+    send_api_message: message || null,
+    send_error_count: errors.length,
+    send_error_codes: codes,
+  };
+}
+
 function exactPlan(claim) {
   const plan = claim?.plan;
   if (
@@ -96,6 +131,7 @@ export class FixedProductOptimizationExecutor {
     const baseResult = {
       tool_name: PRODUCT_OPTIMIZATION_TOOL_NAME,
       proposal_sha256: plan.proposalSha256,
+      ...responseFailureSummary(sent),
       ...(plan.referenceProfileSha256
         ? { reference_profile_sha256: plan.referenceProfileSha256 }
         : {}),

@@ -284,7 +284,8 @@ draft
 
 只读诊断和候选生成直接执行；`listing.optimization.publish` 是 key node，需一人
 批准。最终 body 强制 `save_mode=LISTING`，字段白名单只有 `title`、`description`、
-`search_terms`，不得出现 SKU、库存、价格、图片、类目或仓库字段。
+`search_terms`，不得出现 SKU、库存、价格、图片、类目或仓库字段。SG 区域实测
+`12052666`：不支持 `search_terms`，实际提交只允许 `title` 和 `description`。
 
 平台返回 `AUDITING` 时，请求结果为提交成功且 `platform_review_pending=true`；
 这不等于新文案已在线生效。审核通过后的页面值必须由官方商品详情回读确认。
@@ -293,6 +294,20 @@ draft
 租约。后台只读回读商品详情：新值完全一致才进入 `published`；未显示保持
 `pending`；窗口到期进入 `expired`；平台拒绝事件可显式写 `rejected`。该任务绝不
 重新发送 `partial_edit`。
+
+### 官方市场爆款参照
+
+全量优化使用 `/analytics/202511/products/bestselling` 获取 SG 同类一级类目的
+7D 官方 GMV 热销榜。榜单只用于标题长度、结构和共享关键词蓝图；不得复制外部
+商品名、品牌或图片。官方拒绝读取其他卖家的完整商品详情，因此描述只使用本品
+事实、本品描述和官方建议，不把外部商品描述或未经证实卖点写入候选。
+
+DeepSeek 候选必须通过事实词/数字校验、HTML 白名单、标题/描述规则和原有图片
+标签保留检查。生成失败或无法确认时，只允许使用本品已有标题、描述、官方关键词
+和榜单中已在本品事实出现的词做确定性重排。
+
+平台受理后进入只读审核队列；即使响应没有显式 `AUDITING`，只要 HTTP/API 成功
+且页面尚未显示新值，也按平台审核中跟踪，不能重复发送。
 
 `OptimizationReviewWorker` 已接入每分钟控制面任务；无待审核记录时不访问平台。
 商品审核状态 Webhook 37 由独立入口接收，先对原始字节做 HMAC-SHA256 验签，再按

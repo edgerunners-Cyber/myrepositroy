@@ -125,10 +125,14 @@ export class WorkflowExecutionRuntime {
     }
 
     if (outcome !== 'succeeded') readbackConfirmed = false;
-    const safeResult = outcome === 'succeeded'
-      ? (plainObject(execution.result)
-        ? execution.result
-        : fixedResult('succeeded', true))
+    const safeResult = plainObject(execution.result)
+      ? {
+        ...execution.result,
+        workflow_outcome: outcome,
+        readback_confirmed: outcome === 'succeeded'
+          ? readbackConfirmed
+          : false,
+      }
       : fixedResult(outcome, readbackConfirmed);
     let finished;
     try {
