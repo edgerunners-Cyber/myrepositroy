@@ -2,39 +2,39 @@
   "schema_version": 1,
   "task_id": "TASK-P1C-MULTISTORE-DAILY-BRIEF-001",
   "status": "engineering-verified",
-  "objective": "Produce one concise, clearly region-grouped daily brief covering every authorized store without misreporting missing collection as zero sales.",
-  "phase": "multistore-brief-generated-daily-task-ready",
+  "objective": "Produce one concise multistore daily brief with explicit business analysis rather than metric-only tables.",
+  "phase": "multistore-brief-analysis-added-sample-regenerated",
   "completed": [
-    "Multistore daily brief generator covers all 15 authorized stores in one report",
-    "Report structure is top conclusions, required actions, region-grouped store overview, detailed collected-store sections and metric definitions",
-    "Pending stores are shown as pending collection and never as zero sales",
-    "Currencies are not added across stores",
-    "Sample 2026-12-30 Markdown and JSON reports were generated",
-    "Current sample has one collected store and 14 stores pending order/product/finance/refund collection",
-    "TikTokMultiStoreDailyBriefDaily is Ready with a daily 10:00 schedule",
-    "The existing SG single-store brief remains available as a historical specialized report"
+    "One daily report covers all 15 authorized stores and groups them by region",
+    "Pending stores remain explicitly pending collection and are never reported as zero sales",
+    "Each collected store now includes business analysis",
+    "Analysis covers GMV/order trend, trend classification, peak day and concentration, zero-payment days, order statuses and fulfillment maturity",
+    "Analysis also covers active-product ratio, data warnings and action recommendations",
+    "Currencies are not added across stores and missing ad/WMS scope remains explicit",
+    "Sample 2026-12-30 Markdown and JSON reports were regenerated with analysis",
+    "TikTokMultiStoreDailyBriefDaily remains Ready for daily 10:00 generation"
   ],
   "pending": [
-    "Enable multi-store order, product, finance and refund collection for the 14 authorized stores currently marked pending",
-    "Review the sample report format with the user before changing collection scope"
+    "Enable multi-store order, product, finance and refund collection for the 14 authorized stores currently pending",
+    "Review the analyzed sample with the user"
   ],
   "verification": [
     "verify:release passed: 779 tests, 778 passed, one skipped, zero failed",
-    "renderer test verifies region grouping and pending collection never appears as zero sales",
-    "sample output contains all 15 stores",
-    "daily scheduled task is Ready for 2027-01-01 10:00 UTC+8",
+    "renderer test verifies trend, peak concentration, zero-payment days, order statuses and recommendation text",
+    "sample contains 15 stores with one collected and 14 pending",
+    "sample analysis identifies -94.4% GMV change, 5 zero-payment days, fulfillment maturity and 19.5% active-product ratio",
     "external writes are zero"
   ],
   "agent_status": [
     "Daily report generator and schedule are ready",
     "Only the primary SG store currently has collected business data",
-    "No report data collection scope was silently expanded"
+    "No business data collection scope was silently expanded"
   ],
   "blockers": [
     "14 authorized stores still need order/product/finance/refund collection"
   ],
-  "next_action": "Show the sample report, then implement multi-store collectors so the 14 pending rows become collected data in the same report.",
-  "updated_at": "2026-12-31T07:23:27.831Z",
-  "latest_commit": "46b94fc22395414fe36b855bed79a3cabbd5afab",
-  "integrity_sha256": "0b0c2b48ff2edf1bb11826a86c0bc431f526ddd070836e3949caaa5a3983f1d4"
+  "next_action": "Show the analyzed sample, then connect the remaining stores to collectors so their report rows become data-backed.",
+  "updated_at": "2026-12-31T07:28:36.708Z",
+  "latest_commit": "a05b7a3b10f57b02f0aa6494ee59f198920e4aeb",
+  "integrity_sha256": "8d4e2e8e966fb8eb7f2fade1e714415eafbf800d764f4af26c302104fadaf383"
 }
